@@ -57,6 +57,13 @@
         .remove-photo-btn { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.7); color: white; border: none; border-radius: 50%; width: 28px; height: 28px; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; }
 
     </style>
+    <link rel="manifest" href="/static/manifest.json">
+        <meta name="theme-color" content="#1d4ed8">
+        <script>
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('/sw.js');
+                }
+        </script>
 </head>
 <body>
     <button id="new-posts-btn" class="new-posts-banner" onclick="location.reload()">↑ New posts available — Tap to view</button>

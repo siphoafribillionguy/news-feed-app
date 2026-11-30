@@ -121,7 +121,7 @@ def allowed_file(filename):
 #     img.save(filepath, "JPEG", optimize=True, quality=80)
 #     return filename
 
-def save_compressed_image(file):
+  def save_compressed_image(file):
     upload_result = cloudinary.uploader.upload(
         file,
         folder="news_feed_uploads",
@@ -308,6 +308,9 @@ def delete_user(user_id):
     db.session.delete(user)
     db.session.commit()
     return redirect(url_for('manage_users'))
+@app.route('/sw.js')
+def service_worker():
+    return app.send_static_file('sw.js'), 200, {'Content-Type': 'application/javascript'}
 
 # if __name__ == '__main__':
 #     from waitress import serve
