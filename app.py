@@ -1,70 +1,4 @@
-#py -m venv venv
-#.\venv\Scripts\activate
-#pip install Flask Flask-SQLAlchemy "psycopg[binary]"
-#pip install Pillow
-#pip install ngrok
 
-#python app.py
-#On powershell 
-#Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-#python.exe -m pip install --upgrade pip
-#services.msc
-#listening ports check
-#netstat -ano | findstr 5000
-#checking server status manually: cd "C:\Program Files\PostgreSQL\<your-version>\bin"
-#pg_ctl.exe status -D "C:\Program Files\PostgreSQL\<your-version>\data"
-#starting server manually: pg_ctl.exe start -D "C:\Program Files\PostgreSQL\<your-version>\data"
-
-#running server manually at some elapse time: cd "C:\Program Files\PostgreSQL\19\bin"
-#pg_ctl.exe start -D "C:\Program Files\PostgreSQL\19\data" -t 
-#reload file in cmd
-#pg_ctl.exe reload -D "C:\Program Files\PostgreSQL\19\data"
-#database query for change 
-#ALTER USER postgres WITH PASSWORD '1234';
-
-#imports
-#pip install Flask Flask-SQLAlchemy "psycopg[binary]"
-#pip install Flask-Login
-#deployment server
-#pip install waitress
-#ipconfig :  192.168.1.184
-
-#http://192.168.1.184:8080
-#allow 8080 on windows powershell
-#New-NetFirewallRule -DisplayName "Flask News Feed 8080" -Direction Inbound -Protocol TCP -LocalPort 8080 -Action Allow
-#check python link: python -c "import sys; print(sys.base_prefix + '\\python.exe')"
-#resetting database tables: 
-#python -c "from app import app, db; app.app_context().push(); db.drop_all(); db.create_all(); print('Tables reset successfully!')"
-#downloading zip file of ngrok:
-#curl -L https://equinox.io -o ngrok.zip
-#extracting into folder:
-#tar -xf ngrok.zip
-#python download:
-#python -c "import urllib.request, zipfile; urllib.request.urlretrieve('https://ngrok.com', 'ngrok.zip'); zipfile.ZipFile('ngrok.zip').extractall(); print('ngrok.exe extracted successfully!')"
-
-#config app on localwifi network
-#internet: cloudflared
-#cmd: cloudflared tunnel --url http://localhost:8080
-#
-#"C:\Program Files (x86)\cloudflared\cloudf"C:\Program Files (x86)\cloudflared\cloudflared.exe" tunnel --protocol http2 --url http://127.0.0.1:8080
-#lared.exe" tunnel --url http://localhost:8080
-#"C:\Program Files\cloudflared\cloudflared.exe" tunnel --url http://localhost:8080
-
-#https://egg-pension-nec-forget.trycloudflare.com
-
-#ngrok endpoint for cmd
-#ngrok http 8080 --url https://surprise-entrench-capricorn.ngrok-free.dev
-#ngrok authtoken
-#finding authtoken link
-#https://dashboard.ngrok.com/get-started/your-authtoken
-#3MnXlIKk2rEkMo31mfPzPw5csHg_3V43T1sLnCbLCNXSGYgjz
-#run: 
-#python -m ngrok http 8080 --authtoken 3MnXlIKk2rEkMo31mfPzPw5csHg_3V43T1sLnCbLCNXSGYgjz --url surprise-entrench-capricorn.ngrok-free.dev
-#python -c "import ngrok, time; listener = ngrok.forward(8080, authtoken='3MnXlIKk2rEkMo31mfPzPw5csHg_3V43T1sLnCbLCNXSGYgjz', domain='surprise-entrench-capricorn.ngrok-free.dev'); print('LIVE AT:', listener.url()); time.sleep(999999)"
-#error msg check: python -u -c "import ngrok, time; listener = ngrok.forward('127.0.0.1:8080', authtoken='3MnXlIKk2rEkMo31mfPzPw5csHg_3V43T1sLnCbLCNXSGYgjz', domain='surprise-entrench-capricorn.ngrok-free.dev'); print('LIVE AT:', listener.url()); time.sleep(999999)"
-
-#project
-#
 
 
 import os
@@ -75,6 +9,18 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
+
+import cloudinary
+import cloudinary.uploader
+
+cloudinary.config(
+    cloud_name=os.environ.get('CLOUDINARY_CLOUD_NAME'),
+    api_key=os.environ.get('CLOUDINARY_API_KEY'),
+    api_secret=os.environ.get('CLOUDINARY_API_SECRET')
+)
+
+
+
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'change-this-to-a-long-random-secret-key')
@@ -158,23 +104,30 @@ def allowed_file(filename):
     name, ext = os.path.splitext(filename)
     return ext.lstrip('.').lower() in ALLOWED_EXTENSIONS
 
-def save_compressed_image(file):
-    name, raw_ext = os.path.splitext(file.filename)
-    ext = raw_ext.lstrip('.').lower()
-    base_name = f"{int(datetime.utcnow().timestamp())}_{secure_filename(name)}"
-    if ext == 'gif':
-        filename = f"{base_name}.gif"
-        file.save(os.path.join(app.config['UPLOAD_FOLDER'], filename))
-        return filename
-    filename = f"{base_name}.jpg"
-    filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
-    img = Image.open(file)
-    if img.mode in ("RGBA", "P"):
-        img = img.convert("RGB")
-    img.thumbnail((1080, 1080))
-    img.save(filepath, "JPEG", optimize=True, quality=80)
-    return filename
+# def save_compressed_image(file):
+#     name, raw_ext = os.path.splitext(file.filename)
+#     ext = raw_ext.lstrip('.').lower()
+#     base_name = f"{int(datetime.utcnow().timestamp())}_{secure_filename(name)}"
+#     if ext == 'gif':
+#         filename = f"{base_name}.gif"
+#         file.save(os.path.join(app.config['UPLOAD_FOLDER'], filename))
+#         return filename
+#     filename = f"{base_name}.jpg"
+#     filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+#     img = Image.open(file)
+#     if img.mode in ("RGBA", "P"):
+#         img = img.convert("RGB")
+#     img.thumbnail((1080, 1080))
+#     img.save(filepath, "JPEG", optimize=True, quality=80)
+#     return filename
 
+def save_compressed_image(file):
+    upload_result = cloudinary.uploader.upload(
+        file,
+        folder="news_feed_uploads",
+        transformation=[{"width": 1080, "crop": "limit", "quality": "auto"}]
+    )
+    return upload_result['secure_url']
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():

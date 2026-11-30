@@ -151,8 +151,8 @@
                 {% endif %}
             </div>
 
-            {% if post.image_filename %}<img src="{{ url_for('static', filename='uploads/' + post.image_filename) }}" class="post-img">{% endif %}
-
+            {% if post.image_filename %}<img src="{{ post.image_filename }}"  class="post-img">{% endif %}
+            <!--src="{{ url_for('static', filename='uploads/' + post.image_filename) }}"-->
             <div class="stats-bar">
                 <span id="like-count-{{ post.id }}">👍 {{ post.likes|length }} Likes</span>
                 <span id="comment-count-{{ post.id }}">{{ post.comments|length }} Comments</span>
