@@ -120,8 +120,7 @@ def allowed_file(filename):
 #     img.thumbnail((1080, 1080))
 #     img.save(filepath, "JPEG", optimize=True, quality=80)
 #     return filename
-
-  def save_compressed_image(file):
+def save_compressed_image(file):
     upload_result = cloudinary.uploader.upload(
         file,
         folder="news_feed_uploads",
