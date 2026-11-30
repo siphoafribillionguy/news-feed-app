@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f0f2f5; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; }
+        .brand { display: flex; align-items: center; gap: 10px; color: #0866ff; font-size: 32px; font-weight: 800; margin-bottom: 20px; letter-spacing: -0.5px; }
+        .card { background: white; width: 100%; max-width: 396px; padding: 24px; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.12); }
+        h2 { margin: 0 0 4px 0; font-size: 22px; text-align: center; }
+        p.sub { margin: 0 0 16px 0; color: #65676b; font-size: 14px; text-align: center; }
+        input { width: 100%; padding: 12px 14px; margin-bottom: 12px; border: 1px solid #dddfe2; border-radius: 8px; font-size: 15px; outline: none; background: #f5f6f7; }
+        input:focus { border-color: #0866ff; background: white; }
+        .btn-signup { width: 100%; padding: 12px; background: #42b72a; color: white; border: none; border-radius: 8px; font-size: 17px; font-weight: 700; cursor: pointer; }
+        .btn-signup:hover { background: #36a420; }
+        .login-link { display: block; text-align: center; margin-top: 16px; color: #0866ff; text-decoration: none; font-size: 14px; font-weight: 600; }
+        .error { background: #ffebe9; color: #e41e3f; padding: 10px; border-radius: 6px; font-size: 14px; margin-bottom: 12px; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="brand">
+        <!--<svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.879V14.89h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.989C18.343 21.129 22 16.99 22 12c0-5.523-4.477-10-10-10z"/></svg>
+    -->
+        <img width="36" height="36" borderRadius="100%" viewBox="0 0 24 24" src="../static/uploads/1796091729_1001059907.jpg" fill="currentColor" alt="">
+
+        Easy & Secure
+    </div>
+    <div class="card">
+        <h2>Create a new account</h2>
+        <p class="sub">It's quick and easy.</p>
+        {% for msg in get_flashed_messages() %}
+            <div class="error">{{ msg }}</div>
+        {% endfor %}
+        <form method="POST">
+            <input type="text" name="username" placeholder="Choose a username" required>
+            <input type="password" name="password" placeholder="New password" required>
+            <button type="submit" class="btn-signup">Sign Up</button>
+        </form>
+        <a href="{{ url_for('login') }}" class="login-link">Already have an account?</a>
+    </div>
+</body>
+</html>

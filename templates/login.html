@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Log In</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f0f2f5; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; }
+        .brand { display: flex; align-items: center; gap: 10px; color: #0866ff; font-size: 32px; font-weight: 800; margin-bottom: 20px; letter-spacing: -0.5px; }
+        .card { background: white; width: 100%; max-width: 396px; padding: 24px; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.12); }
+        input { width: 100%; padding: 14px 16px; margin-bottom: 12px; border: 1px solid #dddfe2; border-radius: 8px; font-size: 16px; outline: none; }
+        input:focus { border-color: #0866ff; box-shadow: 0 0 0 2px #e7f3ff; }
+        .btn-login { width: 100%; padding: 12px; background: #0866ff; color: white; border: none; border-radius: 8px; font-size: 18px; font-weight: 700; cursor: pointer; }
+        .btn-login:hover { background: #0055d4; }
+        .divider { border-top: 1px solid #dadde1; margin: 20px 0; }
+        .btn-register { display: block; width: fit-content; margin: 0 auto; padding: 12px 24px; background: #42b72a; color: white; text-decoration: none; border-radius: 8px; font-weight: 700; font-size: 15px; }
+        .btn-register:hover { background: #36a420; }
+        .error { background: #ffebe9; color: #e41e3f; padding: 10px; border-radius: 6px; font-size: 14px; margin-bottom: 12px; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="brand">
+        <!--<svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.879V14.89h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.989C18.343 21.129 22 16.99 22 12c0-5.523-4.477-10-10-10z"/></svg>
+    -->
+        <img width="36" height="36" borderRadius="100%" viewBox="0 0 24 24" src="../static/uploads/1796091729_1001059907.jpg" fill="currentColor" alt="">
+
+        Login securely
+    </div>
+    <div class="card">
+        {% for msg in get_flashed_messages() %}
+            <div class="error">{{ msg }}</div>
+        {% endfor %}
+        <form method="POST">
+            <input type="text" name="username" placeholder="Username" required>
+            <input type="password" name="password" placeholder="Password" required>
+            <button type="submit" class="btn-login">Log In</button>
+        </form>
+        <div class="divider"></div>
+        <a href="{{ url_for('register') }}" class="btn-register">Create New Account</a>
+    </div>
+</body>
+</html>
