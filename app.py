@@ -53,6 +53,7 @@ class User(UserMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), unique=True, nullable=False)
     password_hash = db.Column(db.String(256), nullable=False)
+    avatar_url = db.Column(db.String(500), nullable=True)  # <-- Add this line
     is_admin = db.Column(db.Boolean, default=False)
     posts = db.relationship('Post', backref='author', lazy=True)
 
@@ -97,8 +98,12 @@ class Notification(db.Model):
 def load_user(user_id):
     return User.query.get(int(user_id))
 
+from sqlalchemy import text
+
 with app.app_context():
     db.create_all()
+    db.session.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url VARCHAR(500);"))
+    db.session.commit()
 
 def allowed_file(filename):
     name, ext = os.path.splitext(filename)
@@ -127,6 +132,22 @@ def save_compressed_image(file):
         transformation=[{"width": 1080, "crop": "limit", "quality": "auto"}]
     )
     return upload_result['secure_url']
+def save_avatar_image(file):
+    upload_result = cloudinary.uploader.upload(
+        file,
+        folder="news_feed_avatars",
+        transformation=[{"width": 250, "height": 250, "crop": "fill", "gravity": "face", "quality": "auto"}]
+    )
+    return upload_result['secure_url']
+@app.route('/upload-avatar', methods=['POST'])
+@login_required
+def upload_avatar():
+    file = request.files.get('avatar')
+    if file and file.filename != '' and allowed_file(file.filename):
+        current_user.avatar_url = save_avatar_image(file)
+        db.session.commit()
+        flash('Profile picture updated!')
+    return redirect(url_for('feed'))
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
@@ -244,10 +265,12 @@ def api_add_comment(post_id):
     return jsonify({
         'id': comment.id,
         'username': current_user.username,
-        'initial': current_user.username.upper(),
+        'initial': current_user.username[0].upper(),
+        'avatar_url': current_user.avatar_url,
         'text': comment.text,
         'count': len(post.comments)
     })
+
 
 @app.route('/delete_comment/<int:comment_id>', methods=['POST'])
 @login_required
