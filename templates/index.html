@@ -61,6 +61,7 @@
 
     
 <script src="https://onesignal.com" defer></script>
+
 <script>
   window.OneSignalDeferred = window.OneSignalDeferred || [];
   OneSignalDeferred.push(async function(OneSignal) {
@@ -93,18 +94,18 @@
                 }
         </script>
         <form action="{{ url_for('upload_avatar') }}" method="POST" enctype="multipart/form-data" style="display:inline-flex; align-items:center; gap:8px;">
-  <label style="cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
-    {% if current_user.avatar_url %}
-      <img src="{{ current_user.avatar_url }}" alt="Avatar" style="width:36px; height:36px; border-radius:50%; object-fit:cover;">
-    {% else %}
-      <span style="width:36px; height:36px; border-radius:50%; background:#1d4ed8; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-weight:bold;">
-        {{ current_user.username[0].upper() }}
-      </span>
-    {% endif %}
-    <span style="font-size:0.85rem; text-decoration:underline;">Change Photo</span>
-    <input type="file" name="avatar" accept="image/*" style="display:none;" onchange="this.form.submit()">
-  </label>
-</form>
+            <label style="cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                {% if current_user.avatar_url %}
+                <img src="{{ current_user.avatar_url }}" alt="Avatar" style="width:36px; height:36px; border-radius:50%; object-fit:cover;">
+                {% else %}
+                <span style="width:36px; height:36px; border-radius:50%; background:#1d4ed8; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-weight:bold;">
+                    {{ current_user.username[0].upper() }}
+                </span>
+                {% endif %}
+                <span style="font-size:0.85rem; text-decoration:underline;">Change Photo</span>
+                <input type="file" name="avatar" accept="image/*" style="display:none;" onchange="this.form.submit()">
+            </label>
+            </form>
 
 </head>
 <body>
