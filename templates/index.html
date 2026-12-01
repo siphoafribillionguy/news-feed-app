@@ -59,19 +59,21 @@
     </style>
     
 
+   
     <script src="https://onesignal.com" defer></script>
-    <script>
-    window.OneSignalDeferred = window.OneSignalDeferred || [];
-    OneSignalDeferred.push(async function(OneSignal) {
-        await OneSignal.init({
-        appId: "9cef2fc7-b63e-4e0f-9ebe-cbccdc99d2c7",
-        serviceWorkerParam: { scope: "/" },
-        serviceWorkerPath: "sw.js",
-        });
-        await OneSignal.Notifications.requestPermission();
-        await OneSignal.login("{{ current_user.id }}");
+<script>
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  OneSignalDeferred.push(async function(OneSignal) {
+    await OneSignal.init({
+      appId: "9cef2fc7-b63e-4e0f-9ebe-cbccdc99d2c7",
+      serviceWorkerParam: { scope: "/" },
+      serviceWorkerPath: "sw.js",
     });
-    </script>
+    await OneSignal.login("{{ current_user.id }}");
+    // Shows OneSignal's interactive slide-down prompt that satisfies Chrome's tap requirement
+    await OneSignal.Slidedown.promptPush();
+  });
+</script>
 
 
     <link rel="manifest" href="/static/manifest.json">
