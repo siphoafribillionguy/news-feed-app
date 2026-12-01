@@ -97,6 +97,32 @@ class Notification(db.Model):
 @login_manager.user_loader
 def load_user(user_id):
     return User.query.get(int(user_id))
+import requests as http_requests
+
+def send_push_notification(user_ids, title, message):
+    app_id = os.environ.get('ONESIGNAL_APP_ID')
+    api_key = os.environ.get('ONESIGNAL_REST_API_KEY')
+    if not app_id or not api_key or not user_ids:
+        return
+    try:
+        http_requests.post(
+            "https://onesignal.com",
+            headers={
+                "Authorization": f"Key {api_key}",
+                "Content-Type": "application/json"
+            },
+            json={
+                "app_id": app_id,
+                "include_aliases": {"external_id": [str(uid) for uid in user_ids]},
+                "target_channel": "push",
+                "headings": {"en": title},
+                "contents": {"en": message},
+                "url": "https://onrender.com"
+            },
+            timeout=5
+        )
+    except Exception as e:
+        print("Push notification error:", e)
 
 from sqlalchemy import text
 
@@ -199,6 +225,9 @@ def feed():
             for m in members:
                 db.session.add(Notification(user_id=m.id, message=f"{current_user.username} shared a new post.", post_id=new_post.id))
             db.session.commit()
+            # <-- Add this line:
+            send_push_notification([m.id for m in members], "New Post", f"{current_user.username} shared a new post.")
+        
         return redirect(url_for('feed'))
 
     page = request.args.get('page', 1, type=int)
@@ -247,6 +276,9 @@ def api_toggle_like(post_id):
         if post.user_id != current_user.id:
             db.session.add(Notification(user_id=post.user_id, message=f"{current_user.username} liked your post.", post_id=post.id))
     db.session.commit()
+     # <-- Add these 2 lines:
+    if liked and post.user_id != current_user.id:
+        send_push_notification([post.user_id], "New Like", f"{current_user.username} liked your post.")
     return jsonify({'liked': liked, 'count': len(post.likes)})
 
 @app.route('/api/comment/<int:post_id>', methods=['POST'])
@@ -262,6 +294,10 @@ def api_add_comment(post_id):
     if post.user_id != current_user.id:
         db.session.add(Notification(user_id=post.user_id, message=f"{current_user.username} commented: \"{text[:35]}\"", post_id=post.id))
     db.session.commit()
+    # <-- Add these 2 lines:
+    if post.user_id != current_user.id:
+        send_push_notification([post.user_id], "New Comment", f"{current_user.username} commented: {text[:35]}")
+    
     return jsonify({
         'id': comment.id,
         'username': current_user.username,

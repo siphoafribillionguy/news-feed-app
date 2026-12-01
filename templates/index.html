@@ -57,6 +57,19 @@
         .remove-photo-btn { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.7); color: white; border: none; border-radius: 50%; width: 28px; height: 28px; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; }
 
     </style>
+    <script src="https://onesignal.com" defer></script>
+<script>
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  OneSignalDeferred.push(async function(OneSignal) {
+    await OneSignal.init({
+      appId: "9cef2fc7-b63e-4e0f-9ebe-cbccdc99d2c7",
+      serviceWorkerParam: { scope: "/" },
+      serviceWorkerPath: "sw.js",
+    });
+    await OneSignal.login("{{ current_user.id }}");
+  });
+</script>
+
     <link rel="manifest" href="/static/manifest.json">
         <meta name="theme-color" content="#1d4ed8">
         <script>
