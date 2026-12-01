@@ -60,7 +60,7 @@
     
 
     
-    <script src="https://onesignal.com" defer></script>
+<script src="https://onesignal.com" defer></script>
 <script>
   window.OneSignalDeferred = window.OneSignalDeferred || [];
   OneSignalDeferred.push(async function(OneSignal) {
@@ -70,10 +70,17 @@
       serviceWorkerPath: "sw.js",
     });
     await OneSignal.login("{{ current_user.id }}");
-    // Shows OneSignal's interactive slide-down prompt that satisfies Chrome's tap requirement
-    await OneSignal.Slidedown.promptPush();
   });
+
+  function enablePush() {
+    OneSignalDeferred.push(async function(OneSignal) {
+      await OneSignal.Notifications.requestPermission();
+      await OneSignal.login("{{ current_user.id }}");
+      alert("Push notifications enabled!");
+    });
+  }
 </script>
+
 
 
     <link rel="manifest" href="/static/manifest.json">
@@ -155,6 +162,10 @@
                             <input type="file" id="photo-input" name="photo" accept="image/*" onchange="previewPhoto(this)">
                         </label>
                         <button type="submit" class="btn-primary">Post</button>
+                        <button type="button" onclick="enablePush()" style="padding:6px 12px; border-radius:6px; background:#1d4ed8; color:#fff; border:none; cursor:pointer;">
+                        🔔 Enable Push Alerts
+                        </button>
+
                     </div>
                 </form>
             </div>
