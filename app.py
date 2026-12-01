@@ -310,6 +310,9 @@ def delete_user(user_id):
 @app.route('/sw.js')
 def service_worker():
     return app.send_static_file('sw.js'), 200, {'Content-Type': 'application/javascript'}
+@app.route('/manifest.json')
+def manifest():
+    return app.send_static_file('manifest.json'), 200, {'Content-Type': 'application/manifest+json'}
 
 # if __name__ == '__main__':
 #     from waitress import serve
