@@ -59,34 +59,27 @@
     </style>
     
 
-    <script src="https://onesignal.com" defer></script>
+    
+<script src="https://onesignal.com" defer></script>
 <script>
   window.OneSignalDeferred = window.OneSignalDeferred || [];
   OneSignalDeferred.push(async function(OneSignal) {
-    try {
-      await OneSignal.init({
-        appId: "9cef2fc7-b63e-4e0f-9ebe-cbccdc99d2c7",
-        serviceWorkerParam: { scope: "/" },
-        serviceWorkerPath: "/sw.js",
-      });
-      await OneSignal.login("{{ current_user.id }}");
-    } catch (err) {
-      console.error("OneSignal init error:", err);
-    }
+    await OneSignal.init({
+      appId: "9cef2fc7-b63e-4e0f-9ebe-cbccdc99d2c7"
+    });
+    await OneSignal.login("{{ current_user.id }}");
   });
 
   async function enablePush() {
-    try {
-      const permission = await Notification.requestPermission();
-      alert("Permission status: " + permission);
-      if (permission === "granted") {
-        OneSignalDeferred.push(async function(OneSignal) {
-          await OneSignal.User.PushSubscription.optIn();
-          await OneSignal.login("{{ current_user.id }}");
-        });
-      }
-    } catch (err) {
-      alert("Error: " + err.message);
+    const permission = await Notification.requestPermission();
+    if (permission === "granted") {
+      OneSignalDeferred.push(async function(OneSignal) {
+        await OneSignal.User.PushSubscription.optIn();
+        await OneSignal.login("{{ current_user.id }}");
+        alert("Success! Subscription ID: " + OneSignal.User.PushSubscription.id);
+      });
+    } else {
+      alert("Permission is: " + permission);
     }
   }
 </script>
