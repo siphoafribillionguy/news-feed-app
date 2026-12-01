@@ -61,26 +61,36 @@
 
     
 <script src="https://onesignal.com" defer></script>
-
 <script>
   window.OneSignalDeferred = window.OneSignalDeferred || [];
   OneSignalDeferred.push(async function(OneSignal) {
-    await OneSignal.init({
-      appId: "9cef2fc7-b63e-4e0f-9ebe-cbccdc99d2c7"
-    });
-    await OneSignal.login("{{ current_user.id }}");
+    try {
+      await OneSignal.init({
+        appId: "9cef2fc7-b63e-4e0f-9ebe-cbccdc99d2c7"
+      });
+      await OneSignal.login("{{ current_user.id }}");
+    } catch (e) {
+      alert("Init error: " + e.message);
+    }
   });
 
   async function enablePush() {
-    const permission = await Notification.requestPermission();
-    if (permission === "granted") {
-      OneSignalDeferred.push(async function(OneSignal) {
-        await OneSignal.User.PushSubscription.optIn();
-        await OneSignal.login("{{ current_user.id }}");
-        alert("Success! Subscription ID: " + OneSignal.User.PushSubscription.id);
-      });
-    } else {
-      alert("Permission is: " + permission);
+    try {
+      if (!("Notification" in window)) {
+        alert("This browser does not support notifications. Open in Google Chrome.");
+        return;
+      }
+      const permission = await Notification.requestPermission();
+      alert("Step 1 - Permission: " + permission);
+      if (permission === "granted") {
+        OneSignalDeferred.push(async function(OneSignal) {
+          await OneSignal.User.PushSubscription.optIn();
+          await OneSignal.login("{{ current_user.id }}");
+          alert("Step 2 - Subscribed! ID: " + OneSignal.User.PushSubscription.id);
+        });
+      }
+    } catch (e) {
+      alert("Button error: " + e.message);
     }
   }
 </script>
