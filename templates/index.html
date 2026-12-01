@@ -157,7 +157,6 @@
                                 {{ post.author.username[0].upper() }}
                                 </span>
                             {% endif %}
-                            <strong>{{ post.author.username }}</strong>
                             </div>
 
                         <div class="avatar">{{ post.author.username | first }}</div>
@@ -211,9 +210,7 @@
                                 {{ comment.author.username[0].upper() }}
                                 </span>
                             {% endif %}
-                            <div>
-                                <strong>{{ comment.author.username }}</strong>: {{ comment.text }}
-                            </div>
+                            
                         </div>
 
                         <div class="avatar avatar-sm">{{ comment.author.username | first }}</div>
