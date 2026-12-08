@@ -93,36 +93,64 @@ class Notification(db.Model):
     post_id = db.Column(db.Integer, nullable=True)
     is_read = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+class PushSubscription(db.Model):
+    __tablename__ = 'push_subscriptions'
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    subscription_json = db.Column(db.Text, nullable=False, unique=True)
 
 @login_manager.user_loader
 def load_user(user_id):
     return User.query.get(int(user_id))
-import requests as http_requests
+import json
+from pywebpush import webpush, WebPushException
 
 def send_push_notification(user_ids, title, message):
-    app_id = os.environ.get('ONESIGNAL_APP_ID')
-    api_key = os.environ.get('ONESIGNAL_REST_API_KEY')
-    if not app_id or not api_key or not user_ids:
+    private_key = os.environ.get('VAPID_PRIVATE_KEY')
+    claim_email = os.environ.get('VAPID_CLAIM_EMAIL', 'mailto:admin@newsfeed.com')
+    if not private_key or not user_ids:
         return
-    try:
-        http_requests.post(
-            "https://onesignal.com",
-            headers={
-                "Authorization": f"Key {api_key}",
-                "Content-Type": "application/json"
-            },
-            json={
-                "app_id": app_id,
-                "include_aliases": {"external_id": [str(uid) for uid in user_ids]},
-                "target_channel": "push",
-                "headings": {"en": title},
-                "contents": {"en": message},
-                "url": "https://onrender.com"
-            },
-            timeout=5
-        )
-    except Exception as e:
-        print("Push notification error:", e)
+    subs = PushSubscription.query.filter(PushSubscription.user_id.in_(user_ids)).all()
+    payload = json.dumps({"title": title, "body": message, "url": "/"})
+    for sub in subs:
+        try:
+            webpush(
+                subscription_info=json.loads(sub.subscription_json),
+                data=payload,
+                vapid_private_key=private_key,
+                vapid_claims={"sub": claim_email}
+            )
+        except WebPushException as e:
+            if e.response and e.response.status_code in (404, 410):
+                db.session.delete(sub)
+                db.session.commit()
+
+# import requests as http_requests
+
+# def send_push_notification(user_ids, title, message):
+#     app_id = os.environ.get('ONESIGNAL_APP_ID')
+#     api_key = os.environ.get('ONESIGNAL_REST_API_KEY')
+#     if not app_id or not api_key or not user_ids:
+#         return
+#     try:
+#         http_requests.post(
+#             "https://onesignal.com",
+#             headers={
+#                 "Authorization": f"Key {api_key}",
+#                 "Content-Type": "application/json"
+#             },
+#             json={
+#                 "app_id": app_id,
+#                 "include_aliases": {"external_id": [str(uid) for uid in user_ids]},
+#                 "target_channel": "push",
+#                 "headings": {"en": title},
+#                 "contents": {"en": message},
+#                 "url": "https://onrender.com"
+#             },
+#             timeout=5
+#         )
+#     except Exception as e:
+#         print("Push notification error:", e)
 
 from sqlalchemy import text
 
@@ -234,7 +262,8 @@ def feed():
     pagination = Post.query.order_by(Post.created_at.desc()).paginate(page=page, per_page=10, error_out=False)
     latest_post = Post.query.order_by(Post.id.desc()).first()
     latest_id = latest_post.id if latest_post else 0
-    return render_template('index.html', posts=pagination.items, pagination=pagination, latest_id=latest_id)
+    return render_template('index.html', posts=pagination.items, pagination=pagination, latest_id=latest_id, vapid_public_key=os.environ.get('VAPID_PUBLIC_KEY', ''))
+    
 
 @app.route('/edit/<int:post_id>', methods=['POST'])
 @login_required
@@ -307,6 +336,14 @@ def api_add_comment(post_id):
         'count': len(post.comments)
     })
 
+@app.route('/api/save-subscription', methods=['POST'])
+@login_required
+def save_subscription():
+    sub_data = json.dumps(request.get_json())
+    if not PushSubscription.query.filter_by(subscription_json=sub_data).first():
+        db.session.add(PushSubscription(user_id=current_user.id, subscription_json=sub_data))
+        db.session.commit()
+    return jsonify({'status': 'saved'})
 
 @app.route('/delete_comment/<int:comment_id>', methods=['POST'])
 @login_required

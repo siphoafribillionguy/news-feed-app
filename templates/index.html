@@ -59,34 +59,34 @@
     </style>
     
 
-    <script src="https://onesignal.com" defer onerror="alert('BLOCKED: ://onesignal.com could not load')"></script>
-<script>
-  window.OneSignalDeferred = window.OneSignalDeferred || [];
-  OneSignalDeferred.push(async function(OneSignal) {
-    try {
-      await OneSignal.init({
-        appId: "9cef2fc7-b63e-4e0f-9ebe-cbccdc99d2c7"
-      });
-      await OneSignal.login("{{ current_user.id }}");
-    } catch (e) {
-      alert("Init error: " + e.message);
-    }
-  });
+   <script>
+  function urlBase64ToUint8Array(base64String) {
+    const padding = '='.repeat((4 - base64String.length % 4) % 4);
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const rawData = window.atob(base64);
+    return Uint8Array.from([...rawData].map((char) => char.charCodeAt(0)));
+  }
 
   async function enablePush() {
     const permission = await Notification.requestPermission();
-    alert("Permission: " + permission + " | OneSignal type: " + typeof window.OneSignal);
-    if (permission === "granted" && window.OneSignal) {
-      try {
-        await window.OneSignal.User.PushSubscription.optIn();
-        await window.OneSignal.login("{{ current_user.id }}");
-        alert("Subscribed! ID: " + window.OneSignal.User.PushSubscription.id);
-      } catch (e) {
-        alert("OptIn error: " + e.message);
-      }
+    if (permission !== 'granted') {
+      alert('Please allow notifications in browser settings.');
+      return;
     }
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array("{{ vapid_public_key }}")
+    });
+    await fetch('/api/save-subscription', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(sub)
+    });
+    alert('Push alerts enabled!');
   }
 </script>
+
 
 
 
