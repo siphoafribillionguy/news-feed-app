@@ -6,3 +6,4 @@ Pillow
 waitress
 cloudinary
 requests
+pywebpush
