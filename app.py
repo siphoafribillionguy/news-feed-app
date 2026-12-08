@@ -202,12 +202,31 @@ def upload_avatar():
         db.session.commit()
         flash('Profile picture updated!')
     return redirect(url_for('feed'))
+import re
+
+def is_strong_password(password):
+    if len(password) < 8:
+        return False, "Password must be at least 8 characters long."
+    if not re.search(r"[A-Z]", password):
+        return False, "Password must include at least one uppercase letter."
+    if not re.search(r"[a-z]", password):
+        return False, "Password must include at least one lowercase letter."
+    if not re.search(r"\d", password):
+        return False, "Password must include at least one number."
+    if not re.search(r"[!@#$%^&*(),.?\":{}|<>]", password):
+        return False, "Password must include at least one special character (e.g. @, #, $, !)."
+    return True, ""
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
     if request.method == 'POST':
         username = request.form.get('username').strip()
         password = request.form.get('password')
+        valid, error_msg = is_strong_password(password)
+        if not valid:
+            flash(error_msg)
+            return redirect(url_for('register'))
+
         if User.query.filter_by(username=username).first():
             flash('Username already exists.')
             return redirect(url_for('register'))
