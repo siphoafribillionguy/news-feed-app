@@ -48,14 +48,6 @@ db = SQLAlchemy(app)
 login_manager = LoginManager(app)
 login_manager.login_view = 'login'
 
-class User(UserMixin, db.Model):
-    __tablename__ = 'users'
-    id = db.Column(db.Integer, primary_key=True)
-    username = db.Column(db.String(80), unique=True, nullable=False)
-    password_hash = db.Column(db.String(256), nullable=False)
-    avatar_url = db.Column(db.String(500), nullable=True)  # <-- Add this line
-    is_admin = db.Column(db.Boolean, default=False)
-    posts = db.relationship('Post', backref='author', lazy=True)
 
 class Post(db.Model):
     __tablename__ = 'posts'
