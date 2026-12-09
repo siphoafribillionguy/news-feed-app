@@ -24,6 +24,8 @@ cloudinary.config(
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'change-this-to-a-long-random-secret-key')
+from werkzeug.middleware.proxy_fix import ProxyFix
+app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 
 # Fix Render/Railway postgres:// URL format if needed
 db_url = os.environ.get('DATABASE_URL', 'postgresql+psycopg://postgres:yourpassword@localhost:5400/sa_db')
