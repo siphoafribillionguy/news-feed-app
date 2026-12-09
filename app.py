@@ -51,14 +51,15 @@ login_manager.login_view = 'login'
 from authlib.integrations.flask_client import OAuth
 
 oauth = OAuth(app)
+
 google = oauth.register(
     name='google',
     client_id=os.environ.get('GOOGLE_CLIENT_ID'),
     client_secret=os.environ.get('GOOGLE_CLIENT_SECRET'),
-    authorize_url='https://accounts.' + 'https://google.com',
-    access_token_url='https://oauth2.' + 'https://googleapis.com',
-    jwks_uri='https://www.' + 'https://googleapis.com',
-    userinfo_endpoint='https://openidconnect.' + 'https://googleapis.com',
+    authorize_url='https://' + 'https://google.com',
+    access_token_url='https://' + 'https://googleapis.com',
+    jwks_uri='https://' + 'https://googleapis.com',
+    userinfo_endpoint='https://' + 'https://googleapis.com',
     client_kwargs={'scope': 'openid email profile'}
 )
 
