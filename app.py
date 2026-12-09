@@ -48,6 +48,19 @@ db = SQLAlchemy(app)
 login_manager = LoginManager(app)
 login_manager.login_view = 'login'
 
+from authlib.integrations.flask_client import OAuth
+
+oauth = OAuth(app)
+google = oauth.register(
+    name='google',
+    client_id=os.environ.get('GOOGLE_CLIENT_ID'),
+    client_secret=os.environ.get('GOOGLE_CLIENT_SECRET'),
+    authorize_url='https://accounts.' + 'https://google.com',
+    access_token_url='https://oauth2.' + 'https://googleapis.com',
+    jwks_uri='https://www.' + 'https://googleapis.com',
+    userinfo_endpoint='https://openidconnect.' + 'https://googleapis.com',
+    client_kwargs={'scope': 'openid email profile'}
+)
 
 class Post(db.Model):
     __tablename__ = 'posts'
@@ -225,19 +238,6 @@ def is_strong_password(password):
     if not re.search(r"[!@#$%^&*(),.?\":{}|<>]", password):
         return False, "Password must include at least one special character (e.g. @, #, $, !)."
     return True, ""
-from authlib.integrations.flask_client import OAuth
-
-oauth = OAuth(app)
-google = oauth.register(
-    name='google',
-    client_id=os.environ.get('GOOGLE_CLIENT_ID'),
-    client_secret=os.environ.get('GOOGLE_CLIENT_SECRET'),
-    authorize_url='https://google.com' + '/o/oauth2/v2/auth',
-    access_token_url='https://googleapis.com' + '/token',
-    jwks_uri='https://googleapis.com' + '/oauth2/v3/certs',
-    userinfo_endpoint='https://googleapis.com' + '/v1/userinfo',
-    client_kwargs={'scope': 'openid email profile'}
-)
 
 
 
