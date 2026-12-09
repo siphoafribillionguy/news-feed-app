@@ -232,12 +232,13 @@ google = oauth.register(
     name='google',
     client_id=os.environ.get('GOOGLE_CLIENT_ID'),
     client_secret=os.environ.get('GOOGLE_CLIENT_SECRET'),
-    authorize_url='https://google.com',
-    access_token_url='https://googleapis.com',
-    jwks_uri='https://googleapis.com',
-    userinfo_endpoint='https://googleapis.com',
+    authorize_url='https://google.com' + '/o/oauth2/v2/auth',
+    access_token_url='https://googleapis.com' + '/token',
+    jwks_uri='https://googleapis.com' + '/oauth2/v3/certs',
+    userinfo_endpoint='https://googleapis.com' + '/v1/userinfo',
     client_kwargs={'scope': 'openid email profile'}
 )
+
 
 
 @app.route('/login/google')
