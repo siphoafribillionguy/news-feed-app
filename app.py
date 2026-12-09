@@ -98,6 +98,23 @@ class PushSubscription(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
     subscription_json = db.Column(db.Text, nullable=False, unique=True)
+class User(UserMixin, db.Model):
+    __tablename__ = 'users'
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(80), unique=True, nullable=False)
+    email = db.Column(db.String(120), unique=True, nullable=True)
+    password_hash = db.Column(db.String(256), nullable=True)
+    avatar_url = db.Column(db.String(500), nullable=True)
+    is_admin = db.Column(db.Boolean, default=False)
+    posts = db.relationship('Post', backref='author', lazy=True)
+from sqlalchemy import text
+
+with app.app_context():
+    db.create_all()
+    db.session.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url VARCHAR(500);"))
+    db.session.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS email VARCHAR(120) UNIQUE;"))
+    db.session.execute(text("ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;"))
+    db.session.commit()
 
 @login_manager.user_loader
 def load_user(user_id):
@@ -216,6 +233,43 @@ def is_strong_password(password):
     if not re.search(r"[!@#$%^&*(),.?\":{}|<>]", password):
         return False, "Password must include at least one special character (e.g. @, #, $, !)."
     return True, ""
+from authlib.integrations.flask_client import OAuth
+
+oauth = OAuth(app)
+google = oauth.register(
+    name='google',
+    client_id=os.environ.get('GOOGLE_CLIENT_ID'),
+    client_secret=os.environ.get('GOOGLE_CLIENT_SECRET'),
+    server_metadata_url='https://google.com',
+    client_kwargs={'scope': 'openid email profile'}
+)
+
+@app.route('/login/google')
+def login_google():
+    redirect_uri = url_for('google_callback', _external=True, _scheme='https')
+    return google.authorize_redirect(redirect_uri)
+
+@app.route('/auth/google/callback')
+def google_callback():
+    token = google.authorize_access_token()
+    user_info = token.get('userinfo')
+    email = user_info['email']
+    name = user_info.get('name', email.split('@')[0])
+    picture = user_info.get('picture')
+
+    user = User.query.filter_by(email=email).first()
+    if not user:
+        base_username = name
+        counter = 1
+        while User.query.filter_by(username=name).first():
+            name = f"{base_username}{counter}"
+            counter += 1
+        user = User(username=name, email=email, avatar_url=picture)
+        db.session.add(user)
+        db.session.commit()
+
+    login_user(user)
+    return redirect(url_for('feed'))
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():

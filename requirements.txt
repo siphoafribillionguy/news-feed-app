@@ -7,3 +7,4 @@ waitress
 cloudinary
 requests
 pywebpush
+Authlib
