@@ -245,9 +245,13 @@ def is_strong_password(password):
 
 
 
+# @app.route('/login/google')
+# def login_google():
+#     redirect_uri = url_for('google_callback', _external=True, _scheme='https')
+#     return google.authorize_redirect(redirect_uri)
 @app.route('/login/google')
 def login_google():
-    redirect_uri = url_for('google_callback', _external=True, _scheme='https')
+    redirect_uri = "https://onrender.com"
     return google.authorize_redirect(redirect_uri)
 
 @app.route('/auth/google/callback')
@@ -492,7 +496,10 @@ def manifest():
 #     from waitress import serve
 #     print("Production server running on http://0.0.0")
 #     serve(app, host='0.0.0.0', port=8080, threads=8)
-    
+@app.route('/donate')
+def donate():
+    return render_template('donate.html')
+
 if __name__ == '__main__':
     from waitress import serve
     port = int(os.environ.get("PORT", 8080))
