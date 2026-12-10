@@ -11,7 +11,7 @@
     .navbar { position: sticky; top: 0; z-index: 100; background: var(--card); box-shadow: 0 1px 4px rgba(0,0,0,0.08); padding: 0 16px; height: 56px; display: flex; justify-content: space-between; align-items: center; }
     .brand { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 800; color: var(--primary); text-decoration: none; }
     .nav-pill { padding: 6px 14px; border-radius: 20px; background: var(--bg); color: var(--text); text-decoration: none; font-weight: 600; font-size: 13px; }
-    .container { max-width: 600px; margin: 24px auto; padding: 0 14px; }
+    .container { max-width: 600px; margin: 24px auto; padding: 0 14px 40px; }
     .card { background: var(--card); border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.1); padding: 20px; margin-bottom: 16px; }
     h1 { margin: 0 0 8px 0; font-size: 22px; }
     h2 { margin: 0 0 14px 0; font-size: 17px; color: var(--primary); display: flex; align-items: center; gap: 8px; }
@@ -21,7 +21,9 @@
     .label { font-size: 13px; color: var(--muted); }
     .value { font-size: 14px; font-weight: 700; word-break: break-all; }
     .copy-btn { background: #e7f3ff; color: var(--primary); border: none; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
-    .copy-btn:active { opacity: 0.8; }
+    .pay-btn { display: block; width: 100%; text-align: center; background: var(--primary); color: #fff; text-decoration: none; padding: 12px; border-radius: 8px; font-weight: 700; font-size: 15px; margin-top: 8px; }
+    .admin-input { width: 100%; padding: 9px 12px; margin: 4px 0 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; }
+    .flash { background: #dcfce7; color: #166534; padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 14px; font-weight: 600; }
   </style>
 </head>
 <body>
@@ -35,46 +37,55 @@
   </nav>
 
   <div class="container">
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <div class="flash">{{ messages[0] }}</div>
+      {% endif %}
+    {% endwith %}
+
     <div class="card">
       <h1>Support Our Work</h1>
-      <p class="subtitle">Your contributions help keep our news updates free, fast, and accessible worldwide. Use any of the local or international transfer methods below.</p>
+      <p class="subtitle">Your contributions help keep our news updates free, fast, and accessible worldwide. Choose any global or local transfer method below.</p>
+      {% if settings.paypal_link %}
+        <a href="{{ settings.paypal_link }}" target="_blank" rel="noopener" class="pay-btn">💳 Donate Online (Card / PayPal)</a>
+      {% endif %}
     </div>
 
-    <!-- International Bank Wire (SWIFT / USD / EUR / GBP) -->
+    <!-- International Bank Wire (SWIFT) -->
     <div class="card">
       <h2>🌍 International Bank Transfer (SWIFT / Wire)</h2>
       <div class="detail-row">
         <div>
           <div class="label">Account Holder Name</div>
-          <div class="value" id="intl-name">YOUR FULL NAME OR ORG NAME</div>
+          <div class="value" id="intl-name">{{ settings.intl_name }}</div>
         </div>
         <button class="copy-btn" onclick="copyText('intl-name', this)">Copy</button>
       </div>
       <div class="detail-row">
         <div>
           <div class="label">Bank Name</div>
-          <div class="value" id="intl-bank">Standard Bank Malawi / National Bank of Malawi</div>
+          <div class="value" id="intl-bank">{{ settings.intl_bank }}</div>
         </div>
         <button class="copy-btn" onclick="copyText('intl-bank', this)">Copy</button>
       </div>
       <div class="detail-row">
         <div>
           <div class="label">Account Number (USD / FCDA or MWK)</div>
-          <div class="value" id="intl-acc">0000000000000</div>
+          <div class="value" id="intl-acc">{{ settings.intl_acc }}</div>
         </div>
         <button class="copy-btn" onclick="copyText('intl-acc', this)">Copy</button>
       </div>
       <div class="detail-row">
         <div>
           <div class="label">SWIFT / BIC Code</div>
-          <div class="value" id="intl-swift">SBICMWMX</div>
+          <div class="value" id="intl-swift">{{ settings.intl_swift }}</div>
         </div>
         <button class="copy-btn" onclick="copyText('intl-swift', this)">Copy</button>
       </div>
       <div class="detail-row">
         <div>
           <div class="label">Bank Branch & Country</div>
-          <div class="value">Blantyre Branch, Malawi</div>
+          <div class="value">{{ settings.intl_branch }}</div>
         </div>
       </div>
     </div>
@@ -84,26 +95,80 @@
       <h2>🇲🇼 Local Transfers (Malawi - MWK)</h2>
       <div class="detail-row">
         <div>
-          <div class="label">Local Bank Account (National Bank / Standard Bank / FDH)</div>
-          <div class="value" id="local-bank">0000000000000</div>
+          <div class="label">Local Bank Account</div>
+          <div class="value" id="local-bank">{{ settings.local_bank }}</div>
         </div>
         <button class="copy-btn" onclick="copyText('local-bank', this)">Copy</button>
       </div>
       <div class="detail-row">
         <div>
           <div class="label">TNM Mpamba</div>
-          <div class="value" id="mpamba">+265 88X XXX XXX</div>
+          <div class="value" id="mpamba">{{ settings.mpamba }}</div>
         </div>
         <button class="copy-btn" onclick="copyText('mpamba', this)">Copy</button>
       </div>
       <div class="detail-row">
         <div>
           <div class="label">Airtel Money</div>
-          <div class="value" id="airtel">+265 99X XXX XXX</div>
+          <div class="value" id="airtel">{{ settings.airtel }}</div>
         </div>
         <button class="copy-btn" onclick="copyText('airtel', this)">Copy</button>
       </div>
     </div>
+
+    <!-- Optional Crypto / USDT Section -->
+    {% if settings.crypto_wallet %}
+    <div class="card">
+      <h2>🪙 Global Crypto Transfer (USDT - TRC20 / BEP20)</h2>
+      <div class="detail-row">
+        <div>
+          <div class="label">Wallet Address</div>
+          <div class="value" id="crypto-addr">{{ settings.crypto_wallet }}</div>
+        </div>
+        <button class="copy-btn" onclick="copyText('crypto-addr', this)">Copy</button>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Admin-Only Edit Panel -->
+    {% if current_user.is_authenticated and current_user.is_admin %}
+    <div class="card" style="border: 2px dashed #cbd5e1;">
+      <h2>⚙️ Admin: Edit Donation Details</h2>
+      <form method="POST">
+        <label class="label">Account Holder Name</label>
+        <input class="admin-input" type="text" name="intl_name" value="{{ settings.intl_name }}">
+
+        <label class="label">International Bank Name</label>
+        <input class="admin-input" type="text" name="intl_bank" value="{{ settings.intl_bank }}">
+
+        <label class="label">International Account Number</label>
+        <input class="admin-input" type="text" name="intl_acc" value="{{ settings.intl_acc }}">
+
+        <label class="label">SWIFT / BIC Code (e.g. NBMAMWMW, SBICMWMX, FDHFMWMW)</label>
+        <input class="admin-input" type="text" name="intl_swift" value="{{ settings.intl_swift }}">
+
+        <label class="label">Branch & Country</label>
+        <input class="admin-input" type="text" name="intl_branch" value="{{ settings.intl_branch }}">
+
+        <label class="label">Local Malawi Bank Account</label>
+        <input class="admin-input" type="text" name="local_bank" value="{{ settings.local_bank }}">
+
+        <label class="label">TNM Mpamba Number</label>
+        <input class="admin-input" type="text" name="mpamba" value="{{ settings.mpamba }}">
+
+        <label class="label">Airtel Money Number</label>
+        <input class="admin-input" type="text" name="airtel" value="{{ settings.airtel }}">
+
+        <label class="label">PayPal / BuyMeACoffee Link (Optional - leave blank to hide)</label>
+        <input class="admin-input" type="url" name="paypal_link" value="{{ settings.paypal_link }}" placeholder="https://...">
+
+        <label class="label">USDT Crypto Wallet Address (Optional - leave blank to hide)</label>
+        <input class="admin-input" type="text" name="crypto_wallet" value="{{ settings.crypto_wallet }}">
+
+        <button type="submit" class="pay-btn" style="border:none; cursor:pointer;">Save Donation Details</button>
+      </form>
+    </div>
+    {% endif %}
   </div>
 
   <script>

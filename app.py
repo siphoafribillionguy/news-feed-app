@@ -107,6 +107,21 @@ class PushSubscription(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
     subscription_json = db.Column(db.Text, nullable=False, unique=True)
+
+class DonationSettings(db.Model):
+    __tablename__ = 'donation_settings'
+    id = db.Column(db.Integer, primary_key=True)
+    intl_name = db.Column(db.String(150), default="YOUR FULL NAME OR ORG")
+    intl_bank = db.Column(db.String(150), default="National Bank of Malawi / Standard Bank")
+    intl_acc = db.Column(db.String(100), default="0000000000000")
+    intl_swift = db.Column(db.String(50), default="NBMAMWMW")
+    intl_branch = db.Column(db.String(150), default="Blantyre Branch, Malawi")
+    local_bank = db.Column(db.String(100), default="0000000000000")
+    mpamba = db.Column(db.String(50), default="+265 88X XXX XXX")
+    airtel = db.Column(db.String(50), default="+265 99X XXX XXX")
+    paypal_link = db.Column(db.String(300), default="")
+    crypto_wallet = db.Column(db.String(200), default="")
+
 class User(UserMixin, db.Model):
     __tablename__ = 'users'
     id = db.Column(db.Integer, primary_key=True)
@@ -496,9 +511,30 @@ def manifest():
 #     from waitress import serve
 #     print("Production server running on http://0.0.0")
 #     serve(app, host='0.0.0.0', port=8080, threads=8)
-@app.route('/donate')
+@app.route('/donate', methods=['GET', 'POST'])
 def donate():
-    return render_template('donate.html')
+    settings = DonationSettings.query.first()
+    if not settings:
+        settings = DonationSettings()
+        db.session.add(settings)
+        db.session.commit()
+
+    if request.method == 'POST' and current_user.is_authenticated and current_user.is_admin:
+        settings.intl_name = request.form.get('intl_name', '').strip()
+        settings.intl_bank = request.form.get('intl_bank', '').strip()
+        settings.intl_acc = request.form.get('intl_acc', '').strip()
+        settings.intl_swift = request.form.get('intl_swift', '').strip()
+        settings.intl_branch = request.form.get('intl_branch', '').strip()
+        settings.local_bank = request.form.get('local_bank', '').strip()
+        settings.mpamba = request.form.get('mpamba', '').strip()
+        settings.airtel = request.form.get('airtel', '').strip()
+        settings.paypal_link = request.form.get('paypal_link', '').strip()
+        settings.crypto_wallet = request.form.get('crypto_wallet', '').strip()
+        db.session.commit()
+        flash('Donation details updated!')
+        return redirect(url_for('donate'))
+
+    return render_template('donate.html', settings=settings)
 
 if __name__ == '__main__':
     from waitress import serve
