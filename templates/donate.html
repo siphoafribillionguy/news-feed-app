@@ -31,7 +31,7 @@
   <nav class="navbar">
     <a class="brand" href="/">
       <img src="/static/icon-192.png" alt="Logo" style="width: 32px; height: 32px; border-radius: 8px; object-fit: cover;">
-      News Feed
+      SA Feed
     </a>
     <a href="{{ url_for('feed') }}" class="nav-pill">← Back to Feed</a>
   </nav>
@@ -45,7 +45,7 @@
 
     <div class="card" style="padding: 0; overflow: hidden;">
         {% if settings.banner_url %}
-            <img src="{{ settings.banner_url }}" alt="Support Our Work" style="width: 100%; max-height: 240px; object-fit: cover; display: block;">
+            <img src="{{ settings.banner_url }}" alt="Support Our Work" style="width: 100%; height: auto; display: block;">
         {% else %}
             <div style="background: linear-gradient(135deg, #0866ff, #00c6ff); padding: 28px 20px; text-align: center; color: white;">
             <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
