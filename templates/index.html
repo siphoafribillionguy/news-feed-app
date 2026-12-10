@@ -378,14 +378,13 @@
                 <form id="edit-form-{{ post.id }}" method="POST" action="{{ url_for('edit_post', post_id=post.id) }}" style="display:none; margin-bottom:12px;">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-                    <textarea name="content" rows="3">{{ post.content | linkify }}</textarea>
+                    <textarea name="content" rows="3">{{ post.content or '' }}</textarea>
                     <div style="margin-top:8px;"><button type="submit" class="btn-primary">Save</button></div>
                 </form>
                 {% endif %}
             </div>
 
             {% if post.image_filename %}<img src="{{ post.image_filename }}"  class="post-img">{% endif %}
-            <!--src="{{ url_for('static', filename='uploads/' + post.image_filename) }}"-->
             <div class="stats-bar">
                 <span id="like-count-{{ post.id }}">👍 {{ post.likes|length }} Likes</span>
                 <span id="comment-count-{{ post.id }}">{{ post.comments|length }} Comments</span>

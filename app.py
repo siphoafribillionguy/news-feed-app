@@ -605,13 +605,13 @@ def donate():
         return redirect(url_for('donate'))
 
     return render_template('donate.html', settings=settings)
-import traceback
+#import traceback
 
-@app.errorhandler(Exception)
-def debug_all_exceptions(e):
-    err = traceback.format_exc()
-    print("CRASH TRACEBACK:\n", err, flush=True)
-    return f"<pre>{err}</pre>", 500
+# @app.errorhandler(Exception)
+# def debug_all_exceptions(e):
+#     err = traceback.format_exc()
+#     print("CRASH TRACEBACK:\n", err, flush=True)
+#     return f"<pre>{err}</pre>", 500
 
 if __name__ == '__main__':
     from waitress import serve
