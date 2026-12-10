@@ -139,6 +139,7 @@ with app.app_context():
     db.session.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url VARCHAR(500);"))
     db.session.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS email VARCHAR(120) UNIQUE;"))
     db.session.execute(text("ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;"))
+    db.session.execute(text("ALTER TABLE donation_settings ADD COLUMN IF NOT EXISTS banner_url VARCHAR(500);"))
     db.session.commit()
 
 @login_manager.user_loader
