@@ -23,7 +23,7 @@ cloudinary.config(
 
 
 app = Flask(__name__)
-app.secret_key = os.environ.get('SECRET_KEY') or 'BIgR87CH4iGWUrmuUSJp7yS6HL3O_GZLAIOyzsCYWnkZTtC3qyXxFmC4MKppmQg28p5M-nFGWeu19st6T3RFPgI'
+app.secret_key = os.environ.get('SECRET_KEY') 
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from flask_wtf.csrf import CSRFProtect
