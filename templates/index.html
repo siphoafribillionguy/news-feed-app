@@ -111,6 +111,35 @@
 
         /* Compact Pagination Icons */
         .pagination { display: flex; justify-content: center; align-items: center; gap: 16px; margin: 16px 0 32px; }
+        /* Compact Navbar & Tap Targets (Keeps all existing classes & IDs) */
+        .navbar { height: 48px !important; padding: 0 10px !important; }
+        .brand { font-size: 17px !important; gap: 6px !important; }
+        .brand img { width: 26px !important; height: 26px !important; }
+        .nav-right { gap: 5px !important; }
+
+        .nav-pill, .bell-btn {
+        width: 30px !important;
+        height: 30px !important;
+        padding: 0 !important;
+        border-radius: 50% !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        font-size: 14px !important;
+        overflow: hidden;
+        }
+
+        /* Compact Composer & Post Action Buttons */
+        .file-label, .btn-primary, .page-btn {
+        padding: 6px 10px !important;
+        font-size: 13px !important;
+        border-radius: 18px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        }
+        .action-btn { padding: 5px !important; font-size: 12px !important; gap: 5px !important; }
+        .action-btn svg, .icon-btn svg, .bell-btn svg { width: 16px !important; height: 16px !important; }
 
     </style>
     
@@ -171,6 +200,7 @@
             </form>
 
 </head>
+
 <body>
     <button id="new-posts-btn" class="new-posts-banner" onclick="location.reload()">↑ New posts available — Tap to view</button>
 
@@ -266,7 +296,7 @@
                         </div>
                     </div>
 
-                   <!-- <div class="composer-footer">
+                   <div class="composer-footer">
                         <label class="file-label">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#45bd62" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
                             <span id="file-name">Add / Change Photo</span>
@@ -275,19 +305,19 @@
                         <button type="submit" class="btn-primary">Post</button>
                         
 
-                    </div>-->
-                    <div class="composer-footer">
-                        <!-- Option A: Wrap the hidden input inside the label (works even without matching IDs) -->
+                    </div>
+                    <!--<div class="composer-footer">
+                         Option A: Wrap the hidden input inside the label (works even without matching IDs) 
                         <label class="icon-tap" title="Add Photo" aria-label="Add Photo" style="color: #45bd62;">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
                             <input type="file" name="image" accept="image/*" onchange="previewPostImage(this)">
                         </label>
 
-                        <!-- Publish Post Icon -->
+                         Publish Post Icon 
                         <button type="submit" class="icon-tap icon-tap-primary" title="Publish Post" aria-label="Publish Post">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
                         </button>
-                    </div>
+                    </div>-->
 
 
                 </form>
