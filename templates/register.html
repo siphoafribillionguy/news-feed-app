@@ -36,6 +36,8 @@
             <div class="error">{{ msg }}</div>
         {% endfor %}
         <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
             <input type="text" name="username" placeholder="Choose a username" required>
             <input type="password" name="password" placeholder="Password" minlength="8" required>
             <small style="color:#65676b; font-size:12px; display:block; margin-top:4px;">

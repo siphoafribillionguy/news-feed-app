@@ -23,6 +23,38 @@ cloudinary.config(
 
 
 app = Flask(__name__)
+app.secret_key = os.environ.get('SECRET_KEY')
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
+from flask_wtf.csrf import CSRFProtect
+
+# 1. Harden Session Cookies & Limit Upload Size to 8 MB
+app.config.update(
+    SESSION_COOKIE_SECURE=True,
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE='Lax',
+    MAX_CONTENT_LENGTH=8 * 1024 * 1024
+)
+
+# 2. Enable Global CSRF Protection
+csrf = CSRFProtect(app)
+
+# 3. Enable Rate Limiting (Blocks Brute-Force & Spam Bots)
+limiter = Limiter(
+    get_remote_address,
+    app=app,
+    default_limits=["300 per day", "60 per hour"],
+    storage_uri="memory://"
+)
+
+# 4. Add Browser Security Headers
+@app.after_request
+def add_security_headers(response):
+    response.headers['X-Content-Type-Options'] = 'nosniff'
+    response.headers['X-Frame-Options'] = 'SAMEORIGIN'
+    response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
+    return response
+
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'change-this-to-a-long-random-secret-key')
 from werkzeug.middleware.proxy_fix import ProxyFix
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
@@ -314,6 +346,7 @@ def google_callback():
     return redirect(url_for('feed'))
 
 @app.route('/register', methods=['GET', 'POST'])
+@limiter.limit("5 per hour")
 def register():
     if request.method == 'POST':
         username = request.form.get('username').strip()
@@ -335,6 +368,7 @@ def register():
     return render_template('register.html')
 
 @app.route('/login', methods=['GET', 'POST'])
+@limiter.limit("10 per minute")
 def login():
     if request.method == 'POST':
         username = request.form.get('username').strip()

@@ -165,7 +165,10 @@
     });
     await fetch('/api/save-subscription', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 
+        
+                'X-CSRFToken': '{{ csrf_token() }}'
+       },
       body: JSON.stringify(sub)
     });
     alert('Push alerts enabled!');
@@ -184,6 +187,8 @@
                 }
         </script>
         <form action="{{ url_for('upload_avatar') }}" method="POST" enctype="multipart/form-data" style="display:inline-flex; align-items:center; gap:8px;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
             <label style="cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
                 {% if current_user.avatar_url %}
                 <img src="{{ current_user.avatar_url }}" alt="Avatar" style="width:36px; height:36px; border-radius:50%; object-fit:cover;">
@@ -286,6 +291,8 @@
         <div class="card">
             <div class="card-body">
                 <form method="POST" enctype="multipart/form-data">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
                     <div class="composer-top">
                         <div class="avatar">{{ current_user.username | first }}</div>
                         <textarea id="post-input" name="content" rows="2" placeholder="What's new, {{ current_user.username }}?" oninput="updatePreview()"></textarea>
@@ -357,6 +364,8 @@
                     <div>
                         <button type="button" class="icon-btn" onclick="toggleEdit({{ post.id }})">Edit</button>
                         <form method="POST" action="{{ url_for('delete_post', post_id=post.id) }}" style="display:inline;" onsubmit="return confirm('Delete?');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
                             <button type="submit" class="icon-btn" style="color:#e41e3f;">Delete</button>
                         </form>
                     </div>
@@ -365,6 +374,8 @@
                 {% if post.content %}<p class="post-text" id="content-{{ post.id }}">{{ post.content | linkify }}</p>{% endif %}
                 {% if current_user.is_admin %}
                 <form id="edit-form-{{ post.id }}" method="POST" action="{{ url_for('edit_post', post_id=post.id) }}" style="display:none; margin-bottom:12px;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
                     <textarea name="content" rows="3">{{ post.content | linkify }}</textarea>
                     <div style="margin-top:8px;"><button type="submit" class="btn-primary">Save</button></div>
                 </form>
@@ -405,6 +416,8 @@
                         </div>
                         {% if current_user.is_admin or comment.user_id == current_user.id %}
                         <form method="POST" action="{{ url_for('delete_comment', comment_id=comment.id) }}" style="margin:0;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
                             <button type="submit" class="icon-btn" style="color:#e41e3f;">&times;</button>
                         </form>
                         {% endif %}
@@ -413,6 +426,8 @@
                 </div>
 
                 <form class="comment-form" onsubmit="sendComment(event, {{ post.id }})">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
                     <div class="avatar avatar-sm">{{ current_user.username | first }}</div>
                     <input type="text" id="comment-input-{{ post.id }}" class="comment-input" placeholder="Write a comment..." required>
                     <button type="submit" class="send-btn">➤</button>
@@ -443,7 +458,9 @@
         }
 
         async function toggleLike(postId) {
-            const res = await fetch('/api/like/' + postId, { method: 'POST' });
+            const res = await fetch('/api/like/' + postId, { method: 'POST',  headers: {
+                'X-CSRFToken': '{{ csrf_token() }}'
+            } });
             const data = await res.json();
             const btn = document.getElementById('like-btn-' + postId);
             btn.classList.toggle('liked', data.liked);
@@ -459,7 +476,8 @@
             input.value = '';
             const res = await fetch('/api/comment/' + postId, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token() }}' },
                 body: JSON.stringify({ text })
             });
             const data = await res.json();
@@ -478,7 +496,9 @@
             const isOpen = drop.style.display === 'block';
             drop.style.display = isOpen ? 'none' : 'block';
             if (!isOpen) {
-                fetch('/api/notifications/read', { method: 'POST' });
+                fetch('/api/notifications/read', { method: 'POST',   headers: {
+                    'X-CSRFToken': '{{ csrf_token() }}'
+                } });
                 document.getElementById('bell-badge').style.display = 'none';
             }
         }

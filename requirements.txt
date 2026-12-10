@@ -8,3 +8,5 @@ cloudinary
 requests
 pywebpush
 Authlib
+Flask-Limiter
+Flask-WTF

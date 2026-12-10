@@ -148,6 +148,8 @@
     <div class="card" style="border: 2px dashed #cbd5e1;">
       <h2>⚙️ Admin: Edit Donation Details</h2>
       <form method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
         <label class="label">Donation Banner Photo (Upload from Gallery / PC)</label>
         <input class="admin-input" type="file" name="banner_image" accept="image/*">
 
