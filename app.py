@@ -195,12 +195,13 @@ def load_user(user_id):
     return User.query.get(int(user_id))
 import json
 from pywebpush import webpush, WebPushException
-
 def send_push_notification(user_ids, title, message):
     private_key = os.environ.get('VAPID_PRIVATE_KEY')
     claim_email = os.environ.get('VAPID_CLAIM_EMAIL', 'mailto:admin@newsfeed.com')
     if not private_key or not user_ids:
         return
+    # Fix Render single-line env var newlines if needed
+    private_key = private_key.replace('\\n', '\n')
     subs = PushSubscription.query.filter(PushSubscription.user_id.in_(user_ids)).all()
     payload = json.dumps({"title": title, "body": message, "url": "/"})
     for sub in subs:
@@ -215,6 +216,8 @@ def send_push_notification(user_ids, title, message):
             if e.response and e.response.status_code in (404, 410):
                 db.session.delete(sub)
                 db.session.commit()
+        except Exception as e:
+            print("Push error skipped:", e)
 
 # import requests as http_requests
 
