@@ -28,6 +28,22 @@ from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from flask_wtf.csrf import CSRFProtect
 
+
+import re
+from markupsafe import Markup, escape
+
+@app.template_filter('linkify')
+def linkify_filter(text):
+    if not text:
+        return ''
+    escaped = str(escape(text))
+    url_pattern = re.compile(r'((?:https?://|www\.)[^\s<]+)')
+    def replace_url(match):
+        url = match.group(1)
+        href = url if url.startswith(('http://', 'https://')) else 'https://' + url
+        return f'<a href="{href}" target="_blank" rel="noopener noreferrer" style="color: #0866ff; text-decoration: underline; word-break: break-all;">{url}</a>'
+    return Markup(url_pattern.sub(replace_url, escaped))
+
 # 1. Harden Session Cookies & Limit Upload Size to 8 MB
 app.config.update(
     SESSION_COOKIE_SECURE=True,
@@ -81,21 +97,13 @@ ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
 db = SQLAlchemy(app)
 login_manager = LoginManager(app)
 login_manager.login_view = 'login'
+import traceback
 
-import re
-from markupsafe import Markup, escape
+@app.errorhandler(500)
+def handle_500_error(e):
+    print("500 ERROR TRACEBACK:\n", traceback.format_exc(), flush=True)
+    return "Internal Server Error", 500
 
-@app.template_filter('linkify')
-def linkify_filter(text):
-    if not text:
-        return ''
-    escaped = str(escape(text))
-    url_pattern = re.compile(r'((?:https?://|www\.)[^\s<]+)')
-    def replace_url(match):
-        url = match.group(1)
-        href = url if url.startswith(('http://', 'https://')) else 'https://' + url
-        return f'<a href="{href}" target="_blank" rel="noopener noreferrer" style="color: #0866ff; text-decoration: underline; word-break: break-all;">{url}</a>'
-    return Markup(url_pattern.sub(replace_url, escaped))
 
 from authlib.integrations.flask_client import OAuth
 

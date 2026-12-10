@@ -357,7 +357,9 @@
                         
                         <div>
                             <div class="author-name">{{ post.author.username }}</div>
-                            <div class="post-time">{{ post.created_at.strftime('%A, %b %d, %Y at %H:%M GMT') }}</div>
+                            <div class="post-time">
+                            {% if post.created_at %}{{ post.created_at.strftime('%A, %b %d, %Y at %H:%M GMT') }}{% endif %}
+                            </div>
                         </div>
                     </div>
                     {% if current_user.is_admin %}
