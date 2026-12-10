@@ -247,10 +247,18 @@
         </a>
 
         <!-- In-App Notifications Bell (keep your existing onclick & badge inside) -->
-        <button id="notif-dropdown" type="button" class="icon-tap bell-btn" onclick="toggleNotifications()" title="Notifications" aria-label="Notifications" style="position: relative;">
+        <!--<button id="notif-dropdown" type="button" class="icon-tap bell-btn" onclick="toggleNotifications()" title="Notifications" aria-label="Notifications" style="position: relative;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span id="bell-badge" class="bell-badge"></span>
+        </button>-->
+        <button class="bell-btn" onclick="toggleNotifications()" title="Notifications">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
             <span id="bell-badge" class="bell-badge"></span>
         </button>
+        <div id="notif-dropdown" class="notif-dropdown">
+                <div style="font-weight:700; padding:4px 8px 8px; border-bottom:1px solid #eee;">Notifications</div>
+                <div id="notif-list" style="max-height:260px; overflow-y:auto;"></div>
+        </div>
 
         <!-- Enable Push Alerts -->
         <button type="button" onclick="enablePush()" class="icon-tap" title="Enable Push Alerts" aria-label="Enable Push Alerts">
