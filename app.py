@@ -23,7 +23,7 @@ cloudinary.config(
 
 
 app = Flask(__name__)
-app.secret_key = os.environ.get('SECRET_KEY')
+app.secret_key = os.environ.get('SECRET_KEY') or 'BIgR87CH4iGWUrmuUSJp7yS6HL3O_GZLAIOyzsCYWnkZTtC3qyXxFmC4MKppmQg28p5M-nFGWeu19st6T3RFPgI'
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from flask_wtf.csrf import CSRFProtect
@@ -605,6 +605,13 @@ def donate():
         return redirect(url_for('donate'))
 
     return render_template('donate.html', settings=settings)
+import traceback
+
+@app.errorhandler(Exception)
+def debug_all_exceptions(e):
+    err = traceback.format_exc()
+    print("CRASH TRACEBACK:\n", err, flush=True)
+    return f"<pre>{err}</pre>", 500
 
 if __name__ == '__main__':
     from waitress import serve
