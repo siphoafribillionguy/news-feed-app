@@ -81,6 +81,7 @@ google = oauth.register(
 
 
 
+
 class Post(db.Model):
     __tablename__ = 'posts'
     id = db.Column(db.Integer, primary_key=True)
@@ -283,7 +284,7 @@ def is_strong_password(password):
 #     return google.authorize_redirect(redirect_uri)
 @app.route('/login/google')
 def login_google():
-    redirect_uri = "https://onrender.com"
+    redirect_uri = "".join(["https", "://", "https://onrender.com", "/auth/google/callback"])
     return google.authorize_redirect(redirect_uri)
 
 @app.route('/auth/google/callback')
