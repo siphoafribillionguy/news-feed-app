@@ -43,13 +43,26 @@
       {% endif %}
     {% endwith %}
 
-    <div class="card">
-      <h1>Support Our Work</h1>
-      <p class="subtitle">Your contributions help keep our news updates free, fast, and accessible worldwide. Choose any global or local transfer method below.</p>
-      {% if settings.paypal_link %}
-        <a href="{{ settings.paypal_link }}" target="_blank" rel="noopener" class="pay-btn">💳 Donate Online (Card / PayPal)</a>
-      {% endif %}
+    <div class="card" style="padding: 0; overflow: hidden;">
+        {% if settings.banner_url %}
+            <img src="{{ settings.banner_url }}" alt="Support Our Work" style="width: 100%; max-height: 240px; object-fit: cover; display: block;">
+        {% else %}
+            <div style="background: linear-gradient(135deg, #0866ff, #00c6ff); padding: 28px 20px; text-align: center; color: white;">
+            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+            </svg>
+            <div style="font-weight: 800; font-size: 18px; margin-top: 8px;">Every Contribution Makes a Difference</div>
+            </div>
+        {% endif %}
+        <div style="padding: 20px;">
+            <h1>Support Our Work</h1>
+            <p class="subtitle">Your contributions help keep our news updates free, fast, and accessible worldwide. Choose any global or local transfer method below.</p>
+            {% if settings.paypal_link %}
+            <a href="{{ settings.paypal_link }}" target="_blank" rel="noopener" class="pay-btn">💳 Donate Online (Card & Mobile Money)</a>
+            {% endif %}
+        </div>
     </div>
+
 
     <!-- International Bank Wire (SWIFT) -->
     <div class="card">
@@ -134,7 +147,10 @@
     {% if current_user.is_authenticated and current_user.is_admin %}
     <div class="card" style="border: 2px dashed #cbd5e1;">
       <h2>⚙️ Admin: Edit Donation Details</h2>
-      <form method="POST">
+      <form method="POST" enctype="multipart/form-data">
+        <label class="label">Donation Banner Photo (Upload from Gallery / PC)</label>
+        <input class="admin-input" type="file" name="banner_image" accept="image/*">
+
         <label class="label">Account Holder Name</label>
         <input class="admin-input" type="text" name="intl_name" value="{{ settings.intl_name }}">
 

@@ -111,6 +111,7 @@ class PushSubscription(db.Model):
 class DonationSettings(db.Model):
     __tablename__ = 'donation_settings'
     id = db.Column(db.Integer, primary_key=True)
+    banner_url = db.Column(db.String(500), nullable=True)
     intl_name = db.Column(db.String(150), default="YOUR FULL NAME OR ORG")
     intl_bank = db.Column(db.String(150), default="National Bank of Malawi / Standard Bank")
     intl_acc = db.Column(db.String(100), default="0000000000000")
@@ -520,6 +521,9 @@ def donate():
         db.session.commit()
 
     if request.method == 'POST' and current_user.is_authenticated and current_user.is_admin:
+        banner_file = request.files.get('banner_image')
+        if banner_file and banner_file.filename != '' and allowed_file(banner_file.filename):
+            settings.banner_url = save_compressed_image(banner_file)
         settings.intl_name = request.form.get('intl_name', '').strip()
         settings.intl_bank = request.form.get('intl_bank', '').strip()
         settings.intl_acc = request.form.get('intl_acc', '').strip()
