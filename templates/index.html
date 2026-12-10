@@ -350,7 +350,7 @@
                         
                         <div>
                             <div class="author-name">{{ post.author.username }}</div>
-                            <div class="post-time">{{ post.created_at.strftime('%b %d at %H:%M') }}</div>
+                            <div class="post-time">{{ post.created_at.strftime('%A, %b %d, %Y at %H:%M GMT') }}</div>
                         </div>
                     </div>
                     {% if current_user.is_admin %}
@@ -362,10 +362,10 @@
                     </div>
                     {% endif %}
                 </div>
-                {% if post.content %}<p class="post-text" id="content-{{ post.id }}">{{ post.content }}</p>{% endif %}
+                {% if post.content %}<p class="post-text" id="content-{{ post.id }}">{{ post.content | linkify }}</p>{% endif %}
                 {% if current_user.is_admin %}
                 <form id="edit-form-{{ post.id }}" method="POST" action="{{ url_for('edit_post', post_id=post.id) }}" style="display:none; margin-bottom:12px;">
-                    <textarea name="content" rows="3">{{ post.content or '' }}</textarea>
+                    <textarea name="content" rows="3">{{ post.content | linkify }}</textarea>
                     <div style="margin-top:8px;"><button type="submit" class="btn-primary">Save</button></div>
                 </form>
                 {% endif %}

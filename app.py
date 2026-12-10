@@ -50,6 +50,21 @@ db = SQLAlchemy(app)
 login_manager = LoginManager(app)
 login_manager.login_view = 'login'
 
+import re
+from markupsafe import Markup, escape
+
+@app.template_filter('linkify')
+def linkify_filter(text):
+    if not text:
+        return ''
+    escaped = str(escape(text))
+    url_pattern = re.compile(r'((?:https?://|www\.)[^\s<]+)')
+    def replace_url(match):
+        url = match.group(1)
+        href = url if url.startswith(('http://', 'https://')) else 'https://' + url
+        return f'<a href="{href}" target="_blank" rel="noopener noreferrer" style="color: #0866ff; text-decoration: underline; word-break: break-all;">{url}</a>'
+    return Markup(url_pattern.sub(replace_url, escaped))
+
 from authlib.integrations.flask_client import OAuth
 
 oauth = OAuth(app)
