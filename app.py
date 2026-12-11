@@ -59,7 +59,7 @@ csrf = CSRFProtect(app)
 limiter = Limiter(
     get_remote_address,
     app=app,
-    default_limits=["300 per day", "60 per hour"],
+    #default_limits=["300 per day", "60 per hour"],
     storage_uri="memory://"
 )
 
