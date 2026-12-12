@@ -369,7 +369,7 @@ def is_user_limit_reached():
     return False
 
 @app.route('/register', methods=['GET', 'POST'])
-@limiter.limit("5 per hour")
+@limiter.limit("20 per hour", methods=["POST"])
 def register():
     if request.method == 'POST':
         if is_user_limit_reached():
