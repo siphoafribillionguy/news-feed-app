@@ -305,10 +305,16 @@
                             <span style="font-weight:400;">Edit text above before posting</span>
                         </div>
                         <p id="preview-text" class="preview-text" style="display:none;"></p>
-                        <div id="preview-img-wrap" class="preview-img-wrap" style="display:none;">
+                        <!--<div id="preview-img-wrap" class="preview-img-wrap" style="display:none;">
                             <button type="button" class="remove-photo-btn" onclick="clearPhoto()" title="Remove photo">&times;</button>
                             <img id="preview-img" class="preview-img" src="" alt="Preview">
+                        </div>-->
+                        <div id="preview-container" style="display: none; position: relative; margin-top: 10px;">
+                            <img id="preview-img" src="" style="display: none; width: 100%; border-radius: 8px; max-height: 360px; object-fit: cover;">
+                            <video id="preview-video" controls playsinline style="display: none; width: 100%; border-radius: 8px; max-height: 360px; background: #000;"></video>
+                            <button type="button" onclick="clearPhoto()" style="position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.65); color: #fff; border: none; border-radius: 50%; width: 28px; height: 28px; cursor: pointer; font-weight: bold;">✕</button>
                         </div>
+
                     </div>
 
                    <div class="composer-footer">
@@ -550,25 +556,44 @@
         }
 
         function previewPhoto(input) {
-            const file = input.files.item(0);
-            if (!file) return;
-            document.getElementById('file-name').textContent = file.name;
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                document.getElementById('preview-img').src = e.target.result;
-                document.getElementById('preview-img-wrap').style.display = 'block';
-                updatePreview();
-            };
-            reader.readAsDataURL(file);
-        }
+            const file = input.files[0];
+            const container = document.getElementById('preview-container');
+            const img = document.getElementById('preview-img');
+            const video = document.getElementById('preview-video');
+
+            if (!file) {
+                clearPhoto();
+                return;
+            }
+
+            const fileUrl = URL.createObjectURL(file);
+            container.style.display = 'block';
+
+            if (file.type.startsWith('video/')) {
+                img.style.display = 'none';
+                img.src = '';
+                video.src = fileUrl;
+                video.style.display = 'block';
+            } else {
+                video.style.display = 'none';
+                video.pause();
+                video.src = '';
+                img.src = fileUrl;
+                img.style.display = 'block';
+            }
+            }
 
         function clearPhoto() {
-            document.getElementById('photo-input').value = '';
-            document.getElementById('file-name').textContent = 'Add / Change Photo';
-            document.getElementById('preview-img').src = '';
-            document.getElementById('preview-img-wrap').style.display = 'none';
-            updatePreview();
-        }
+            const input = document.querySelector('input[name="image"]');
+            const container = document.getElementById('preview-container');
+            const img = document.getElementById('preview-img');
+            const video = document.getElementById('preview-video');
+
+            if (input) input.value = '';
+            if (img) { img.src = ''; img.style.display = 'none'; }
+            if (video) { video.pause(); video.src = ''; video.style.display = 'none'; }
+            if (container) container.style.display = 'none';
+            }
 
     </script>
 </body>
