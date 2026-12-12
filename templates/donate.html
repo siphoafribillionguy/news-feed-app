@@ -182,6 +182,9 @@
 
         <label class="label">USDT Crypto Wallet Address (Optional - leave blank to hide)</label>
         <input class="admin-input" type="text" name="crypto_wallet" value="{{ settings.crypto_wallet }}">
+        
+        <label class="label">Maximum Registered Users (Current: {{ User.query.count() if User is defined else '' }} — enter 0 for unlimited)</label>
+        <input class="admin-input" type="number" min="0" name="max_users" value="{{ settings.max_users if settings.max_users is not none else 100 }}">
 
         <button type="submit" class="pay-btn" style="border:none; cursor:pointer;">Save Donation Details</button>
       </form>

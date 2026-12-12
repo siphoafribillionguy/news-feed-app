@@ -168,6 +168,7 @@ class DonationSettings(db.Model):
     __tablename__ = 'donation_settings'
     id = db.Column(db.Integer, primary_key=True)
     banner_url = db.Column(db.String(500), nullable=True)
+    max_users = db.Column(db.Integer, default=100)
     intl_name = db.Column(db.String(150), default="YOUR FULL NAME OR ORG")
     intl_bank = db.Column(db.String(150), default="National Bank of Malawi / Standard Bank")
     intl_acc = db.Column(db.String(100), default="0000000000000")
@@ -196,6 +197,8 @@ with app.app_context():
     db.session.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS email VARCHAR(120) UNIQUE;"))
     db.session.execute(text("ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;"))
     db.session.execute(text("ALTER TABLE donation_settings ADD COLUMN IF NOT EXISTS banner_url VARCHAR(500);"))
+    db.session.execute(text("ALTER TABLE donation_settings ADD COLUMN IF NOT EXISTS max_users INTEGER DEFAULT 100;"))
+
     db.session.commit()
 
 @login_manager.user_loader
@@ -344,6 +347,9 @@ def google_callback():
 
     user = User.query.filter_by(email=email).first()
     if not user:
+        if is_user_limit_reached():
+            flash('Registration is currently full. Maximum user limit reached.')
+            return redirect(url_for('login'))
         base_username = name
         counter = 1
         while User.query.filter_by(username=name).first():
@@ -355,11 +361,21 @@ def google_callback():
 
     login_user(user)
     return redirect(url_for('feed'))
+def is_user_limit_reached():
+    settings = DonationSettings.query.first()
+    limit = settings.max_users if (settings and settings.max_users is not None) else 0
+    if limit > 0 and User.query.count() >= limit:
+        return True
+    return False
 
 @app.route('/register', methods=['GET', 'POST'])
 @limiter.limit("5 per hour")
 def register():
     if request.method == 'POST':
+        if is_user_limit_reached():
+            flash('Registration is currently full. Maximum user limit reached.')
+            return redirect(url_for('login'))
+
         username = request.form.get('username').strip()
         password = request.form.get('password')
         valid, error_msg = is_strong_password(password)
@@ -587,6 +603,9 @@ def donate():
         db.session.commit()
 
     if request.method == 'POST' and current_user.is_authenticated and current_user.is_admin:
+        raw_limit = request.form.get('max_users', '100').strip()
+        settings.max_users = int(raw_limit) if raw_limit.isdigit() else 0
+
         banner_file = request.files.get('banner_image')
         if banner_file and banner_file.filename != '' and allowed_file(banner_file.filename):
             settings.banner_url = save_compressed_image(banner_file)
