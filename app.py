@@ -264,9 +264,28 @@ with app.app_context():
     db.session.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url VARCHAR(500);"))
     db.session.commit()
 
-def allowed_file(filename):
-    name, ext = os.path.splitext(filename)
-    return ext.lstrip('.').lower() in ALLOWED_EXTENSIONS
+IMAGE_EXTENSIONS = {'png', 'jpg', 'jpeg', 'webp'}
+VIDEO_EXTENSIONS = {'mp4', 'webm', 'mov'}
+
+def allowed_file(filename, allow_video=False):
+    if '.' not in filename:
+        return False
+    ext = filename.rsplit('.', 1)[1].lower()
+    if allow_video:
+        return ext in (IMAGE_EXTENSIONS | VIDEO_EXTENSIONS)
+    return ext in IMAGE_EXTENSIONS
+
+def save_media(file_storage):
+    ext = file_storage.filename.rsplit('.', 1)[1].lower()
+    if ext in VIDEO_EXTENSIONS:
+        upload_result = cloudinary.uploader.upload(
+            file_storage,
+            resource_type="video",
+            folder="news_feed_videos",
+            eager=[{"quality": "auto", "fetch_format": "mp4"}]
+        )
+        return upload_result['secure_url']
+    return save_compressed_image(file_storage)
 
 # def save_compressed_image(file):
 #     name, raw_ext = os.path.splitext(file.filename)
@@ -418,12 +437,25 @@ def feed():
     if request.method == 'POST':
         if not current_user.is_admin:
             abort(403)
+        # content = request.form.get('content', '').strip()
+        # file = request.files.get('photo')
+        # filename = save_compressed_image(file) if (file and file.filename != '' and allowed_file(file.filename)) else None
+        # if content or filename:
+        #     new_post = Post(content=content, image_filename=filename, author=current_user)
+        #     db.session.add(new_post)
+
+
         content = request.form.get('content', '').strip()
-        file = request.files.get('photo')
-        filename = save_compressed_image(file) if (file and file.filename != '' and allowed_file(file.filename)) else None
-        if content or filename:
-            new_post = Post(content=content, image_filename=filename, author=current_user)
+        file = request.files.get('image')
+        image_url = None
+
+        if file and file.filename != '' and allowed_file(file.filename, allow_video=current_user.is_admin):
+            image_url = save_media(file)
+
+        if content or image_url:
+            new_post = Post(content=content, image_filename=image_url, user_id=current_user.id)
             db.session.add(new_post)
+
             db.session.commit()
             members = User.query.filter(User.id != current_user.id).all()
             for m in members:
