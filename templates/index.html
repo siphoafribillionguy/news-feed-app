@@ -651,6 +651,15 @@
             box.style.display = 'none';
         });
         });
+        if ('serviceWorker' in navigator) {
+        let refreshing = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (!refreshing) {
+            refreshing = true;
+            window.location.reload();
+            }
+        });
+        }
 
     </script>
 </body>
