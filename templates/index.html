@@ -612,25 +612,37 @@
             }
         }
 
-        async function pollUpdates() {
+       async function pollUpdates() {
             try {
                 const res = await fetch('/api/updates');
                 const data = await res.json();
                 const badge = document.getElementById('bell-badge');
                 if (data.unread_count > 0) {
-                    badge.textContent = data.unread_count;
-                    badge.style.display = 'block';
+                badge.textContent = data.unread_count;
+                badge.style.display = 'block';
+                } else if (badge) {
+                badge.style.display = 'none';
                 }
+
                 const list = document.getElementById('notif-list');
-                list.innerHTML = data.notifications.length ? data.notifications.map(n =>
-                    `<div class="notif-item ${n.is_read ? '' : 'unread'}">${n.message} <span style="color:#888; font-size:11px;">(${n.time})</span></div>`
-                ).join('') : '<div style="padding:10px; color:#888; font-size:13px;">No notifications yet</div>';
+                if (list) {
+                list.innerHTML = data.notifications.length ? data.notifications.map(n => `
+                    <div class="notif-item ${n.is_read ? '' : 'unread'}" onclick="goToNotifPost(${n.post_id || 'null'})">
+                    <span class="notif-dot"></span>
+                    <div class="notif-body">
+                        <div class="notif-msg">${n.message}</div>
+                        <span class="notif-date">🕒 ${n.time}</span>
+                    </div>
+                    </div>
+                `).join('') : '<div style="padding:20px; text-align:center; color:#65676b; font-size:13px;">No notifications yet</div>';
+                }
 
                 if (currentLatestPostId && data.latest_post_id > currentLatestPostId) {
-                    document.getElementById('new-posts-btn').style.display = 'block';
+                document.getElementById('new-posts-btn').style.display = 'block';
                 }
             } catch (err) {}
-        }
+            }
+
 
         pollUpdates();
         setInterval(pollUpdates, 5000);
