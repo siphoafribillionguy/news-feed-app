@@ -479,7 +479,8 @@ def feed():
     pagination = Post.query.order_by(Post.created_at.desc()).paginate(page=page, per_page=10, error_out=False)
     latest_post = Post.query.order_by(Post.id.desc()).first()
     latest_id = latest_post.id if latest_post else 0
-    return render_template('index.html', posts=pagination.items, pagination=pagination, latest_id=latest_id, vapid_public_key=os.environ.get('VAPID_PUBLIC_KEY', ''))
+    user_notifs = Notification.query.filter_by(user_id=current_user.id).order_by(Notification.created_at.desc()).limit(20).all()
+    return render_template('index.html', posts=pagination.items, pagination=pagination, notifications=user_notifs, latest_id=latest_id, vapid_public_key=os.environ.get('VAPID_PUBLIC_KEY', ''))
     
 
 @app.route('/edit/<int:post_id>', methods=['POST'])
