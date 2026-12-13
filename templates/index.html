@@ -141,6 +141,81 @@
         .action-btn { padding: 5px !important; font-size: 12px !important; gap: 5px !important; }
         .action-btn svg, .icon-btn svg, .bell-btn svg { width: 16px !important; height: 16px !important; }
 
+
+
+        /* Advanced Notification Dropdown & Cards */
+        .notif-dropdown {
+        position: absolute;
+        top: 44px;
+        right: 0;
+        width: 330px;
+        max-width: 92vw;
+        max-height: 420px;
+        overflow-y: auto;
+        background: rgba(255, 255, 255, 0.98);
+        backdrop-filter: blur(12px);
+        border: 1px solid #e4e6eb;
+        border-radius: 14px;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+        z-index: 999;
+        padding: 6px;
+        }
+        .notif-header {
+        padding: 10px 12px 8px;
+        font-size: 15px;
+        font-weight: 800;
+        color: #050505;
+        border-bottom: 1px solid #f0f2f5;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        }
+        .notif-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 10px 12px;
+        margin: 4px 0;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: background 0.18s ease, transform 0.12s ease;
+        text-decoration: none;
+        color: inherit;
+        }
+        .notif-item:hover { background: #f0f2f5; transform: translateX(2px); }
+        .notif-item.unread { background: #eef6ff; }
+        .notif-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #0866ff;
+        margin-top: 5px;
+        flex-shrink: 0;
+        }
+        .notif-item:not(.unread) .notif-dot { background: #cbd5e1; }
+        .notif-body { flex: 1; min-width: 0; }
+        .notif-msg { font-size: 13.5px; font-weight: 600; color: #1c1e21; line-height: 1.35; }
+        .notif-date {
+        display: inline-block;
+        margin-top: 5px;
+        font-size: 11px;
+        font-weight: 600;
+        color: #0866ff;
+        background: #e7f3ff;
+        padding: 2px 8px;
+        border-radius: 12px;
+        }
+
+        /* Smooth Highlight Animation When Jumping to a Post */
+        @keyframes postHighlightPulse {
+        0% { box-shadow: 0 0 0 3px #0866ff, 0 8px 24px rgba(8, 102, 255, 0.25); background-color: #f0f7ff; }
+        70% { box-shadow: 0 0 0 3px #0866ff, 0 8px 24px rgba(8, 102, 255, 0.15); background-color: #f0f7ff; }
+        100% { box-shadow: 0 1px 2px rgba(0,0,0,0.1); background-color: #ffffff; }
+        }
+        .post-highlight {
+        animation: postHighlightPulse 2.6s ease-out forwards;
+        }
+
     </style>
     
 
@@ -262,7 +337,25 @@
         </button>
         <div id="notif-dropdown" class="notif-dropdown">
                 <div style="font-weight:700; padding:4px 8px 8px; border-bottom:1px solid #eee;">Notifications</div>
-                <div id="notif-list" style="max-height:260px; overflow-y:auto;"></div>
+                <!--<div id="notif-list" style="max-height:260px; overflow-y:auto;"></div>-->
+                <div id="notif-list" style=" overflow-y:auto;">
+                    {% if notifications %}
+                        {% for n in notifications %}
+                        <div class="notif-item {{ '' if n.is_read else 'unread' }}" onclick="goToNotifPost({{ n.post_id or 'null' }})">
+                            <span class="notif-dot"></span>
+                            <div class="notif-body">
+                            <div class="notif-msg">{{ n.message }}</div>
+                            {% if n.created_at %}
+                                <span class="notif-date">🕒 {{ n.created_at.strftime('%A, %b %d, %Y at %H:%M GMT') }}</span>
+                            {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div style="padding:20px; text-align:center; color:#65676b; font-size:13px;">No notifications yet</div>
+                    {% endif %}
+                </div>
+
         </div>
 
         <!-- Enable Push Alerts -->
@@ -660,6 +753,49 @@
             }
         });
         }
+        function renderNotificationList(notifications) {
+            const list = document.getElementById('notif-list');
+            if (!list) return;
+            if (!notifications || notifications.length === 0) {
+                list.innerHTML = '<div style="padding:20px; text-align:center; color:#65676b; font-size:13px;">No notifications yet</div>';
+                return;
+            }
+            list.innerHTML = notifications.map(n => `
+                <div class="notif-item ${n.is_read ? '' : 'unread'}" onclick="goToNotifPost(${n.post_id || 'null'})">
+                <span class="notif-dot"></span>
+                <div class="notif-body">
+                    <div class="notif-msg">${n.message}</div>
+                    <span class="notif-date">🕒 ${n.time}</span>
+                </div>
+                </div>
+            `).join('');
+            }
+
+        function goToNotifPost(postId) {
+            const dropdown = document.getElementById('notif-dropdown');
+            if (dropdown) dropdown.style.display = 'none';
+            if (!postId) return;
+
+            const target = document.getElementById('post-' + postId);
+            if (target) {
+                target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                target.classList.remove('post-highlight');
+                void target.offsetWidth; // restart animation
+                target.classList.add('post-highlight');
+            } else {
+                // If post is on an older page, reload to root with post_id query
+                window.location.href = '/?post_id=' + postId;
+            }
+            }
+
+            // Auto-scroll to post when opened from a device push alert (/?post_id=123)
+            document.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            const postId = params.get('post_id');
+            if (postId) {
+                setTimeout(() => goToNotifPost(postId), 300);
+            }
+            });
 
     </script>
 </body>

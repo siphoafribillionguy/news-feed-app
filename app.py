@@ -159,6 +159,7 @@ class Notification(db.Model):
     __tablename__ = 'notifications'
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    post_id = db.Column(db.Integer, db.ForeignKey('posts.id'), nullable=True) 
     message = db.Column(db.String(255), nullable=False)
     post_id = db.Column(db.Integer, nullable=True)
     is_read = db.Column(db.Boolean, default=False)
@@ -203,7 +204,7 @@ with app.app_context():
     db.session.execute(text("ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;"))
     db.session.execute(text("ALTER TABLE donation_settings ADD COLUMN IF NOT EXISTS banner_url VARCHAR(500);"))
     db.session.execute(text("ALTER TABLE donation_settings ADD COLUMN IF NOT EXISTS max_users INTEGER DEFAULT 100;"))
-
+    db.session.execute(text("ALTER TABLE notifications ADD COLUMN IF NOT EXISTS post_id INTEGER;"))
     db.session.commit()
 
 @login_manager.user_loader
@@ -211,7 +212,7 @@ def load_user(user_id):
     return User.query.get(int(user_id))
 import json
 from pywebpush import webpush, WebPushException
-def send_push_notification(user_ids, title, message):
+def send_push_notification(user_ids, title, message, url="/"):
     private_key = os.environ.get('VAPID_PRIVATE_KEY')
     claim_email = os.environ.get('VAPID_CLAIM_EMAIL', 'mailto:admin@newsfeed.com')
     if not private_key or not user_ids:
@@ -219,7 +220,7 @@ def send_push_notification(user_ids, title, message):
     # Fix Render single-line env var newlines if needed
     private_key = private_key.replace('\\n', '\n')
     subs = PushSubscription.query.filter(PushSubscription.user_id.in_(user_ids)).all()
-    payload = json.dumps({"title": title, "body": message, "url": "/"})
+    payload = json.dumps({"title": title, "body": message, "url": url})
     for sub in subs:
         try:
             webpush(
@@ -464,10 +465,12 @@ def feed():
             db.session.commit()
             members = User.query.filter(User.id != current_user.id).all()
             for m in members:
-                db.session.add(Notification(user_id=m.id, message=f"{current_user.username} shared a new post.", post_id=new_post.id))
+                #db.session.add(Notification(user_id=m.id, message=f"{current_user.username} shared a new post.", post_id=new_post.id))
+                db.session.add(Notification(user_id=m.id, post_id=new_post.id, message=f"{current_user.username} posted an update"))
             db.session.commit()
             # <-- Add this line:
-            send_push_notification([m.id for m in members], "New Post", f"{current_user.username} shared a new post.")
+            #send_push_notification([m.id for m in members], "New Post", f"{current_user.username} shared a new post.")
+            send_push_notification(recipient_ids, "New Update", content[:80] or "New media posted", url=f"/?post_id={new_post.id}")
         
         return redirect(url_for('feed'))
 
@@ -583,8 +586,9 @@ def api_updates():
             'message': n.message,
             'post_id': n.post_id,
             'is_read': n.is_read,
-            'time': n.created_at.strftime('%H:%M')
+            'time': n.created_at.strftime('%A, %b %d, %Y at %H:%M GMT') if n.created_at else ''
         } for n in notifs]
+        
     })
 
 @app.route('/api/notifications/read', methods=['POST'])
