@@ -312,7 +312,7 @@
                         <div id="preview-container" style="display: none; position: relative; margin-top: 10px;">
                             <img id="preview-img" src="" style="display: none; width: 100%; border-radius: 8px; max-height: 360px; object-fit: cover;">
                             <video id="preview-video" controls playsinline style="display: none; width: 100%; border-radius: 8px; max-height: 360px; background: #000;"></video>
-                            <button type="button" onclick="clearPhoto()" style="position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.65); color: #fff; border: none; border-radius: 50%; width: 28px; height: 28px; cursor: pointer; font-weight: bold;">✕</button>
+                            <button type="button" onclick="clearMediaPreview()" style="position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.65); color: #fff; border: none; border-radius: 50%; width: 28px; height: 28px; cursor: pointer; font-weight: bold;">✕</button>
                         </div>
 
                     </div>
@@ -321,8 +321,7 @@
                         <label class="file-label">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#45bd62" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
                             <span id="file-name">Add / Change Photo</span>
-                            <input type="file" name="photo" accept="{{ 'image/*,video/mp4,video/webm,video/quicktime' if current_user.is_admin else 'image/*' }}" onchange="previewPhoto(this)">
-
+                            <input type="file" id="post-image" name="image" accept="{{ 'image/*,video/mp4,video/webm,video/quicktime' if current_user.is_admin else 'image/*' }}" onchange="previewMedia(this)">
                         </label>
                         <button type="submit" class="btn-primary">Post</button>
                         
@@ -555,14 +554,14 @@
             box.style.display = (text || hasPhoto) ? 'block' : 'none';
         }
 
-        function previewPhoto(input) {
+        function previewMedia(input) {
             const file = input.files[0];
             const container = document.getElementById('preview-container');
             const img = document.getElementById('preview-img');
             const video = document.getElementById('preview-video');
 
             if (!file) {
-                clearPhoto();
+                clearMediaPreview();
                 return;
             }
 
@@ -583,7 +582,7 @@
             }
             }
 
-        function clearPhoto() {
+        function clearMediaPreview() {
             const input = document.querySelector('input[name="image"]');
             const container = document.getElementById('preview-container');
             const img = document.getElementById('preview-img');
