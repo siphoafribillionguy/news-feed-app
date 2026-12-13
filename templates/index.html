@@ -392,7 +392,9 @@
 
             {% if post.image_filename %}
             {% if post.image_filename.lower().endswith(('.mp4', '.webm', '.mov')) %}
-                <video src="{{ post.image_filename }}" controls playsinline preload="metadata" class="post-img" style="max-height: 520px; background: #000;"></video>
+                {% set poster_url = post.image_filename.rsplit('.', 1)[0] + '.jpg' %}
+                <video src="{{ post.image_filename }}#t=0.1" poster="{{ poster_url }}" controls playsinline preload="metadata" class="post-img" style="max-height: 520px; background: #000;"></video>
+
             {% else %}
                 <img src="{{ post.image_filename }}" class="post-img">
             {% endif %}
