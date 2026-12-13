@@ -554,7 +554,7 @@
             box.style.display = (text || hasPhoto) ? 'block' : 'none';
         }
 
-        function previewMedia(input) {
+        function updatePreview(input) {
             const file = input.files[0];
             const container = document.getElementById('preview-container');
             const img = document.getElementById('preview-img');
@@ -566,21 +566,18 @@
             }
 
             const fileUrl = URL.createObjectURL(file);
-            container.style.display = 'block';
+            if (container) container.style.display = 'block';
 
             if (file.type.startsWith('video/')) {
-                img.style.display = 'none';
-                img.src = '';
-                video.src = fileUrl;
-                video.style.display = 'block';
+                if (img) { img.style.display = 'none'; img.src = ''; }
+                if (video) { video.src = fileUrl; video.style.display = 'block'; }
             } else {
-                video.style.display = 'none';
-                video.pause();
-                video.src = '';
-                img.src = fileUrl;
-                img.style.display = 'block';
+                if (video) { video.style.display = 'none'; video.pause(); video.src = ''; }
+                if (img) { img.src = fileUrl; img.style.display = 'block'; }
             }
-            }
+        }
+
+        const previewMedia = updatePreview;
 
         function clearMediaPreview() {
             const input = document.querySelector('input[name="image"]');
@@ -592,7 +589,8 @@
             if (img) { img.src = ''; img.style.display = 'none'; }
             if (video) { video.pause(); video.src = ''; video.style.display = 'none'; }
             if (container) container.style.display = 'none';
-            }
+        }
+
 
     </script>
 </body>
