@@ -591,6 +591,64 @@
             if (container) container.style.display = 'none';
         }
 
+        document.addEventListener('DOMContentLoaded', function() {
+        const fileInput = document.querySelector('form input[type="file"][name="image"]');
+        if (!fileInput) return;
+
+        // Create preview box automatically if it doesn't exist
+        let box = document.getElementById('auto-media-preview');
+        if (!box) {
+            box = document.createElement('div');
+            box.id = 'auto-media-preview';
+            box.style.cssText = 'display:none; position:relative; margin-top:10px;';
+            box.innerHTML = `
+            <img id="auto-prev-img" style="display:none; width:100%; border-radius:8px; max-height:360px; object-fit:cover;">
+            <video id="auto-prev-vid" controls playsinline style="display:none; width:100%; border-radius:8px; max-height:360px; background:#000;"></video>
+            <button type="button" id="auto-prev-clear" style="position:absolute; top:8px; right:8px; background:rgba(0,0,0,0.7); color:#fff; border:none; border-radius:50%; width:28px; height:28px; cursor:pointer; font-weight:bold;">✕</button>
+            `;
+            const form = fileInput.closest('form');
+            const textarea = form.querySelector('textarea');
+            if (textarea) {
+            textarea.insertAdjacentElement('afterend', box);
+            } else {
+            form.appendChild(box);
+            }
+        }
+
+        const img = document.getElementById('auto-prev-img');
+        const vid = document.getElementById('auto-prev-vid');
+        const clearBtn = document.getElementById('auto-prev-clear');
+
+        fileInput.addEventListener('change', function() {
+            const file = this.files[0];
+            if (!file) {
+            box.style.display = 'none';
+            return;
+            }
+            const url = URL.createObjectURL(file);
+            box.style.display = 'block';
+            if (file.type.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(file.name)) {
+            img.style.display = 'none';
+            vid.src = url;
+            vid.style.display = 'block';
+            } else {
+            vid.style.display = 'none';
+            vid.pause();
+            img.src = url;
+            img.style.display = 'block';
+            }
+        });
+
+        clearBtn.addEventListener('click', function() {
+            fileInput.value = '';
+            img.style.display = 'none';
+            img.src = '';
+            vid.pause();
+            vid.style.display = 'none';
+            vid.src = '';
+            box.style.display = 'none';
+        });
+        });
 
     </script>
 </body>
