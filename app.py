@@ -470,6 +470,7 @@ def feed():
             db.session.commit()
             # <-- Add this line:
             #send_push_notification([m.id for m in members], "New Post", f"{current_user.username} shared a new post.")
+            recipient_ids = [u.id for u in User.query.filter(User.id != current_user.id).all()]
             send_push_notification(recipient_ids, "New Update", content[:80] or "New media posted", url=f"/?post_id={new_post.id}")
         
         return redirect(url_for('feed'))
