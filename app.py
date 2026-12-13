@@ -87,7 +87,7 @@ app.config['SQLALCHEMY_DATABASE_URI'] = db_url
 #app.config['SECRET_KEY'] = 'change-this-to-a-long-random-secret-key'
 #app.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql+psycopg://postgres:yourpassword@localhost:5400/sa_db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-app.config['MAX_CONTENT_LENGTH'] = 10 * 1024 * 1024
+app.config['MAX_CONTENT_LENGTH'] = 50 * 1024 * 1024
 
 UPLOAD_FOLDER = os.path.join('static', 'uploads')
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
@@ -103,6 +103,11 @@ import traceback
 def handle_500_error(e):
     print("500 ERROR TRACEBACK:\n", traceback.format_exc(), flush=True)
     return "Internal Server Error", 500
+
+@app.errorhandler(413)
+def file_too_large(e):
+    flash('Video is too large! Please choose a file under 50 MB.')
+    return redirect(url_for('feed'))
 
 
 from authlib.integrations.flask_client import OAuth
