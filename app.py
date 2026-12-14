@@ -674,6 +674,38 @@ def donate():
 #     err = traceback.format_exc()
 #     print("CRASH TRACEBACK:\n", err, flush=True)
 #     return f"<pre>{err}</pre>", 500
+from flask import Response
+
+BASE_URL = "https" + "://" + "news-feed-app-v7lm." + "onrender.com"
+
+@app.route('/robots.txt')
+def robots_txt():
+    lines = [
+        "User-agent: *",
+        "Allow: /",
+        "Allow: /login",
+        "Allow: /register",
+        "Allow: /donate",
+        f"Sitemap: {BASE_URL}/sitemap.xml"
+    ]
+    return Response("\n".join(lines), mimetype="text/plain")
+
+@app.route('/sitemap.xml')
+def sitemap_xml():
+    pages = [
+        f"{BASE_URL}/",
+        f"{BASE_URL}/login",
+        f"{BASE_URL}/donate"
+    ]
+    xml = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://sitemaps.org">'
+    ]
+    for url in pages:
+        xml.append(f"  <url><loc>{url}</loc><changefreq>daily</changefreq><priority>0.8</priority></url>")
+    xml.append("</urlset>")
+    return Response("\n".join(xml), mimetype="application/xml")
+
 
 if __name__ == '__main__':
     from waitress import serve
