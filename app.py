@@ -674,6 +674,11 @@ def donate():
 #     err = traceback.format_exc()
 #     print("CRASH TRACEBACK:\n", err, flush=True)
 #     return f"<pre>{err}</pre>", 500
+
+@app.route('/google9a2631e62752f241.html')
+def google_site_verify():
+    return "google-site-verification: google9a2631e62752f241.html", 200, {'Content-Type': 'text/plain'}
+
 from flask import Response
 
 BASE_URL = "https" + "://" + "news-feed-app-v7lm." + "onrender.com"
