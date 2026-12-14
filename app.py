@@ -697,19 +697,19 @@ def robots_txt():
 
 @app.route('/sitemap.xml')
 def sitemap_xml():
+    domain = "https" + "://" + "news-feed-app-v7lm." + "onrender.com"
     pages = [
-        f"{BASE_URL}/",
-        f"{BASE_URL}/login",
-        f"{BASE_URL}/donate"
+        domain + "/",
+        domain + "/login",
+        domain + "/donate"
     ]
-    xml = [
-        '<?xml version="1.0" encoding="UTF-8"?>',
-        '<urlset xmlns="http://sitemaps.org">'
-    ]
-    for url in pages:
-        xml.append(f"  <url><loc>{url}</loc><changefreq>daily</changefreq><priority>0.8</priority></url>")
-    xml.append("</urlset>")
-    return Response("\n".join(xml), mimetype="application/xml")
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://sitemaps.org">\n'
+        + "\n".join(f"  <url><loc>{u}</loc></url>" for u in pages)
+        + "\n</urlset>"
+    )
+    return Response(xml, mimetype="application/xml")
 
 
 if __name__ == '__main__':
