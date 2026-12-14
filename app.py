@@ -698,14 +698,15 @@ def robots_txt():
 @app.route('/sitemap.xml')
 def sitemap_xml():
     domain = "https" + "://" + "news-feed-app-v7lm." + "onrender.com"
+    ns = "http" + "://www.sitemaps.org" + "/schemas/sitemap/0.9"
     pages = [
         domain + "/",
         domain + "/login",
         domain + "/donate"
     ]
     xml = (
-        '<?xml version="1.0" encoding="UTF-8"?>\n'
-        '<urlset xmlns="http://sitemaps.org">\n'
+        f'<?xml version="1.0" encoding="UTF-8"?>\n'
+        f'<urlset xmlns="{ns}">\n'
         + "\n".join(f"  <url><loc>{u}</loc></url>" for u in pages)
         + "\n</urlset>"
     )
