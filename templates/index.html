@@ -300,9 +300,12 @@
 </head>
 
 <body>
+    <h1 style="font-size: 20px; margin: 0 0 6px;">SA Feed — Live News &amp; Kingdom Gospel Updates</h1>
+
     <button id="new-posts-btn" class="new-posts-banner" onclick="location.reload()">↑ New posts available — Tap to view</button>
 
     <nav class="navbar">
+         {% if current_user.is_authenticated %}
         <!--<a href="{{ url_for('feed') }}" class="brand">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.477 2 2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.879V14.89h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.989C18.343 21.129 22 16.99 22 12c0-5.523-4.477-10-10-10z"/></svg>
         
@@ -394,7 +397,9 @@
                 <a href="{{ url_for('manage_users') }}" class="nav-pill">Users</a>
             {% endif %}
         </div>
-
+         {% else %}
+        <a href="{{ url_for('login') }}" style="padding: 6px 14px; border-radius: 18px; background: #0866ff; color: #fff; text-decoration: none; font-size: 13px; font-weight: 700;">Log In</a>
+        {% endif %}
     </nav>
 
     <div class="container">
@@ -517,9 +522,13 @@
             </div>
 
             <div class="action-bar">
+                {% if current_user.is_authenticated %}
                 <button type="button" id="like-btn-{{ post.id }}" class="action-btn {{ 'liked' if post.is_liked_by(current_user) else '' }}" onclick="toggleLike({{ post.id }})">
                     👍 {{ 'Liked' if post.is_liked_by(current_user) else 'Like' }}
                 </button>
+                {% else %}
+                <a href="{{ url_for('login') }}" class="action-btn" style="text-decoration:none;">👍 Like</a>
+                {% endif %}
                 <button type="button" class="action-btn" onclick="document.getElementById('comment-input-{{ post.id }}').focus()">💬 Comment</button>
             </div>
 
@@ -551,7 +560,7 @@
                     </div>
                     {% endfor %}
                 </div>
-
+                {% if current_user.is_authenticated %}
                 <form class="comment-form" onsubmit="sendComment(event, {{ post.id }})">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
@@ -559,6 +568,9 @@
                     <input type="text" id="comment-input-{{ post.id }}" class="comment-input" placeholder="Write a comment..." required>
                     <button type="submit" class="send-btn">➤</button>
                 </form>
+                {% else %} 
+                <a href="{{ url_for('login') }}" style="font-size:13px; color:#0866ff; text-decoration:none;">Log in to comment</a> 
+                {% endif %}
             </div>
         </div>
         {% else %}
@@ -663,6 +675,9 @@
 
 
         pollUpdates();
+    </script>
+    {% if current_user.is_authenticated %}
+    <script>
         setInterval(pollUpdates, 5000);
                 function updatePreview() {
             const text = document.getElementById('post-input').value.trim();
@@ -678,7 +693,9 @@
             }
             box.style.display = (text || hasPhoto) ? 'block' : 'none';
         }
-
+    </script>
+    {% endif %}
+    <script>
         function updatePreview(input) {
             const file = input.files[0];
             const container = document.getElementById('preview-container');

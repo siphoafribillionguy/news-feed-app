@@ -438,10 +438,10 @@ def logout():
     logout_user()
     return redirect(url_for('login'))
 @app.route('/', methods=['GET', 'POST'])
-@login_required
+#@login_required
 def feed():
     if request.method == 'POST':
-        if not current_user.is_admin:
+        if not current_user.is_authenticated or not current_user.is_admin:
             abort(403)
         # content = request.form.get('content', '').strip()
         # file = request.files.get('photo')
@@ -479,7 +479,12 @@ def feed():
     pagination = Post.query.order_by(Post.created_at.desc()).paginate(page=page, per_page=10, error_out=False)
     latest_post = Post.query.order_by(Post.id.desc()).first()
     latest_id = latest_post.id if latest_post else 0
-    user_notifs = Notification.query.filter_by(user_id=current_user.id).order_by(Notification.created_at.desc()).limit(20).all()
+
+    user_notifs = []
+    if current_user.is_authenticated:
+        user_notifs = Notification.query.filter_by(user_id=current_user.id).order_by(Notification.created_at.desc()).limit(20).all()
+
+
     return render_template('index.html', posts=pagination.items, pagination=pagination, notifications=user_notifs, latest_id=latest_id, vapid_public_key=os.environ.get('VAPID_PUBLIC_KEY', ''))
     
 
