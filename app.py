@@ -365,7 +365,7 @@ def is_strong_password(password):
 def login_google():
     redirect_uri = "https" + "://" + "news-feed-app-v7lm." + "onrender.com" + "/auth/google/callback"
     return google.authorize_redirect(redirect_uri)
-    
+
 @app.route('/auth/google/callback')
 def google_callback():
     token = google.authorize_access_token()
@@ -387,6 +387,9 @@ def google_callback():
         user = User(username=name, email=email, avatar_url=picture)
         db.session.add(user)
         db.session.commit()
+        flash('Google account linked and created! Welcome to SA Feed Malawi.')
+    else:
+        flash(f'Account already exists! Welcome back, {user.username}.')
 
     login_user(user)
     return redirect(url_for('feed'))
