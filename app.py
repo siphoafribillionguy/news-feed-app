@@ -717,6 +717,12 @@ def sitemap_xml():
     )
     return Response(xml, mimetype="application/xml")
 
+from flask import send_from_directory
+
+@app.route('/favicon.ico')
+def favicon():
+    return send_from_directory(os.path.join(app.root_path, 'static'), 'icon-192.png', mimetype='image/png')
+
 
 if __name__ == '__main__':
     from waitress import serve
