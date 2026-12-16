@@ -357,11 +357,15 @@ def is_strong_password(password):
 # def login_google():
 #     redirect_uri = "".join(["https", "://", "https://onrender.com", "/auth/google/callback"])
 #     return google.authorize_redirect(redirect_uri)
+# @app.route('/login/google')
+# def login_google():
+#     redirect_uri = "https://onrender.com"
+#     return google.authorize_redirect(redirect_uri)
 @app.route('/login/google')
 def login_google():
-    redirect_uri = "https://onrender.com"
+    redirect_uri = "https" + "://" + "news-feed-app-v7lm." + "onrender.com" + "/auth/google/callback"
     return google.authorize_redirect(redirect_uri)
-
+    
 @app.route('/auth/google/callback')
 def google_callback():
     token = google.authorize_access_token()
