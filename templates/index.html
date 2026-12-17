@@ -527,13 +527,17 @@
         </div>
         {% if current_user.is_authenticated and current_user.is_admin %}
         <div class="card" style="padding: 12px; margin-bottom: 14px; border-left: 4px solid #0866ff;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-            <span style="font-size: 13.5px; font-weight: 800; color: #050505;">🕒 Admin Global Timezones</span>
-            <span style="font-size: 11px; color: #65676b; font-weight: 600;">Live • Updates every second</span>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
+            <span style="font-size: 13.5px; font-weight: 800; color: #050505;">🕒 Global Country Timezones (Admin)</span>
+            <div style="display: flex; gap: 6px; align-items: center;">
+            <input type="text" id="tz-search-input" onkeyup="filterGlobalClocks()" placeholder="Search any country or city..." style="padding: 4px 10px; border: 1px solid #cbd5e1; border-radius: 14px; font-size: 12px; width: 175px;">
+            <button type="button" id="toggle-all-tz-btn" onclick="toggleAllGlobalClocks()" style="background: #e7f3ff; color: #0866ff; border: none; padding: 5px 10px; border-radius: 14px; font-size: 11.5px; font-weight: 700; cursor: pointer;">All Countries ▾</button>
+            </div>
         </div>
-        <div id="admin-world-clocks" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px;"></div>
+        <div id="admin-world-clocks" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; max-height: 340px; overflow-y: auto; padding-right: 2px;"></div>
         </div>
         {% endif %}
+
 
 
         {% for post in posts %}
@@ -1003,60 +1007,232 @@
 {% if current_user.is_authenticated and current_user.is_admin %}
 <script>
   (function() {
-    const zones = [
-      { flag: '🇲🇼', label: 'Lilongwe, MW', tz: 'Africa/Blantyre' },
-      { flag: '🇿🇦', label: 'Johannesburg, ZA', tz: 'Africa/Johannesburg' },
-      { flag: '🇬🇧', label: 'London, UK', tz: 'Europe/London' },
-      { flag: '🇺🇸', label: 'New York, US', tz: 'America/New_York' },
-      { flag: '🇦🇪', label: 'Dubai, UAE', tz: 'Asia/Dubai' },
-      { flag: '🇮🇳', label: 'New Delhi, IN', tz: 'Asia/Kolkata' },
-      { flag: '🇨🇳', label: 'Beijing, CN', tz: 'Asia/Shanghai' },
-      { flag: '🇦🇺', label: 'Sydney, AU', tz: 'Australia/Sydney' }
+    const allCountries = [
+      // Pinned Key Regions First
+      { c: 'Malawi (Lilongwe)', tz: 'Africa/Blantyre', pin: true },
+      { c: 'South Africa (Johannesburg)', tz: 'Africa/Johannesburg', pin: true },
+      { c: 'United Kingdom (London)', tz: 'Europe/London', pin: true },
+      { c: 'United States — East (New York)', tz: 'America/New_York', pin: true },
+      { c: 'United Arab Emirates (Dubai)', tz: 'Asia/Dubai', pin: true },
+      { c: 'India (New Delhi)', tz: 'Asia/Kolkata', pin: true },
+      // Complete Global Countries A-Z
+      { c: 'Afghanistan (Kabul)', tz: 'Asia/Kabul' },
+      { c: 'Albania (Tirana)', tz: 'Europe/Tirane' },
+      { c: 'Algeria (Algiers)', tz: 'Africa/Algiers' },
+      { c: 'Andorra', tz: 'Europe/Andorra' },
+      { c: 'Angola (Luanda)', tz: 'Africa/Luanda' },
+      { c: 'Antigua & Barbuda', tz: 'America/Antigua' },
+      { c: 'Argentina (Buenos Aires)', tz: 'America/Argentina/Buenos_Aires' },
+      { c: 'Armenia (Yerevan)', tz: 'Asia/Yerevan' },
+      { c: 'Australia — East (Sydney)', tz: 'Australia/Sydney' },
+      { c: 'Australia — West (Perth)', tz: 'Australia/Perth' },
+      { c: 'Austria (Vienna)', tz: 'Europe/Vienna' },
+      { c: 'Azerbaijan (Baku)', tz: 'Asia/Baku' },
+      { c: 'Bahamas (Nassau)', tz: 'America/Nassau' },
+      { c: 'Bahrain (Manama)', tz: 'Asia/Bahrain' },
+      { c: 'Bangladesh (Dhaka)', tz: 'Asia/Dhaka' },
+      { c: 'Barbados (Bridgetown)', tz: 'America/Barbados' },
+      { c: 'Belarus (Minsk)', tz: 'Europe/Minsk' },
+      { c: 'Belgium (Brussels)', tz: 'Europe/Brussels' },
+      { c: 'Belize', tz: 'America/Belize' },
+      { c: 'Benin (Porto-Novo)', tz: 'Africa/Porto-Novo' },
+      { c: 'Bhutan (Thimphu)', tz: 'Asia/Thimphu' },
+      { c: 'Bolivia (La Paz)', tz: 'America/La_Paz' },
+      { c: 'Bosnia & Herzegovina', tz: 'Europe/Sarajevo' },
+      { c: 'Botswana (Gaborone)', tz: 'Africa/Gaborone' },
+      { c: 'Brazil (São Paulo)', tz: 'America/Sao_Paulo' },
+      { c: 'Brunei', tz: 'Asia/Brunei' },
+      { c: 'Bulgaria (Sofia)', tz: 'Europe/Sofia' },
+      { c: 'Burkina Faso (Ouagadougou)', tz: 'Africa/Ouagadougou' },
+      { c: 'Burundi (Bujumbura)', tz: 'Africa/Bujumbura' },
+      { c: 'Cambodia (Phnom Penh)', tz: 'Asia/Phnom_Penh' },
+      { c: 'Cameroon (Yaoundé)', tz: 'Africa/Douala' },
+      { c: 'Canada — East (Toronto)', tz: 'America/Toronto' },
+      { c: 'Canada — West (Vancouver)', tz: 'America/Vancouver' },
+      { c: 'Cape Verde (Praia)', tz: 'Atlantic/Cape_Verde' },
+      { c: 'Central African Republic (Bangui)', tz: 'Africa/Bangui' },
+      { c: 'Chad (NDjamena)', tz: 'Africa/Ndjamena' },
+      { c: 'Chile (Santiago)', tz: 'America/Santiago' },
+      { c: 'China (Beijing / Shanghai)', tz: 'Asia/Shanghai' },
+      { c: 'Colombia (Bogotá)', tz: 'America/Bogota' },
+      { c: 'Comoros (Moroni)', tz: 'Indian/Comoro' },
+      { c: 'Congo — Brazzaville', tz: 'Africa/Brazzaville' },
+      { c: 'Congo — DRC (Kinshasa)', tz: 'Africa/Kinshasa' },
+      { c: 'Congo — DRC (Lubumbashi)', tz: 'Africa/Lubumbashi' },
+      { c: 'Costa Rica (San José)', tz: 'America/Costa_Rica' },
+      { c: 'Croatia (Zagreb)', tz: 'Europe/Zagreb' },
+      { c: 'Cuba (Havana)', tz: 'America/Havana' },
+      { c: 'Cyprus (Nicosia)', tz: 'Asia/Nicosia' },
+      { c: 'Czechia (Prague)', tz: 'Europe/Prague' },
+      { c: 'Denmark (Copenhagen)', tz: 'Europe/Copenhagen' },
+      { c: 'Djibouti', tz: 'Africa/Djibouti' },
+      { c: 'Dominican Republic (Santo Domingo)', tz: 'America/Santo_Domingo' },
+      { c: 'Ecuador (Quito)', tz: 'America/Guayaquil' },
+      { c: 'Egypt (Cairo)', tz: 'Africa/Cairo' },
+      { c: 'El Salvador', tz: 'America/El_Salvador' },
+      { c: 'Equatorial Guinea (Malabo)', tz: 'Africa/Malabo' },
+      { c: 'Eritrea (Asmara)', tz: 'Africa/Asmara' },
+      { c: 'Estonia (Tallinn)', tz: 'Europe/Tallinn' },
+      { c: 'Eswatini (Mbabane)', tz: 'Africa/Mbabane' },
+      { c: 'Ethiopia (Addis Ababa)', tz: 'Africa/Addis_Ababa' },
+      { c: 'Fiji (Suva)', tz: 'Pacific/Fiji' },
+      { c: 'Finland (Helsinki)', tz: 'Europe/Helsinki' },
+      { c: 'France (Paris)', tz: 'Europe/Paris' },
+      { c: 'Gabon (Libreville)', tz: 'Africa/Libreville' },
+      { c: 'Gambia (Banjul)', tz: 'Africa/Banjul' },
+      { c: 'Georgia (Tbilisi)', tz: 'Asia/Tbilisi' },
+      { c: 'Germany (Berlin)', tz: 'Europe/Berlin' },
+      { c: 'Ghana (Accra)', tz: 'Africa/Accra' },
+      { c: 'Greece (Athens)', tz: 'Europe/Athens' },
+      { c: 'Guatemala', tz: 'America/Guatemala' },
+      { c: 'Guinea (Conakry)', tz: 'Africa/Conakry' },
+      { c: 'Guinea-Bissau (Bissau)', tz: 'Africa/Bissau' },
+      { c: 'Guyana (Georgetown)', tz: 'America/Guyana' },
+      { c: 'Haiti (Port-au-Prince)', tz: 'America/Port-au-Prince' },
+      { c: 'Honduras (Tegucigalpa)', tz: 'America/Tegucigalpa' },
+      { c: 'Hong Kong', tz: 'Asia/Hong_Kong' },
+      { c: 'Hungary (Budapest)', tz: 'Europe/Budapest' },
+      { c: 'Iceland (Reykjavik)', tz: 'Atlantic/Reykjavik' },
+      { c: 'Indonesia (Jakarta)', tz: 'Asia/Jakarta' },
+      { c: 'Iran (Tehran)', tz: 'Asia/Tehran' },
+      { c: 'Iraq (Baghdad)', tz: 'Asia/Baghdad' },
+      { c: 'Ireland (Dublin)', tz: 'Europe/Dublin' },
+      { c: 'Israel (Jerusalem)', tz: 'Asia/Jerusalem' },
+      { c: 'Italy (Rome)', tz: 'Europe/Rome' },
+      { c: 'Ivory Coast (Abidjan)', tz: 'Africa/Abidjan' },
+      { c: 'Jamaica (Kingston)', tz: 'America/Jamaica' },
+      { c: 'Japan (Tokyo)', tz: 'Asia/Tokyo' },
+      { c: 'Jordan (Amman)', tz: 'Asia/Amman' },
+      { c: 'Kazakhstan (Almaty)', tz: 'Asia/Almaty' },
+      { c: 'Kenya (Nairobi)', tz: 'Africa/Nairobi' },
+      { c: 'Kuwait', tz: 'Asia/Kuwait' },
+      { c: 'Kyrgyzstan (Bishkek)', tz: 'Asia/Bishkek' },
+      { c: 'Laos (Vientiane)', tz: 'Asia/Vientiane' },
+      { c: 'Latvia (Riga)', tz: 'Europe/Riga' },
+      { c: 'Lebanon (Beirut)', tz: 'Asia/Beirut' },
+      { c: 'Lesotho (Maseru)', tz: 'Africa/Maseru' },
+      { c: 'Liberia (Monrovia)', tz: 'Africa/Monrovia' },
+      { c: 'Libya (Tripoli)', tz: 'Africa/Tripoli' },
+      { c: 'Lithuania (Vilnius)', tz: 'Europe/Vilnius' },
+      { c: 'Luxembourg', tz: 'Europe/Luxembourg' },
+      { c: 'Madagascar (Antananarivo)', tz: 'Indian/Antananarivo' },
+      { c: 'Malaysia (Kuala Lumpur)', tz: 'Asia/Kuala_Lumpur' },
+      { c: 'Maldives (Malé)', tz: 'Indian/Maldives' },
+      { c: 'Mali (Bamako)', tz: 'Africa/Bamako' },
+      { c: 'Malta (Valletta)', tz: 'Europe/Malta' },
+      { c: 'Mauritania (Nouakchott)', tz: 'Africa/Nouakchott' },
+      { c: 'Mauritius (Port Louis)', tz: 'Indian/Mauritius' },
+      { c: 'Mexico (Mexico City)', tz: 'America/Mexico_City' },
+      { c: 'Moldova (Chisinau)', tz: 'Europe/Chisinau' },
+      { c: 'Monaco', tz: 'Europe/Monaco' },
+      { c: 'Mongolia (Ulaanbaatar)', tz: 'Asia/Ulaanbaatar' },
+      { c: 'Montenegro (Podgorica)', tz: 'Europe/Podgorica' },
+      { c: 'Morocco (Casablanca)', tz: 'Africa/Casablanca' },
+      { c: 'Mozambique (Maputo)', tz: 'Africa/Maputo' },
+      { c: 'Myanmar (Yangon)', tz: 'Asia/Yangon' },
+      { c: 'Namibia (Windhoek)', tz: 'Africa/Windhoek' },
+      { c: 'Nepal (Kathmandu)', tz: 'Asia/Kathmandu' },
+      { c: 'Netherlands (Amsterdam)', tz: 'Europe/Amsterdam' },
+      { c: 'New Zealand (Auckland)', tz: 'Pacific/Auckland' },
+      { c: 'Nicaragua (Managua)', tz: 'America/Managua' },
+      { c: 'Niger (Niamey)', tz: 'Africa/Niamey' },
+      { c: 'Nigeria (Lagos)', tz: 'Africa/Lagos' },
+      { c: 'North Korea (Pyongyang)', tz: 'Asia/Pyongyang' },
+      { c: 'North Macedonia (Skopje)', tz: 'Europe/Skopje' },
+      { c: 'Norway (Oslo)', tz: 'Europe/Oslo' },
+      { c: 'Oman (Muscat)', tz: 'Asia/Muscat' },
+      { c: 'Pakistan (Karachi / Islamabad)', tz: 'Asia/Karachi' },
+      { c: 'Palestine (Gaza)', tz: 'Asia/Gaza' },
+      { c: 'Panama', tz: 'America/Panama' },
+      { c: 'Papua New Guinea (Port Moresby)', tz: 'Pacific/Port_Moresby' },
+      { c: 'Paraguay (Asunción)', tz: 'America/Asuncion' },
+      { c: 'Peru (Lima)', tz: 'America/Lima' },
+      { c: 'Philippines (Manila)', tz: 'Asia/Manila' },
+      { c: 'Poland (Warsaw)', tz: 'Europe/Warsaw' },
+      { c: 'Portugal (Lisbon)', tz: 'Europe/Lisbon' },
+      { c: 'Qatar (Doha)', tz: 'Asia/Qatar' },
+      { c: 'Romania (Bucharest)', tz: 'Europe/Bucharest' },
+      { c: 'Russia (Moscow)', tz: 'Europe/Moscow' },
+      { c: 'Rwanda (Kigali)', tz: 'Africa/Kigali' },
+      { c: 'Saudi Arabia (Riyadh)', tz: 'Asia/Riyadh' },
+      { c: 'Senegal (Dakar)', tz: 'Africa/Dakar' },
+      { c: 'Serbia (Belgrade)', tz: 'Europe/Belgrade' },
+      { c: 'Seychelles (Victoria)', tz: 'Indian/Mahe' },
+      { c: 'Sierra Leone (Freetown)', tz: 'Africa/Freetown' },
+      { c: 'Singapore', tz: 'Asia/Singapore' },
+      { c: 'Slovakia (Bratislava)', tz: 'Europe/Bratislava' },
+      { c: 'Slovenia (Ljubljana)', tz: 'Europe/Ljubljana' },
+      { c: 'Somalia (Mogadishu)', tz: 'Africa/Mogadishu' },
+      { c: 'South Korea (Seoul)', tz: 'Asia/Seoul' },
+      { c: 'South Sudan (Juba)', tz: 'Africa/Juba' },
+      { c: 'Spain (Madrid)', tz: 'Europe/Madrid' },
+      { c: 'Sri Lanka (Colombo)', tz: 'Asia/Colombo' },
+      { c: 'Sudan (Khartoum)', tz: 'Africa/Khartoum' },
+      { c: 'Suriname (Paramaribo)', tz: 'America/Paramaribo' },
+      { c: 'Sweden (Stockholm)', tz: 'Europe/Stockholm' },
+      { c: 'Switzerland (Zurich)', tz: 'Europe/Zurich' },
+      { c: 'Syria (Damascus)', tz: 'Asia/Damascus' },
+      { c: 'Taiwan (Taipei)', tz: 'Asia/Taipei' },
+      { c: 'Tajikistan (Dushanbe)', tz: 'Asia/Dushanbe' },
+      { c: 'Tanzania (Dar es Salaam)', tz: 'Africa/Dar_es_Salaam' },
+      { c: 'Thailand (Bangkok)', tz: 'Asia/Bangkok' },
+      { c: 'Togo (Lomé)', tz: 'Africa/Lome' },
+      { c: 'Trinidad & Tobago', tz: 'America/Port_of_Spain' },
+      { c: 'Tunisia (Tunis)', tz: 'Africa/Tunis' },
+      { c: 'Turkey (Istanbul)', tz: 'Europe/Istanbul' },
+
+    { c: 'Turkmenistan (Ashgabat)', tz: 'Asia/Ashgabat' },
+    { c: 'Uganda (Kampala)', tz: 'Africa/Kampala' },
+    { c: 'Ukraine (Kyiv)', tz: 'Europe/Kyiv' },
+    { c: 'United States — Central (Chicago)', tz: 'America/Chicago' },
+    { c: 'United States — West (Los Angeles)', tz: 'America/Los_Angeles' },
+    { c: 'Uruguay (Montevideo)', tz: 'America/Montevideo' },
+    { c: 'Uzbekistan (Tashkent)', tz: 'Asia/Tashkent' },
+    { c: 'Venezuela (Caracas)', tz: 'America/Caracas' },
+    { c: 'Vietnam (Ho Chi Minh City)', tz: 'Asia/Ho_Chi_Minh' },
+    { c: 'Yemen (Sanaa)', tz: 'Asia/Aden' },
+    { c: 'Zambia (Lusaka)', tz: 'Africa/Lusaka' },
+    { c: 'Zimbabwe (Harare)', tz: 'Africa/Harare' }
     ];
-
-    function updateWorldClocks() {
-      const container = document.getElementById('admin-world-clocks');
-      if (!container) return;
-      const now = new Date();
-
-      container.innerHTML = zones.map(z => {
-        const timeStr = new Intl.DateTimeFormat('en-GB', {
-          timeZone: z.tz,
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-          hour12: false
-        }).format(now);
-
-        const dateStr = new Intl.DateTimeFormat('en-US', {
-          timeZone: z.tz,
-          weekday: 'short',
-          month: 'short',
-          day: 'numeric'
-        }).format(now);
-
-        return `
-          <div style="background: #f8fafc; border: 1px solid #e4e6eb; border-radius: 10px; padding: 8px 10px;">
-            <div style="font-size: 11.5px; font-weight: 700; color: #475569; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-              ${z.flag} ${z.label}
-            </div>
-            <div style="font-size: 16px; font-weight: 800; font-family: monospace; color: #0f172a; margin: 2px 0;">
-              ${timeStr}
-            </div>
-            <div style="font-size: 10.5px; color: #64748b; font-weight: 600;">
-              ${dateStr}
-            </div>
-          </div>
-        `;
-      }).join('');
+    let showAllCountries = false;
+    window.toggleAllGlobalClocks = function() {
+    showAllCountries = !showAllCountries;
+    const btn = document.getElementById('toggle-all-tz-btn');
+    if (btn) btn.innerText = showAllCountries ? 'Pinned Only ▴' : 'All Countries ▾';
+    renderGlobalClocks();
+    };
+    window.filterGlobalClocks = function() {
+    renderGlobalClocks();
+    };
+    function renderGlobalClocks() {
+    const container = document.getElementById('admin-world-clocks');
+    if (!container) return;
+    const query = (document.getElementById('tz-search-input')?.value || '').trim().toLowerCase();
+    let list = allCountries;
+    if (query) {
+    list = allCountries.filter(item => item.c.toLowerCase().includes(query) || item.tz.toLowerCase().includes(query));
+    } else if (!showAllCountries) {
+    list = allCountries.filter(item => item.pin);
     }
-
-    updateWorldClocks();
-    setInterval(updateWorldClocks, 1000);
-  })();
-</script>
-{% endif %}
-
+    const now = new Date();
+    container.innerHTML = list.length ? list.map(z => {
+    let timeStr = '--:--:--', dateStr = '';
+    try {
+    timeStr = new Intl.DateTimeFormat('en-GB', {
+    timeZone: z.tz, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+    }).format(now);
+    dateStr = new Intl.DateTimeFormat('en-US', {
+    timeZone: z.tz, weekday: 'short', month: 'short', day: 'numeric'
+    }).format(now);
+    } catch (e) {}
+    return <div style="background: #f8fafc; border: 1px solid #e4e6eb; border-radius: 10px; padding: 7px 9px;"> <div style="font-size: 11px; font-weight: 700; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${z.c}"> ${z.c} </div> <div style="font-size: 15px; font-weight: 800; font-family: monospace; color: #0f172a; margin: 2px 0;"> ${timeStr} </div> <div style="font-size: 10px; color: #64748b; font-weight: 600;"> ${dateStr} </div> </div>;
+    }).join('') : 'No matching country found';
+    }
+    renderGlobalClocks();
+    setInterval(renderGlobalClocks, 1000);
+    })();
+    </script>
+    {% endif %}
 
 </body>
 </html>
