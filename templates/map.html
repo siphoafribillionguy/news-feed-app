@@ -48,7 +48,12 @@
       <img src="/static/icon-192.png" alt="Logo" style="width: 28px; height: 28px; border-radius: 7px;">
       SA Feed Map
     </a>
-    <a href="{{ url_for('feed') }}" class="nav-pill">← Feed</a>
+  <a href="{{ url_for('feed') }}" title="Back to Feed" aria-label="Back to Feed" style="width: 32px; height: 32px; border-radius: 50%; background: #f0f2f5; color: #050505; text-decoration: none; display: inline-flex; align-items: center; justify-content: center;">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+      <polyline points="9 22 9 12 15 12 15 22"/>
+    </svg>
+  </a>
   </nav>
 
   <div class="container">
@@ -64,7 +69,13 @@
           <h2 style="margin: 0; font-size: 17px;">🌍 Global Cartesian Map</h2>
           <div id="distance-banner" style="font-size: 12.5px; color: #0866ff; font-weight: 700; margin-top: 2px;">Detecting your GPS coordinates...</div>
         </div>
-        <button type="button" class="btn" onclick="locateUser()">📍 My Location</button>
+        <button type="button" onclick="locateUser()" title="My Location" aria-label="My Location" style="width: 32px; height: 32px; border-radius: 50%; background: #e7f3ff; color: #0866ff; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M12 2v3m0 14v3M2 12h3m14 0h3"/>
+            <circle cx="12" cy="12" r="8"/>
+          </svg>
+        </button>
       </div>
 
       <div id="world-map"></div>
