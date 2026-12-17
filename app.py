@@ -175,6 +175,10 @@ class DonationSettings(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     banner_url = db.Column(db.String(500), nullable=True)
     max_users = db.Column(db.Integer, default=100)
+    admin_lat = db.Column(db.Float, default=-13.9626)  # Lilongwe default
+    admin_lng = db.Column(db.Float, default=33.7741)
+    admin_location_label = db.Column(db.String(150), default="SA Feed HQ — Lilongwe, Malawi")
+   
     intl_name = db.Column(db.String(150), default="YOUR FULL NAME OR ORG")
     intl_bank = db.Column(db.String(150), default="National Bank of Malawi / Standard Bank")
     intl_acc = db.Column(db.String(100), default="0000000000000")
@@ -205,6 +209,10 @@ with app.app_context():
     db.session.execute(text("ALTER TABLE donation_settings ADD COLUMN IF NOT EXISTS banner_url VARCHAR(500);"))
     db.session.execute(text("ALTER TABLE donation_settings ADD COLUMN IF NOT EXISTS max_users INTEGER DEFAULT 100;"))
     db.session.execute(text("ALTER TABLE notifications ADD COLUMN IF NOT EXISTS post_id INTEGER;"))
+    db.session.execute(text("ALTER TABLE donation_settings ADD COLUMN IF NOT EXISTS admin_lat DOUBLE PRECISION DEFAULT -13.9626;"))
+    db.session.execute(text("ALTER TABLE donation_settings ADD COLUMN IF NOT EXISTS admin_lng DOUBLE PRECISION DEFAULT 33.7741;"))
+    db.session.execute(text("ALTER TABLE donation_settings ADD COLUMN IF NOT EXISTS admin_location_label VARCHAR(150) DEFAULT 'SA Feed HQ — Lilongwe, Malawi';"))
+
     db.session.commit()
 
 @login_manager.user_loader
@@ -729,6 +737,27 @@ from flask import send_from_directory
 @app.route('/favicon.ico')
 def favicon():
     return send_from_directory(os.path.join(app.root_path, 'static'), 'icon-192.png', mimetype='image/png')
+
+@app.route('/map', methods=['GET', 'POST'])
+def global_map():
+    settings = DonationSettings.query.first()
+    if not settings:
+        settings = DonationSettings()
+        db.session.add(settings)
+        db.session.commit()
+
+    if request.method == 'POST' and current_user.is_authenticated and current_user.is_admin:
+        try:
+            settings.admin_lat = float(request.form.get('admin_lat', -13.9626))
+            settings.admin_lng = float(request.form.get('admin_lng', 33.7741))
+            settings.admin_location_label = request.form.get('admin_location_label', 'SA Feed Admin').strip()
+            db.session.commit()
+            flash('Admin map location updated!')
+        except ValueError:
+            flash('Invalid coordinates.')
+        return redirect(url_for('global_map'))
+
+    return render_template('map.html', settings=settings)
 
 
 if __name__ == '__main__':
