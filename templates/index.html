@@ -272,12 +272,8 @@
     alert('Push alerts enabled!');
   }
 </script>
-<script>
-  const lCss = document.createElement('link');
-  lCss.rel = 'stylesheet';
-  lCss.href = ['https:', '', 'unpkg.com', 'leaflet@1.9.4', 'dist', 'leaflet.css'].join('/');
-  document.head.appendChild(lCss);
-</script>
+<link rel="stylesheet" href="/static/leaflet.css">
+
 
 
 
@@ -927,68 +923,65 @@
   });
 </script>
 {% endif %}
+<script src="/static/leaflet.js"></script>
 <script>
-  (function() {
-    const lJs = document.createElement('script');
-    lJs.src = ['https:', '', 'unpkg.com', 'leaflet@1.9.4', 'dist', 'leaflet.js'].join('/');
-    lJs.onload = function() {
-      const aLat = {{ settings.admin_lat if settings and settings.admin_lat is not none else -13.9626 }};
-      const aLng = {{ settings.admin_lng if settings and settings.admin_lng is not none else 33.7741 }};
-      const aLabel = {{ (settings.admin_location_label if settings else 'SA Feed HQ — Lilongwe, Malawi') | tojson }};
+  document.addEventListener('DOMContentLoaded', function() {
+    const mapEl = document.getElementById('feed-map');
+    if (!mapEl || typeof L === 'undefined') return;
 
-      // Zoom 2 shows the entire globe & countries clearly
-      const feedMap = L.map('feed-map').setView([aLat, aLng], 2);
+    const aLat = {{ settings.admin_lat if settings and settings.admin_lat is not none else -13.9626 }};
+    const aLng = {{ settings.admin_lng if settings and settings.admin_lng is not none else 33.7741 }};
+    const aLabel = {{ (settings.admin_location_label if settings else 'SA Feed HQ — Lilongwe, Malawi') | tojson }};
 
-      // English global map tiles showing countries, cities, and borders
-      const tileUrl = ['https:', '', '{s}.basemaps.cartocdn.com', 'rastertiles', 'voyager', '{z}', '{x}', '{y}{r}.png'].join('/');
-      L.tileLayer(tileUrl, {
-        maxZoom: 18,
-        attribution: '&copy; OpenStreetMap &copy; CARTO'
-      }).addTo(feedMap);
+    const feedMap = L.map('feed-map').setView([aLat, aLng], 3);
 
+    const tileUrl = ['https:', '', '{s}.basemaps.cartocdn.com', 'rastertiles', 'voyager', '{z}', '{x}', '{y}{r}.png'].join('/');
+    L.tileLayer(tileUrl, {
+      maxZoom: 18,
+      attribution: '&copy; OpenStreetMap &copy; CARTO'
+    }).addTo(feedMap);
 
-      // Fix gray tiles if container resizes
-      setTimeout(() => feedMap.invalidateSize(), 300);
+    setTimeout(() => feedMap.invalidateSize(), 300);
 
-      const redPin = L.divIcon({
-        html: '<div style="background:#ef4444; width:14px; height:14px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 6px rgba(0,0,0,0.4);"></div>',
-        className: '', iconSize: [14, 14]
-      });
-      L.marker([aLat, aLng], { icon: redPin }).addTo(feedMap)
-        .bindPopup(`<b>🔴 ${aLabel}</b><br>Lat: ${aLat.toFixed(4)}, Lng: ${aLng.toFixed(4)}`);
+    const redPin = L.divIcon({
+      html: '<div style="background:#ef4444; width:14px; height:14px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 6px rgba(0,0,0,0.4);"></div>',
+      className: '', iconSize: [14, 14]
+    });
+    L.marker([aLat, aLng], { icon: redPin }).addTo(feedMap)
+      .bindPopup(`<b>🔴 ${aLabel}</b><br>Lat: ${aLat.toFixed(4)}, Lng: ${aLng.toFixed(4)}`);
 
-      let uMarker = null, line = null;
+    let uMarker = null, line = null;
 
-      window.locateUserOnFeed = function() {
-        if (!navigator.geolocation) return;
-        navigator.geolocation.getCurrentPosition(pos => {
-          const uLat = pos.coords.latitude;
-          const uLng = pos.coords.longitude;
-          const R = 6371;
-          const dLat = (aLat - uLat) * Math.PI / 180;
-          const dLon = (aLng - uLng) * Math.PI / 180;
-          const a = Math.sin(dLat/2)**2 + Math.cos(uLat*Math.PI/180) * Math.cos(aLat*Math.PI/180) * Math.sin(dLon/2)**2;
-          const km = (R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(1);
+    window.locateUserOnFeed = function() {
+      if (!navigator.geolocation) return;
+      navigator.geolocation.getCurrentPosition(pos => {
+        const uLat = pos.coords.latitude;
+        const uLng = pos.coords.longitude;
+        const R = 6371;
+        const dLat = (aLat - uLat) * Math.PI / 180;
+        const dLon = (aLng - uLng) * Math.PI / 180;
+        const a = Math.sin(dLat/2)**2 + Math.cos(uLat*Math.PI/180) * Math.cos(aLat*Math.PI/180) * Math.sin(dLon/2)**2;
+        const km = (R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(1);
 
-          const distEl = document.getElementById('feed-distance');
-          if (distEl) distEl.innerText = `🔵 You (${uLat.toFixed(2)}, ${uLng.toFixed(2)}) • ${km} km from Admin`;
+        const distEl = document.getElementById('feed-distance');
+        if (distEl) distEl.innerText = `🔵 You (${uLat.toFixed(2)}, ${uLng.toFixed(2)}) • ${km} km from Admin`;
 
-          const bluePin = L.divIcon({
-            html: '<div style="background:#0866ff; width:14px; height:14px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 8px #0866ff;"></div>',
-            className: '', iconSize: [14, 14]
-          });
-          if (uMarker) feedMap.removeLayer(uMarker);
-          if (line) feedMap.removeLayer(line);
-          uMarker = L.marker([uLat, uLng], { icon: bluePin }).addTo(feedMap).bindPopup('<b>🔵 Your Location</b>');
-          line = L.polyline([[uLat, uLng], [aLat, aLng]], { color: '#0866ff', weight: 2, dashArray: '5,5' }).addTo(feedMap);
-          feedMap.fitBounds(L.latLngBounds([[uLat, uLng], [aLat, aLng]]), { padding:, maxZoom: 6 });
+        const bluePin = L.divIcon({
+          html: '<div style="background:#0866ff; width:14px; height:14px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 8px #0866ff;"></div>',
+          className: '', iconSize: [14, 14]
         });
-      };
-
-      window.locateUserOnFeed();
+        if (uMarker) feedMap.removeLayer(uMarker);
+        if (line) feedMap.removeLayer(line);
+        uMarker = L.marker([uLat, uLng], { icon: bluePin }).addTo(feedMap).bindPopup('<b>🔵 Your Location</b>');
+        line = L.polyline([[uLat, uLng], [aLat, aLng]], { color: '#0866ff', weight: 2, dashArray: '5,5' }).addTo(feedMap);
+        feedMap.fitBounds(L.latLngBounds([[uLat, uLng], [aLat, aLng]]), { padding: [35,35], maxZoom: 6 });
+      });
     };
-    document.body.appendChild(lJs);
-  })();
+
+    window.locateUserOnFeed();
+  });
+
+
 </script>
 
 
