@@ -163,7 +163,7 @@
           .bindPopup(`<b>🔵 You Are Here</b><br>Lat: ${uLat.toFixed(4)}, Lng: ${uLng.toFixed(4)}`);
 
         connectLine = L.polyline([[uLat, uLng], [adminLat, adminLng]], { color: '#0866ff', weight: 2, dashArray: '6, 6' }).addTo(map);
-        map.fitBounds(L.latLngBounds([[uLat, uLng], [adminLat, adminLng]]), { padding:, maxZoom: 6 });
+      map.fitBounds(L.latLngBounds([[uLat, uLng], [adminLat, adminLng]]), { padding:, maxZoom: 6 });
       }, () => {
         document.getElementById('user-coords').innerText = 'Location permission denied';
         document.getElementById('distance-banner').innerText = 'Enable location access to see your distance from Admin';
