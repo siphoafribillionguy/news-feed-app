@@ -935,10 +935,11 @@
 
     const feedMap = L.map('feed-map').setView([aLat, aLng], 3);
 
-    const tileUrl = ['https:', '', '{s}.basemaps.cartocdn.com', 'rastertiles', 'voyager', '{z}', '{x}', '{y}{r}.png'].join('/');
+    const tileUrl = ['https:', '', '{s}.basemaps.cartocdn.com', 'rastertiles', 'voyager', '{z}', '{x}', '{y}.png'].join('/');
     L.tileLayer(tileUrl, {
-      maxZoom: 18,
-      attribution: '&copy; OpenStreetMap &copy; CARTO'
+    subdomains: 'abcd',
+    maxZoom: 18,
+    attribution: '&copy; OpenStreetMap &copy; CARTO'
     }).addTo(feedMap);
 
     setTimeout(() => feedMap.invalidateSize(), 300);
