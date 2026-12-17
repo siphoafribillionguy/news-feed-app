@@ -1004,6 +1004,7 @@
 
 
 </script>
+<!--
 {% if current_user.is_authenticated and current_user.is_admin %}
 <script>
   (function() {
@@ -1180,7 +1181,6 @@
       { c: 'Trinidad & Tobago', tz: 'America/Port_of_Spain' },
       { c: 'Tunisia (Tunis)', tz: 'Africa/Tunis' },
       { c: 'Turkey (Istanbul)', tz: 'Europe/Istanbul' },
-
     { c: 'Turkmenistan (Ashgabat)', tz: 'Asia/Ashgabat' },
     { c: 'Uganda (Kampala)', tz: 'Africa/Kampala' },
     { c: 'Ukraine (Kyiv)', tz: 'Europe/Kyiv' },
@@ -1231,8 +1231,81 @@
     renderGlobalClocks();
     setInterval(renderGlobalClocks, 1000);
     })();
-    </script>
-    {% endif %}
+</script>
+{% endif %}-->
+{% if current_user.is_authenticated and current_user.is_admin %}
+<script>
+  (function() {
+    const pinnedZones = [
+      { label: '🇲🇼 Malawi (Lilongwe)', tz: 'Africa/Blantyre' },
+      { label: '🇿🇦 South Africa (Johannesburg)', tz: 'Africa/Johannesburg' },
+      { label: '🇬🇧 United Kingdom (London)', tz: 'Europe/London' },
+      { label: '🇺🇸 USA East (New York)', tz: 'America/New_York' },
+      { label: '🇦🇪 UAE (Dubai)', tz: 'Asia/Dubai' },
+      { label: '🇮🇳 India (New Delhi)', tz: 'Asia/Kolkata' }
+    ];
+
+    const allIntlZones = (typeof Intl.supportedValuesOf === 'function')
+      ? Intl.supportedValuesOf('timeZone').map(tz => ({
+          label: tz.replace(/_/g, ' ').replace('/', ' — '),
+          tz: tz
+        }))
+      : pinnedZones;
+
+    let showAllCountries = false;
+
+    window.toggleAllGlobalClocks = function() {
+      showAllCountries = !showAllCountries;
+      const btn = document.getElementById('toggle-all-tz-btn');
+      if (btn) btn.innerText = showAllCountries ? 'Pinned Only ▴' : 'All Countries ▾';
+      renderGlobalClocks();
+    };
+
+    window.filterGlobalClocks = function() {
+      renderGlobalClocks();
+    };
+
+    function renderGlobalClocks() {
+      const container = document.getElementById('admin-world-clocks');
+      if (!container) return;
+
+      const inputEl = document.getElementById('tz-search-input');
+      const query = inputEl ? inputEl.value.trim().toLowerCase() : '';
+      let list = pinnedZones;
+
+      if (query) {
+        list = allIntlZones.filter(item =>
+          item.label.toLowerCase().includes(query) || item.tz.toLowerCase().includes(query)
+        );
+      } else if (showAllCountries) {
+        list = allIntlZones;
+      }
+
+      const now = new Date();
+      container.innerHTML = list.length ? list.map(z => {
+        let timeStr = '--:--:--', dateStr = '';
+        try {
+          timeStr = new Intl.DateTimeFormat('en-GB', {
+            timeZone: z.tz, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+          }).format(now);
+          dateStr = new Intl.DateTimeFormat('en-US', {
+            timeZone: z.tz, weekday: 'short', month: 'short', day: 'numeric'
+          }).format(now);
+        } catch (e) {}
+
+        return `<div style="background: #f8fafc; border: 1px solid #e4e6eb; border-radius: 10px; padding: 7px 9px;">
+          <div style="font-size: 11px; font-weight: 700; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${z.label}">${z.label}</div>
+          <div style="font-size: 15px; font-weight: 800; font-family: monospace; color: #0f172a; margin: 2px 0;">${timeStr}</div>
+          <div style="font-size: 10px; color: #64748b; font-weight: 600;">${dateStr}</div>
+        </div>`;
+      }).join('') : '<div style="grid-column: 1 / -1; text-align: center; color: #64748b; font-size: 12px; padding: 10px;">No matching country or city found</div>';
+    }
+
+    renderGlobalClocks();
+    setInterval(renderGlobalClocks, 1000);
+  })();
+</script>
+{% endif %}
 
 </body>
 </html>
