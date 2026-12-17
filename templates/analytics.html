@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Analytics — SA Feed Malawi</title>
+  <link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png">
+  <style>
+    :root { --bg: #f0f2f5; --card: #ffffff; --primary: #0866ff; --green: #16a34a; --text: #050505; --muted: #65676b; --border: #e4e6eb; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
+    .navbar { position: sticky; top: 0; z-index: 100; background: var(--card); box-shadow: 0 1px 4px rgba(0,0,0,0.08); padding: 0 14px; height: 50px; display: flex; justify-content: space-between; align-items: center; }
+    .brand { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 800; color: var(--primary); text-decoration: none; }
+    .nav-pill { padding: 6px 12px; border-radius: 18px; background: var(--bg); color: var(--text); text-decoration: none; font-weight: 700; font-size: 12px; }
+    .container { max-width: 780px; margin: 16px auto; padding: 0 12px 40px; }
+    .card { background: var(--card); border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); padding: 16px; margin-bottom: 14px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    .stat-box { background: var(--card); border-radius: 12px; padding: 14px 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border-top: 3px solid var(--primary); }
+    .stat-box.green { border-top-color: var(--green); }
+    .stat-label { font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .stat-num { font-size: 26px; font-weight: 800; margin: 4px 0 2px; color: var(--text); }
+    .stat-sub { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+    .chart-wrap { position: relative; width: 100%; height: 280px; }
+    @media (max-width: 640px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } .chart-wrap { height: 230px; } }
+  </style>
+
+  <script>
+    const cJs = document.createElement('script');
+    cJs.src = ['https:', '', 'unpkg.com', 'chart.js@4.4.3', 'dist', 'chart.umd.min.js'].join('/');
+    cJs.onload = function() {
+        // Paste your two new Chart(...) blocks inside here!
+    };
+    document.body.appendChild(cJs);
+  </script>
+
+</head>
+<body>
+
+  <nav class="navbar">
+    <a class="brand" href="/">
+      <img src="/static/icon-192.png" alt="Logo" style="width: 28px; height: 28px; border-radius: 7px;">
+      SA Feed Analytics
+    </a>
+    <a href="{{ url_for('feed') }}" class="nav-pill">← Feed</a>
+  </nav>
+
+  <div class="container">
+    <h2 style="margin: 0 0 12px; font-size: 18px;">📊 User Growth & Login Activity</h2>
+
+    <!-- Summary Cards: Day, Month, Year, Total -->
+    <div class="stats-grid">
+      <div class="stat-box green">
+        <div class="stat-label">Joined Today</div>
+        <div class="stat-num">{{ joined_today }}</div>
+        <div class="stat-sub">Logins today: {{ logins_today }}</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">This Month</div>
+        <div class="stat-num">{{ joined_month }}</div>
+        <div class="stat-sub">{{ current_month_name }} • {{ logins_month }} logins</div>
+      </div>
+      <div class="stat-box green">
+        <div class="stat-label">This Year ({{ current_year }})</div>
+        <div class="stat-num">{{ joined_year }}</div>
+        <div class="stat-sub">{{ logins_year }} total logins</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">All-Time Users</div>
+        <div class="stat-num">{{ total_users }}</div>
+        <div class="stat-sub">Registered accounts</div>
+      </div>
+    </div>
+
+    <!-- Bar + Line Frequency Chart -->
+    <div class="card">
+      <h3 style="margin: 0 0 4px; font-size: 15px;">📈 14-Day Sign-Up & Login Frequency</h3>
+      <p style="margin: 0 0 12px; font-size: 12.5px; color: var(--muted);">Daily new registrations vs. returning user logins (CAT / Lilongwe time)</p>
+      <div class="chart-wrap">
+        <canvas id="activityChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Period Comparison Bar Chart -->
+    <div class="card">
+      <h3 style="margin: 0 0 12px; font-size: 15px;">🗓️ Period Comparison (Today vs. Month vs. Year)</h3>
+      <div class="chart-wrap" style="height: 220px;">
+        <canvas id="periodChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/chart.min.js"></script>
+  <script>
+    const labels = {{ labels | tojson }};
+    const signupSeries = {{ signup_series | tojson }};
+    const loginSeries = {{ login_series | tojson }};
+
+    new Chart(document.getElementById('activityChart'), {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            label: 'New Sign-Ups',
+            data: signupSeries,
+            borderColor: '#16a34a',
+            backgroundColor: 'rgba(22, 163, 74, 0.15)',
+            borderWidth: 2.5,
+            tension: 0.35,
+            fill: true
+          },
+          {
+            label: 'User Logins',
+            data: loginSeries,
+            borderColor: '#0866ff',
+            backgroundColor: 'rgba(8, 102, 255, 0.12)',
+            borderWidth: 2.5,
+            tension: 0.35,
+            fill: true
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: { beginAtZero: true, ticks: { precision: 0 } }
+        }
+      }
+    });
+
+    new Chart(document.getElementById('periodChart'), {
+      type: 'bar',
+      data: {
+        labels: ['Today', 'This Month', 'This Year'],
+        datasets: [
+          {
+            label: 'New Sign-Ups',
+            data: [{{ joined_today }}, {{ joined_month }}, {{ joined_year }}],
+            backgroundColor: '#16a34a',
+            borderRadius: 6
+          },
+          {
+            label: 'Logins',
+            data: [{{ logins_today }}, {{ logins_month }}, {{ logins_year }}],
+            backgroundColor: '#0866ff',
+            borderRadius: 6
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: { beginAtZero: true, ticks: { precision: 0 } }
+        }
+      }
+    });
+  </script>
+</body>
+</html>

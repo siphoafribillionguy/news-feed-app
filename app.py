@@ -199,10 +199,21 @@ class User(UserMixin, db.Model):
     avatar_url = db.Column(db.String(500), nullable=True)
     is_admin = db.Column(db.Boolean, default=False)
     posts = db.relationship('Post', backref='author', lazy=True)
+
+class AuthEvent(db.Model):
+    __tablename__ = 'auth_events'
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+    event_type = db.Column(db.String(20), nullable=False)  # 'signup' or 'login'
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
 from sqlalchemy import text
 
 with app.app_context():
     db.create_all()
+    
+    db.session.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;"))
+
     db.session.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url VARCHAR(500);"))
     db.session.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS email VARCHAR(120) UNIQUE;"))
     db.session.execute(text("ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;"))
@@ -394,9 +405,14 @@ def google_callback():
             counter += 1
         user = User(username=name, email=email, avatar_url=picture)
         db.session.add(user)
+        db.session.add(AuthEvent(user_id=user.id, event_type='signup'))
+
         db.session.commit()
         flash('Google account linked and created! Welcome to SA Feed Malawi.')
     else:
+        db.session.add(AuthEvent(user_id=user.id, event_type='login'))
+        db.session.commit()
+
         flash(f'Account already exists! Welcome back, {user.username}.')
 
     login_user(user)
@@ -429,6 +445,8 @@ def register():
         first_user = User.query.count() == 0
         new_user = User(username=username, password_hash=generate_password_hash(password), is_admin=first_user)
         db.session.add(new_user)
+        db.session.add(AuthEvent(user_id=new_user.id, event_type='signup'))
+
         db.session.commit()
         login_user(new_user)
         return redirect(url_for('feed'))
@@ -443,6 +461,9 @@ def login():
         user = User.query.filter_by(username=username).first()
         if user and check_password_hash(user.password_hash, password):
             login_user(user)
+            db.session.add(AuthEvent(user_id=user.id, event_type='login'))
+            db.session.commit()
+
             return redirect(url_for('feed'))
         flash('Invalid username or password.')
     return render_template('login.html')
@@ -762,6 +783,66 @@ def global_map():
         return redirect(url_for('global_map'))
 
     return render_template('map.html', settings=settings)
+
+from datetime import datetime, timedelta
+from sqlalchemy import func
+
+@app.route('/admin/analytics')
+@login_required
+def admin_analytics():
+    if not current_user.is_admin:
+        abort(403)
+
+    # Adjust UTC to CAT (Lilongwe, UTC+2)
+    now_cat = datetime.utcnow() + timedelta(hours=2)
+    start_of_day = datetime(now_cat.year, now_cat.month, now_cat.day) - timedelta(hours=2)
+    start_of_month = datetime(now_cat.year, now_cat.month, 1) - timedelta(hours=2)
+    start_of_year = datetime(now_cat.year, 1, 1) - timedelta(hours=2)
+
+    total_users = User.query.count()
+    joined_today = User.query.filter(User.created_at >= start_of_day).count()
+    joined_month = User.query.filter(User.created_at >= start_of_month).count()
+    joined_year = User.query.filter(User.created_at >= start_of_year).count()
+
+    logins_today = AuthEvent.query.filter(AuthEvent.event_type == 'login', AuthEvent.created_at >= start_of_day).count()
+    logins_month = AuthEvent.query.filter(AuthEvent.event_type == 'login', AuthEvent.created_at >= start_of_month).count()
+    logins_year = AuthEvent.query.filter(AuthEvent.event_type == 'login', AuthEvent.created_at >= start_of_year).count()
+
+    # Last 14 days daily frequency (Signups vs Logins)
+    labels = []
+    signup_series = []
+    login_series = []
+
+    for i in range(13, -1, -1):
+        day_cat = now_cat - timedelta(days=i)
+        day_start_utc = datetime(day_cat.year, day_cat.month, day_cat.day) - timedelta(hours=2)
+        day_end_utc = day_start_utc + timedelta(days=1)
+
+        labels.append(day_cat.strftime('%b %d'))
+        s_count = User.query.filter(User.created_at >= day_start_utc, User.created_at < day_end_utc).count()
+        l_count = AuthEvent.query.filter(
+            AuthEvent.event_type == 'login',
+            AuthEvent.created_at >= day_start_utc,
+            AuthEvent.created_at < day_end_utc
+        ).count()
+        signup_series.append(s_count)
+        login_series.append(l_count)
+
+    return render_template(
+        'analytics.html',
+        total_users=total_users,
+        joined_today=joined_today,
+        joined_month=joined_month,
+        joined_year=joined_year,
+        logins_today=logins_today,
+        logins_month=logins_month,
+        logins_year=logins_year,
+        labels=labels,
+        signup_series=signup_series,
+        login_series=login_series,
+        current_year=now_cat.year,
+        current_month_name=now_cat.strftime('%B %Y')
+    )
 
 
 if __name__ == '__main__':
