@@ -5,7 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Global Location Map — SA Feed Malawi</title>
   <link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png">
-  <link rel="stylesheet" href="https://unpkg.com" />
+    <script>
+    const lCss = document.createElement('link');
+    lCss.rel = 'stylesheet';
+    lCss.href = ['https:', '', 'unpkg.com', 'leaflet@1.9.4', 'dist', 'leaflet.css'].join('/');
+    document.head.appendChild(lCss);
+    </script>
   <style>
     :root { --bg: #f0f2f5; --card: #ffffff; --primary: #0866ff; --text: #050505; --muted: #65676b; --border: #e4e6eb; }
     * { box-sizing: border-box; }
@@ -92,7 +97,7 @@
 <script>
   (function() {
     const lJs = document.createElement('script');
-    lJs.src = 'https://' + 'https://unpkg.com' + '/dist/leaflet.js';
+    lJs.src = ['https:', '', 'unpkg.com', 'leaflet@1.9.4', 'dist', 'leaflet.js'].join('/');
     lJs.onload = function() {
       const aLat = {{ settings.admin_lat if settings and settings.admin_lat is not none else -13.9626 }};
       const aLng = {{ settings.admin_lng if settings and settings.admin_lng is not none else 33.7741 }};
@@ -102,7 +107,8 @@
       const feedMap = L.map('feed-map').setView([aLat, aLng], 2);
 
       // English global map tiles showing countries, cities, and borders
-      L.tileLayer('https://' + '{s}about:sanitized{z}/{x}/{y}{r}.png', {
+      const tileUrl = ['https:', '', '{s}.basemaps.cartocdn.com', 'rastertiles', 'voyager', '{z}', '{x}', '{y}{r}.png'].join('/');
+      L.tileLayer(tileUrl, {
         maxZoom: 18,
         attribution: '&copy; OpenStreetMap &copy; CARTO'
       }).addTo(feedMap);

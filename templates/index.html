@@ -275,9 +275,10 @@
 <script>
   const lCss = document.createElement('link');
   lCss.rel = 'stylesheet';
-  lCss.href = 'https://' + 'https://unpkg.com' + '/dist/leaflet.css';
+  lCss.href = ['https:', '', 'unpkg.com', 'leaflet@1.9.4', 'dist', 'leaflet.css'].join('/');
   document.head.appendChild(lCss);
 </script>
+
 
 
 
@@ -929,7 +930,7 @@
 <script>
   (function() {
     const lJs = document.createElement('script');
-    lJs.src = 'https://' + 'https://unpkg.com' + '/dist/leaflet.js';
+    lJs.src = ['https:', '', 'unpkg.com', 'leaflet@1.9.4', 'dist', 'leaflet.js'].join('/');
     lJs.onload = function() {
       const aLat = {{ settings.admin_lat if settings and settings.admin_lat is not none else -13.9626 }};
       const aLng = {{ settings.admin_lng if settings and settings.admin_lng is not none else 33.7741 }};
@@ -939,10 +940,12 @@
       const feedMap = L.map('feed-map').setView([aLat, aLng], 2);
 
       // English global map tiles showing countries, cities, and borders
-      L.tileLayer('https://' + '{s}about:sanitized{z}/{x}/{y}{r}.png', {
+      const tileUrl = ['https:', '', '{s}.basemaps.cartocdn.com', 'rastertiles', 'voyager', '{z}', '{x}', '{y}{r}.png'].join('/');
+      L.tileLayer(tileUrl, {
         maxZoom: 18,
         attribution: '&copy; OpenStreetMap &copy; CARTO'
       }).addTo(feedMap);
+
 
       // Fix gray tiles if container resizes
       setTimeout(() => feedMap.invalidateSize(), 300);
