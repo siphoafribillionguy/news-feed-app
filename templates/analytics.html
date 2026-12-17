@@ -130,83 +130,82 @@
     </div>
 
   </div>
+<script src="/static/chart.min.js"></script>
+<script>
+  const labels = {{ labels | tojson }};
+  const signupSeries = {{ signup_series | tojson }};
+  const loginSeries = {{ login_series | tojson }};
 
-  <script src="/static/chart.min.js"></script>
-  <script>
-    const labels = {{ labels | tojson }};
-    const signupSeries = {{ signup_series | tojson }};
-    const loginSeries = {{ login_series | tojson }};
-
-    new Chart(document.getElementById('activityChart'), {
-      type: 'line',
-      data: {
-        labels: labels,
-        datasets: [
-          {
-            label: 'New Sign-Ups',
-            data: signupSeries,
-            borderColor: '#16a34a',
-            backgroundColor: 'rgba(22, 163, 74, 0.15)',
-            borderWidth: 2.5,
-            tension: 0.35,
-            fill: true
-          },
-          {
-            label: 'User Logins',
-            data: loginSeries,
-            borderColor: '#0866ff',
-            backgroundColor: 'rgba(8, 102, 255, 0.12)',
-            borderWidth: 2.5,
-            tension: 0.35,
-            fill: true
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: {
-          y: { beginAtZero: true, ticks: { precision: 0 } }
+  new Chart(document.getElementById('activityChart'), {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [
+        {
+          label: 'New Sign-Ups',
+          data: signupSeries,
+          borderColor: '#16a34a',
+          backgroundColor: 'rgba(22, 163, 74, 0.15)',
+          borderWidth: 2.5,
+          tension: 0.35,
+          fill: true
+        },
+        {
+          label: 'User Logins',
+          data: loginSeries,
+          borderColor: '#0866ff',
+          backgroundColor: 'rgba(8, 102, 255, 0.12)',
+          borderWidth: 2.5,
+          tension: 0.35,
+          fill: true
         }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        y: { beginAtZero: true, ticks: { precision: 0 } }
       }
-    });
+    }
+  });
 
-    new Chart(document.getElementById('periodChart'), {
-      type: 'bar',
-      data: {
-        labels: ['Today', 'This Month', 'This Year'],
-        datasets: [
-          {
-            label: 'New Sign-Ups',
-            data: [{{ joined_today }}, {{ joined_month }}, {{ joined_year }}],
-            backgroundColor: '#16a34a',
-            borderRadius: 6
-          },
-          {
-            label: 'Logins',
-            data: [{{ logins_today }}, {{ logins_month }}, {{ logins_year }}],
-            backgroundColor: '#0866ff',
-            borderRadius: 6
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: {
-          y: { beginAtZero: true, ticks: { precision: 0 } }
+  new Chart(document.getElementById('periodChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Today', 'This Month', 'This Year'],
+      datasets: [
+        {
+          label: 'New Sign-Ups',
+          data: [{{ joined_today }}, {{ joined_month }}, {{ joined_year }}],
+          backgroundColor: '#16a34a',
+          borderRadius: 6
+        },
+        {
+          label: 'Logins',
+          data: [{{ logins_today }}, {{ logins_month }}, {{ logins_year }}],
+          backgroundColor: '#0866ff',
+          borderRadius: 6
         }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        y: { beginAtZero: true, ticks: { precision: 0 } }
       }
+    }
+  });
+
+  function filterUsersTable() {
+    const q = document.getElementById('user-search').value.toLowerCase();
+    const rows = document.querySelectorAll('#users-table tbody tr');
+    rows.forEach(row => {
+      row.style.display = row.innerText.toLowerCase().includes(q) ? '' : 'none';
     });
+  }
+</script>
 
-    function filterUsersTable() {
-        const q = document.getElementById('user-search').value.toLowerCase();
-        const rows = document.querySelectorAll('#users-table tbody tr');
-        rows.forEach(row => {
-            row.style.display = row.innerText.toLowerCase().includes(q) ? '' : 'none';
-        });
-        }
-
-  </script>
 </body>
 </html>
