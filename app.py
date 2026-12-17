@@ -499,8 +499,12 @@ def feed():
     if current_user.is_authenticated:
         user_notifs = Notification.query.filter_by(user_id=current_user.id).order_by(Notification.created_at.desc()).limit(20).all()
 
-
-    return render_template('index.html', posts=pagination.items, pagination=pagination, notifications=user_notifs, latest_id=latest_id, vapid_public_key=os.environ.get('VAPID_PUBLIC_KEY', ''))
+    settings = DonationSettings.query.first()
+    if not settings:
+        settings = DonationSettings()
+        db.session.add(settings)
+        db.session.commit()
+    return render_template('index.html', posts=pagination.items, pagination=pagination, notifications=user_notifs, settings=settings, latest_id=latest_id, vapid_public_key=os.environ.get('VAPID_PUBLIC_KEY', ''))
     
 
 @app.route('/edit/<int:post_id>', methods=['POST'])
