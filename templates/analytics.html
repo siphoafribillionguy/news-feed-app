@@ -69,6 +69,12 @@
         <div class="stat-num">{{ total_users }}</div>
         <div class="stat-sub">Registered accounts</div>
       </div>
+      <div class="stat-box">
+      <div class="stat-label">Active Today</div>
+        <div class="stat-num">{{ active_today }} / {{ total_users }}</div>
+        <div class="stat-sub">Visited app today (CAT)</div>
+      </div>
+
     </div>
 
     <!-- Bar + Line Frequency Chart -->
@@ -87,6 +93,42 @@
         <canvas id="periodChart"></canvas>
       </div>
     </div>
+    <div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+        <h3 style="margin: 0; font-size: 15px;">👥 Registered Members ({{ total_users }})</h3>
+        <input type="text" id="user-search" onkeyup="filterUsersTable()" placeholder="Search username or email..." style="padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; width: 220px; max-width: 100%;">
+    </div>
+
+    <div style="overflow-x: auto;">
+        <table id="users-table" style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;">
+        <thead>
+            <tr style="border-bottom: 2px solid var(--border); color: var(--muted); font-size: 11.5px; text-transform: uppercase;">
+            <th style="padding: 8px;">User</th>
+            <th style="padding: 8px;">Joined (CAT)</th>
+            <th style="padding: 8px;">Last Active (CAT)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for u in all_users %}
+            <tr style="border-bottom: 1px solid var(--border);">
+            <td style="padding: 9px 8px; font-weight: 700;">
+                {{ u.username }}
+                {% if u.is_admin %}<span style="background: #fef3c7; color: #d97706; font-size: 10px; padding: 2px 6px; border-radius: 10px; margin-left: 4px;">Admin</span>{% endif %}
+                {% if u.email %}<div style="font-size: 11px; color: var(--muted); font-weight: 400;">{{ u.email }}</div>{% endif %}
+            </td>
+            <td style="padding: 9px 8px; color: var(--muted);">
+                {{ (u.created_at + timedelta(hours=2)).strftime('%b %d, %Y %H:%M') if u.created_at else '—' }}
+            </td>
+            <td style="padding: 9px 8px; font-weight: 600; color: #0866ff;">
+                {{ (u.last_seen + timedelta(hours=2)).strftime('%b %d, %Y %H:%M') if u.last_seen else 'Never' }}
+            </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        </table>
+    </div>
+    </div>
+
   </div>
 
   <script src="/static/chart.min.js"></script>
@@ -156,6 +198,15 @@
         }
       }
     });
+
+    function filterUsersTable() {
+        const q = document.getElementById('user-search').value.toLowerCase();
+        const rows = document.querySelectorAll('#users-table tbody tr');
+        rows.forEach(row => {
+            row.style.display = row.innerText.toLowerCase().includes(q) ? '' : 'none';
+        });
+        }
+
   </script>
 </body>
 </html>

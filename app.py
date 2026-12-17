@@ -199,6 +199,7 @@ class User(UserMixin, db.Model):
     avatar_url = db.Column(db.String(500), nullable=True)
     is_admin = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    last_seen = db.Column(db.DateTime, default=datetime.utcnow)
     posts = db.relationship('Post', backref='author', lazy=True)
 
 class AuthEvent(db.Model):
@@ -214,7 +215,7 @@ with app.app_context():
     db.create_all()
     
     db.session.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;"))
-
+    db.session.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen TIMESTAMP DEFAULT CURRENT_TIMESTAMP;"))
     db.session.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url VARCHAR(500);"))
     db.session.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS email VARCHAR(120) UNIQUE;"))
     db.session.execute(text("ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;"))
@@ -805,10 +806,14 @@ def admin_analytics():
     joined_month = User.query.filter(User.created_at >= start_of_month).count()
     joined_year = User.query.filter(User.created_at >= start_of_year).count()
 
+    active_today = User.query.filter(User.last_seen >= start_of_day).count()
+    all_users = User.query.order_by(User.last_seen.desc()).all()
+
     logins_today = AuthEvent.query.filter(AuthEvent.event_type == 'login', AuthEvent.created_at >= start_of_day).count()
     logins_month = AuthEvent.query.filter(AuthEvent.event_type == 'login', AuthEvent.created_at >= start_of_month).count()
     logins_year = AuthEvent.query.filter(AuthEvent.event_type == 'login', AuthEvent.created_at >= start_of_year).count()
 
+    
     # Last 14 days daily frequency (Signups vs Logins)
     labels = []
     signup_series = []
@@ -832,18 +837,28 @@ def admin_analytics():
     return render_template(
         'analytics.html',
         total_users=total_users,
+        active_today=active_today,
         joined_today=joined_today,
         joined_month=joined_month,
         joined_year=joined_year,
         logins_today=logins_today,
         logins_month=logins_month,
         logins_year=logins_year,
+        all_users=all_users,
+        timedelta=timedelta,
         labels=labels,
         signup_series=signup_series,
         login_series=login_series,
         current_year=now_cat.year,
         current_month_name=now_cat.strftime('%B %Y')
     )
+@app.before_request
+def track_active_user():
+    if current_user.is_authenticated:
+        now = datetime.utcnow()
+        if not current_user.last_seen or (now - current_user.last_seen).total_seconds() > 300:
+            current_user.last_seen = now
+            db.session.commit()
 
 
 if __name__ == '__main__':
