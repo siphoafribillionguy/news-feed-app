@@ -1391,21 +1391,23 @@
 </div>
 
 {% if current_user.is_authenticated and current_user.is_admin %}
-<!-- Admin Create Story Modal -->
-<div id="add-story-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 2500; align-items: center; justify-content: center; padding: 16px;">
-  <div style="background: #fff; border-radius: 14px; max-width: 380px; width: 100%; padding: 20px; position: relative;">
+<!-- Admin Create 24-Hour Story Modal -->
+<div id="add-story-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 2500; align-items: center; justify-content: center; padding: 16px;">
+  <div style="background: #ffffff; border-radius: 14px; max-width: 400px; width: 100%; padding: 20px; position: relative; box-shadow: 0 12px 32px rgba(0,0,0,0.25);">
     <button type="button" onclick="document.getElementById('add-story-modal').style.display='none'" style="position: absolute; top: 12px; right: 12px; background: #f0f2f5; border: none; border-radius: 50%; width: 28px; height: 28px; font-weight: 700; cursor: pointer;">✕</button>
-    <h3 style="margin: 0 0 12px; font-size: 17px;">⏱️ Post 24-Hour Story</h3>
+    <h3 style="margin: 0 0 12px; font-size: 17px; color: #050505;">⏱️ Post 24-Hour Story</h3>
+
     <form action="{{ url_for('create_story') }}" method="POST" enctype="multipart/form-data">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
       <label style="font-size: 12px; font-weight: 700; color: #475569;">Select Photos or Short Videos</label>
       <input type="file" name="story_media" multiple accept="image/*,video/mp4,video/webm,video/quicktime" onchange="previewStoryMedia(this)" style="width: 100%; margin: 6px 0 10px; font-size: 13px;">
 
-        <!-- Live Story Media Preview Strip -->
+      <!-- Live Multi-Media Preview Strip -->
       <div id="story-preview-box" style="display: none; gap: 8px; overflow-x: auto; margin-bottom: 12px; padding-bottom: 4px;"></div>
 
       <label style="font-size: 12px; font-weight: 700; color: #475569;">Caption or Text Story</label>
-      <textarea name="caption" rows="3" placeholder="Share a quick 24-hour update..." style="width: 100%; margin: 6px 0 12px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px;"></textarea>
+      <textarea name="caption" rows="3" placeholder="Share a quick 24-hour update..." style="width: 100%; margin: 6px 0 12px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; box-sizing: border-box;"></textarea>
 
       <label style="font-size: 12px; font-weight: 700; color: #475569;">Background Color (For text-only stories)</label>
       <select name="bg_color" style="width: 100%; margin: 6px 0 14px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px;">
@@ -1416,11 +1418,43 @@
         <option value="#0f172a">Midnight Dark</option>
       </select>
 
-      <button type="submit" style="width: 100%; background: #0866ff; color: #fff; border: none; padding: 10px; border-radius: 8px; font-weight: 700; font-size: 14px; cursor: pointer;">Share Story (24h)</button>
+      <button type="submit" style="width: 100%; background: #0866ff; color: #ffffff; border: none; padding: 10px; border-radius: 8px; font-weight: 700; font-size: 14px; cursor: pointer;">Share Story (24h)</button>
     </form>
   </div>
 </div>
+
+<script>
+  function previewStoryMedia(input) {
+    const box = document.getElementById('story-preview-box');
+    if (!box) return;
+    box.innerHTML = '';
+
+    if (!input.files || !input.files.length) {
+      box.style.display = 'none';
+      return;
+    }
+
+    box.style.display = 'flex';
+    Array.from(input.files).forEach(file => {
+      const url = URL.createObjectURL(file);
+      if (file.type.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(file.name)) {
+        const vid = document.createElement('video');
+        vid.src = url;
+        vid.controls = true;
+        vid.playsInline = true;
+        vid.style.cssText = 'height: 110px; border-radius: 8px; background: #000; flex-shrink: 0;';
+        box.appendChild(vid);
+      } else {
+        const img = document.createElement('img');
+        img.src = url;
+        img.style.cssText = 'height: 110px; width: 90px; object-fit: cover; border-radius: 8px; flex-shrink: 0;';
+        box.appendChild(img);
+      }
+    });
+  }
+</script>
 {% endif %}
+
 
 <script>
   const activeStories = [
@@ -1505,34 +1539,7 @@
     }
   }
 
-  function previewStoryMedia(input) {
-  const box = document.getElementById('story-preview-box');
-  if (!box) return;
-  box.innerHTML = '';
-
-  if (!input.files || !input.files.length) {
-    box.style.display = 'none';
-    return;
-  }
-
-  box.style.display = 'flex';
-  Array.from(input.files).forEach(file => {
-    const url = URL.createObjectURL(file);
-    if (file.type.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(file.name)) {
-      const vid = document.createElement('video');
-      vid.src = url;
-      vid.controls = true;
-      vid.playsInline = true;
-      vid.style.cssText = 'height: 110px; border-radius: 8px; background: #000; flex-shrink: 0;';
-      box.appendChild(vid);
-    } else {
-      const img = document.createElement('img');
-      img.src = url;
-      img.style.cssText = 'height: 110px; width: 90px; object-fit: cover; border-radius: 8px; flex-shrink: 0;';
-      box.appendChild(img);
-    }
-  });
-}
+  
 
 </script>
 
