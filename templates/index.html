@@ -630,7 +630,13 @@
                     </div>
                     {% endif %}
                 </div>
-                {% if post.content %}<p class="post-text" id="content-{{ post.id }}">{{ post.content | linkify }}</p>{% endif %}
+                <!--{% if post.content %}<p class="post-text" id="content-{{ post.id }}">{{ post.content | linkify }}</p>{% endif %}-->
+                {% if post.content %}
+                <div class="post-text post-text-copyable" onclick="copyPostText(this, event)" title="Tap to copy text" style="cursor: pointer; user-select: text;">
+                    {{ post.content | linkify }}
+                </div>
+                {% endif %}
+
                 {% if current_user.is_admin %}
                 <form id="edit-form-{{ post.id }}" method="POST" action="{{ url_for('edit_post', post_id=post.id) }}" style="display:none; margin-bottom:12px;">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -1590,5 +1596,64 @@ function renderStorySlide() {
   }
 }
 </script>
+<div id="copy-toast" style="display: none; position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); background: rgba(15, 23, 42, 0.92); color: #ffffff; padding: 10px 18px; border-radius: 24px; font-size: 13.5px; font-weight: 700; z-index: 4000; box-shadow: 0 6px 20px rgba(0,0,0,0.25); pointer-events: none;">
+  📋 Post text copied!
+</div>
+
+<script>
+  let copyToastTimer = null;
+
+  function showCopyToast(msg) {
+    const toast = document.getElementById('copy-toast');
+    if (!toast) return;
+    toast.innerText = msg;
+    toast.style.display = 'block';
+    clearTimeout(copyToastTimer);
+    copyToastTimer = setTimeout(() => {
+      toast.style.display = 'none';
+    }, 2000);
+  }
+
+  function copyPostText(el, event) {
+    // Do not hijack taps on clickable links inside the post
+    if (event && event.target && event.target.closest('a')) return;
+
+    // If user intentionally highlighted a custom selection, don't override it
+    const selection = window.getSelection();
+    if (selection && selection.toString().trim().length > 0) return;
+
+    const textToCopy = (el.innerText || el.textContent || '').trim();
+    if (!textToCopy) return;
+
+    const onSuccess = () => {
+      el.style.transition = 'background-color 0.25s ease';
+      el.style.backgroundColor = '#e7f3ff';
+      el.style.borderRadius = '6px';
+      setTimeout(() => { el.style.backgroundColor = 'transparent'; }, 400);
+      showCopyToast('📋 Post text copied!');
+    };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(textToCopy).then(onSuccess).catch(() => fallbackCopy(textToCopy, onSuccess));
+    } else {
+      fallbackCopy(textToCopy, onSuccess);
+    }
+  }
+
+  function fallbackCopy(text, callback) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try {
+      if (document.execCommand('copy')) callback();
+    } catch (e) {}
+    document.body.removeChild(ta);
+  }
+</script>
+
 </body>
 </html>
