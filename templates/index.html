@@ -732,19 +732,20 @@
             <div class="comments-box">
                 <div id="comments-list-{{ post.id }}">
                     {% for comment in post.comments %}
+                    {% set c_user = comment.author if comment.author is defined else comment.user %}
                     <div class="comment-row" style="display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px;">
-                    {% if comment.user and comment.user.avatar_url %}
-                        <img src="{{ comment.user.avatar_url }}" alt="{{ comment.user.username }}" style="width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 1px solid #e4e6eb; margin-top: 2px;">
-                    {% else %}
-                        <div style="width: 28px; height: 28px; border-radius: 50%; background: #0866ff; color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex-shrink: 0; margin-top: 2px;">
-                        {{ (comment.user.username[0].upper() if comment.user else 'U') }}
-                        </div>
-                    {% endif %}
+                        {% if c_user and c_user.avatar_url %}
+                            <img src="{{ c_user.avatar_url }}" alt="{{ c_user.username }}" style="width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 1px solid #e4e6eb; margin-top: 2px;">
+                        {% else %}
+                            <div style="width: 28px; height: 28px; border-radius: 50%; background: #0866ff; color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex-shrink: 0; margin-top: 2px;">
+                            {{ (c_user.username[0].upper() if c_user else 'U') }}
+                            </div>
+                        {% endif %}
 
                         <div class="comment-bubble" style="background: #f0f2f5; border-radius: 12px; padding: 7px 11px; flex: 1; min-width: 0; text-align: left;">
                             <div class="comment-author" style="font-size: 12.5px; font-weight: 700; color: #050505;">
-                            {{ comment.user.username if comment.user else 'User' }}
-                            {% if comment.user and comment.user.is_admin %}
+                            {{ c_user.username if c_user else 'User' }}
+                            {% if c_user and c_user.is_admin %}
                                 <span style="background: #e7f3ff; color: #0866ff; font-size: 10px; padding: 1px 6px; border-radius: 8px; margin-left: 4px;">Admin</span>
                             {% endif %}
                             </div>
@@ -763,6 +764,7 @@
                     </div>
                     {% endfor %}
 
+                   
 
 
                 </div>
