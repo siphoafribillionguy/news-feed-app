@@ -87,6 +87,37 @@
             {% endif %}
         </div>
     </div>
+      <!-- Live Currency Exchange Rates & Donation Converter -->
+<div class="card" style="border-top: 3px solid #16a34a;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 6px;">
+    <h2 style="margin: 0; font-size: 16px;">💱 Live Currency Exchange Rates</h2>
+    <span id="fx-updated" style="font-size: 11px; color: #65676b; font-weight: 600;">Loading live rates...</span>
+  </div>
+
+  <!-- Exchange Pairs Grid -->
+  <div id="fx-pairs-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 8px; margin-bottom: 14px;">
+    <div style="padding: 12px; text-align: center; color: #65676b; font-size: 13px; grid-column: 1/-1;">Fetching exchange rates...</div>
+  </div>
+
+  <!-- Quick Interactive Donation Amount Converter -->
+  <div style="background: #f8fafc; border: 1px solid #e4e6eb; border-radius: 10px; padding: 10px 12px;">
+    <div style="font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 6px;">🧮 Quick Donation Converter</div>
+    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+      <input type="number" id="fx-amount" value="10" min="1" oninput="convertDonationAmount()" style="width: 95px; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; font-weight: 700;">
+      <select id="fx-from" onchange="convertDonationAmount()" style="padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; font-weight: 700; background: #fff;">
+        <option value="USD">🇺🇸 USD ($)</option>
+        <option value="ZAR">🇿🇦 ZAR (Rand)</option>
+        <option value="GBP">🇬🇧 GBP (£)</option>
+        <option value="EUR">🇪🇺 EUR (€)</option>
+        <option value="MZN">🇲🇿 MZN (Moz Metical)</option>
+        <option value="JPY">🇯🇵 JPY (Yen)</option>
+        <option value="MWK">🇲🇼 MWK (Kwacha)</option>
+      </select>
+      <span style="font-weight: 800; color: #64748b;">=</span>
+      <div id="fx-result" style="font-size: 14.5px; font-weight: 800; color: #16a34a;">...</div>
+    </div>
+  </div>
+</div>
 
 
     <!-- International Bank Wire (SWIFT) -->
@@ -226,6 +257,73 @@
       setTimeout(() => { btn.innerText = original; }, 1500);
     }
   </script>
+  <script>
+  let liveRates = null;
+
+  async function loadExchangeRates() {
+    const grid = document.getElementById('fx-pairs-grid');
+    const updatedEl = document.getElementById('fx-updated');
+    try {
+      const apiUrl = ['https:', '', 'https://er-api.com', 'v6', 'latest', 'USD'].join('/');
+      const res = await fetch(apiUrl);
+      const data = await res.json();
+      if (!data || !data.rates) throw new Error('No rate data');
+
+      liveRates = data.rates; // Base is 1 USD
+      const mwk = liveRates.MWK;
+      const zar = liveRates.ZAR;
+      const mzn = liveRates.MZN;
+      const jpy = liveRates.JPY;
+      const gbp = liveRates.GBP;
+      const eur = liveRates.EUR;
+      const zmw = liveRates.ZMW;
+      const tzs = liveRates.TZS;
+
+      const pairs = [
+        { pair: '🇺🇸 USD / MWK 🇲🇼', rate: mwk.toLocaleString(undefined, { maximumFractionDigits: 2 }) + ' MWK' },
+        { pair: '🇺🇸 USD / ZAR 🇿🇦', rate: zar.toFixed(2) + ' ZAR' },
+        { pair: '🇿🇦 ZAR / MWK 🇲🇼', rate: (mwk / zar).toFixed(2) + ' MWK' },
+        { pair: '🇲🇿 MZN / MWK 🇲🇼', rate: (mwk / mzn).toFixed(2) + ' MWK' },
+        { pair: '🇺🇸 USD / JPY 🇯🇵', rate: jpy.toFixed(2) + ' YEN' },
+        { pair: '🇬🇧 GBP / MWK 🇲🇼', rate: (mwk / gbp).toLocaleString(undefined, { maximumFractionDigits: 2 }) + ' MWK' },
+        { pair: '🇪🇺 EUR / MWK 🇲🇼', rate: (mwk / eur).toLocaleString(undefined, { maximumFractionDigits: 2 }) + ' MWK' },
+        { pair: '🇿🇲 ZMW / MWK 🇲🇼', rate: (mwk / zmw).toFixed(2) + ' MWK' }
+      ];
+
+      grid.innerHTML = pairs.map(p => `
+        <div style="background: #f8fafc; border: 1px solid #e4e6eb; border-radius: 10px; padding: 8px 10px;">
+          <div style="font-size: 11px; font-weight: 700; color: #475569;">${p.pair}</div>
+          <div style="font-size: 14.5px; font-weight: 800; font-family: monospace; color: #0f172a; margin-top: 3px;">1 = ${p.rate}</div>
+        </div>
+      `).join('');
+
+      if (updatedEl) {
+        const d = new Date(data.time_last_update_utc || Date.now());
+        updatedEl.innerText = 'Updated ' + d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+      }
+      convertDonationAmount();
+    } catch (err) {
+      if (grid) grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; color:#65676b; font-size:12.5px;">Live exchange rates temporarily unavailable.</div>';
+    }
+  }
+
+  function convertDonationAmount() {
+    if (!liveRates) return;
+    const amt = parseFloat(document.getElementById('fx-amount').value) || 0;
+    const from = document.getElementById('fx-from').value;
+    const out = document.getElementById('fx-result');
+
+    const inUsd = amt / liveRates[from];
+    if (from === 'MWK') {
+      out.innerText = `$${inUsd.toFixed(2)} USD  •  R ${(inUsd * liveRates.ZAR).toFixed(2)} ZAR`;
+    } else {
+      const inMwk = inUsd * liveRates.MWK;
+      out.innerText = `${inMwk.toLocaleString(undefined, { maximumFractionDigits: 0 })} MWK` + (from !== 'USD' ? `  ($${inUsd.toFixed(2)} USD)` : '');
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', loadExchangeRates);
+</script>
 
 </body>
 </html>
