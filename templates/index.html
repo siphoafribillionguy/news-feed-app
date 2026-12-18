@@ -732,21 +732,27 @@
             <div class="comments-box">
                 <div id="comments-list-{{ post.id }}">
                     {% for comment in post.comments %}
-                    <div class="comment-row">
-                            {% if comment.author.avatar_url %}
-                                <img src="{{ comment.author.avatar_url }}" alt="{{ comment.author.username }}"
-                                    style="width:26px; height:26px; border-radius:50%; object-fit:cover; flex-shrink:0; margin-top:2px;">
-                            {% else %}
-                                <span style="width:26px; height:26px; border-radius:50%; background:#475569; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-weight:bold; font-size:0.75rem; flex-shrink:0; margin-top:2px;">
-                                {{ comment.author.username[0].upper() }}
-                                </span>
-                            {% endif %}
-                            
-
-                        <div class="comment-bubble">
-                            <div class="comment-author">{{ comment.author.username }}</div>
-                            <div>{{ comment.text }}</div>
+                    <div class="comment-row" style="display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px;">
+                    {% if comment.user and comment.user.avatar_url %}
+                        <img src="{{ comment.user.avatar_url }}" alt="{{ comment.user.username }}" style="width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 1px solid #e4e6eb; margin-top: 2px;">
+                    {% else %}
+                        <div style="width: 28px; height: 28px; border-radius: 50%; background: #0866ff; color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex-shrink: 0; margin-top: 2px;">
+                        {{ (comment.user.username[0].upper() if comment.user else 'U') }}
                         </div>
+                    {% endif %}
+
+                        <div class="comment-bubble" style="background: #f0f2f5; border-radius: 12px; padding: 7px 11px; flex: 1; min-width: 0; text-align: left;">
+                            <div class="comment-author" style="font-size: 12.5px; font-weight: 700; color: #050505;">
+                            {{ comment.user.username if comment.user else 'User' }}
+                            {% if comment.user and comment.user.is_admin %}
+                                <span style="background: #e7f3ff; color: #0866ff; font-size: 10px; padding: 1px 6px; border-radius: 8px; margin-left: 4px;">Admin</span>
+                            {% endif %}
+                            </div>
+                            <div style="font-size: 13.5px; color: #1c1e21; word-break: break-word; margin-top: 2px;">
+                            {{ comment.text | linkify }}
+                            </div>
+                        </div>
+
                         {% if current_user.is_admin or comment.user_id == current_user.id %}
                         <form method="POST" action="{{ url_for('delete_comment', comment_id=comment.id) }}" style="margin:0;">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -756,6 +762,9 @@
                         {% endif %}
                     </div>
                     {% endfor %}
+
+
+
                 </div>
                 {% if current_user.is_authenticated %}
                 <form class="comment-form" onsubmit="sendComment(event, {{ post.id }})">
@@ -1709,7 +1718,32 @@ function renderStorySlide() {
     } catch (e) {}
     document.body.removeChild(ta);
   }
-</script>
 
+  
+</script>
+<script>
+    const avatarHtml = data.avatar_url
+  ? `<img src="${data.avatar_url}" alt="${data.username}" style="width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 1px solid #e4e6eb; margin-top: 2px;">`
+  : `<div style="width: 28px; height: 28px; border-radius: 50%; background: #0866ff; color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex-shrink: 0; margin-top: 2px;">${data.initial}</div>`;
+
+const adminBadge = data.is_admin
+  ? `<span style="background: #e7f3ff; color: #0866ff; font-size: 10px; padding: 1px 6px; border-radius: 8px; margin-left: 4px;">Admin</span>`
+  : '';
+
+const commentHtml = `
+  <div style="display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px;">
+    ${avatarHtml}
+    <div style="background: #f0f2f5; border-radius: 12px; padding: 7px 11px; flex: 1; min-width: 0; text-align: left;">
+      <div style="font-size: 12.5px; font-weight: 700; color: #050505;">
+        ${data.username}${adminBadge}
+      </div>
+      <div style="font-size: 13.5px; color: #1c1e21; word-break: break-word; margin-top: 2px;">
+        ${data.text}
+      </div>
+    </div>
+  </div>
+`;
+
+</script>
 </body>
 </html>

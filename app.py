@@ -609,14 +609,17 @@ def api_add_comment(post_id):
     if post.user_id != current_user.id:
         send_push_notification([post.user_id], "New Comment", f"{current_user.username} commented: {text[:35]}")
     
+    
     return jsonify({
         'id': comment.id,
         'username': current_user.username,
         'initial': current_user.username[0].upper(),
-        'avatar_url': current_user.avatar_url,
+        'avatar_url': current_user.avatar_url or '',
+        'is_admin': current_user.is_admin,
         'text': comment.text,
         'count': len(post.comments)
     })
+
 
 @app.route('/api/save-subscription', methods=['POST'])
 @login_required
