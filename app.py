@@ -947,12 +947,12 @@ def delete_story(story_id):
 def assetlinks():
     data = [
         # Paste the exact object from your PWABuilder assetlinks.json here
-        {
+       {
       "relation": ["delegate_permission/common.handle_all_urls"],
       "target": {
         "namespace": "android_app",
         "package_name": "com.onrender.news_feed_app_v7lm.twa",
-        "sha256_cert_fingerprints": ["8B:21:42:AC:2A:8F:55:A1:5F:40:14:7F:F6:8C:3A:F2:35:53:57:44:92:CD:0A:56:7E:56:D4:ED:F7:3F:C6:DF"]
+        "sha256_cert_fingerprints": ["C5:2D:74:23:D2:A3:33:E3:40:85:F4:43:07:29:D8:78:5D:F4:E5:C6:74:49:15:BB:32:94:FF:1C:C1:36:5A:20"]
       }
     }
     ]
