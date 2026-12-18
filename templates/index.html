@@ -765,9 +765,9 @@
                                 <span style="background: #e7f3ff; color: #0866ff; font-size: 10px; padding: 1px 6px; border-radius: 8px; margin-left: 4px;">Admin</span>
                             {% endif %}
                             </div>
-                            <div style="font-size: 13.5px; color: #1c1e21; word-break: break-word; margin-top: 2px;">
-                            {{ comment.text | linkify }}
-                            </div>
+                            
+                            <div style="font-size: 13.5px; color: #1c1e21; word-break: break-word; margin-top: 2px;">{{ comment.text | linkify }}</div>
+
                         </div>
 
                         
@@ -853,6 +853,20 @@
             document.getElementById('like-count-' + postId).textContent = '👍 ' + data.count + ' Likes';
         }
 
+
+        function linkifyText(text) {
+            if (!text) return '';
+            const escaped = text
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+            const urlRegex = /((?:https?:\/\/|www\.)[^\s<]+)/gi;
+            return escaped.replace(urlRegex, function(match) {
+                const href = match.startsWith('www.') ? 'https://' + match : match;
+                return `<a href="${href}" target="_blank" rel="noopener noreferrer" style="color: #0866ff; text-decoration: underline; word-break: break-all;">${match}</a>`;
+            });
+            }
+
         async function sendComment(e, postId) {
             e.preventDefault();
             const input = document.getElementById('comment-input-' + postId);
@@ -881,7 +895,8 @@
                     ? `<span style="background: #e7f3ff; color: #0866ff; font-size: 10px; padding: 1px 6px; border-radius: 8px; margin-left: 4px;">Admin</span>`
                     : '';
 
-                row.innerHTML = `${avatarHtml}<div class="comment-bubble"><div class="comment-author">${data.username}${adminBadge}</div><div>${data.text}</div></div>`;
+                row.innerHTML = `${avatarHtml}<div class="comment-bubble"><div class="comment-author">${data.username}${adminBadge}</div><div>${linkifyText(data.text)}</div></div>`;
+
                 list.appendChild(row);
                 document.getElementById('comment-count-' + postId).textContent = data.count + ' Comments';
             }
