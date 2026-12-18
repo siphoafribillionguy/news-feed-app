@@ -941,6 +941,20 @@ def delete_story(story_id):
 
 
 
+@app.route('/.well-known/assetlinks.json')
+def assetlinks():
+    data = [
+        # Paste the exact object from your PWABuilder assetlinks.json here
+        {
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.onrender.news_feed_app_v7lm.twa",
+        "sha256_cert_fingerprints": ["8B:21:42:AC:2A:8F:55:A1:5F:40:14:7F:F6:8C:3A:F2:35:53:57:44:92:CD:0A:56:7E:56:D4:ED:F7:3F:C6:DF"]
+      }
+    }
+    ]
+    return jsonify(data)
 
 if __name__ == '__main__':
     from waitress import serve
