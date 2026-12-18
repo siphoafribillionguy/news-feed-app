@@ -209,6 +209,17 @@ class AuthEvent(db.Model):
     event_type = db.Column(db.String(20), nullable=False)  # 'signup' or 'login'
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
+class Story(db.Model):
+    __tablename__ = 'stories'
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    media_url = db.Column(db.String(500), nullable=True)
+    caption = db.Column(db.String(250), nullable=True)
+    bg_color = db.Column(db.String(30), default='#0866ff')
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    expires_at = db.Column(db.DateTime, nullable=False)
+    user = db.relationship('User')
+
 from sqlalchemy import text
 
 with app.app_context():
@@ -527,7 +538,10 @@ def feed():
         settings = DonationSettings()
         db.session.add(settings)
         db.session.commit()
-    return render_template('index.html', posts=pagination.items, pagination=pagination, notifications=user_notifs, settings=settings, latest_id=latest_id, vapid_public_key=os.environ.get('VAPID_PUBLIC_KEY', ''))
+
+    active_stories = Story.query.filter(Story.expires_at > datetime.utcnow()).order_by(Story.created_at.asc()).all()
+
+    return render_template('index.html', posts=pagination.items, pagination=pagination, notifications=user_notifs, settings=settings, stories=active_stories, latest_id=latest_id, vapid_public_key=os.environ.get('VAPID_PUBLIC_KEY', ''))
     
 
 @app.route('/edit/<int:post_id>', methods=['POST'])
@@ -859,6 +873,47 @@ def track_active_user():
         if not current_user.last_seen or (now - current_user.last_seen).total_seconds() > 300:
             current_user.last_seen = now
             db.session.commit()
+
+@app.route('/story/create', methods=['POST'])
+@login_required
+def create_story():
+    if not current_user.is_admin:
+        abort(403)
+
+    caption = request.form.get('caption', '').strip()
+    bg_color = request.form.get('bg_color', '#0866ff').strip()
+    file = request.files.get('story_media')
+    media_url = None
+
+    if file and file.filename != '' and allowed_file(file.filename, allow_video=True):
+        media_url = save_media(file)
+
+    if caption or media_url:
+        now = datetime.utcnow()
+        new_story = Story(
+            user_id=current_user.id,
+            media_url=media_url,
+            caption=caption,
+            bg_color=bg_color,
+            created_at=now,
+            expires_at=now + timedelta(hours=24)
+        )
+        db.session.add(new_story)
+        db.session.commit()
+        flash('24-hour story published!')
+
+    return redirect(url_for('feed'))
+
+@app.route('/story/delete/<int:story_id>', methods=['POST'])
+@login_required
+def delete_story(story_id):
+    if not current_user.is_admin:
+        abort(403)
+    story = Story.query.get_or_404(story_id)
+    db.session.delete(story)
+    db.session.commit()
+    flash('Story removed.')
+    return redirect(url_for('feed'))
 
 
 if __name__ == '__main__':

@@ -511,6 +511,40 @@
             </div>
         </div>
         {% endif %}
+        {% if stories or (current_user.is_authenticated and current_user.is_admin) %}
+        <div class="card" style="padding: 12px; margin-bottom: 14px; overflow-x: auto;">
+        <div style="display: flex; align-items: center; gap: 14px; min-width: max-content;">
+            
+            {% if current_user.is_authenticated and current_user.is_admin %}
+            <!-- Admin Add Story Button -->
+            <div onclick="document.getElementById('add-story-modal').style.display='flex'" style="display: flex; flex-direction: column; align-items: center; cursor: pointer; width: 68px;">
+            <div style="width: 58px; height: 58px; border-radius: 50%; background: #e7f3ff; border: 2px dashed #0866ff; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 800; color: #0866ff;">+</div>
+            <span style="font-size: 11px; font-weight: 700; color: #050505; margin-top: 5px; text-align: center;">Add Story</span>
+            </div>
+            {% endif %}
+
+            {% for s in stories %}
+            {% set is_vid = s.media_url and s.media_url.lower().endswith(('.mp4', '.webm', '.mov')) %}
+            {% set thumb = (s.media_url.rsplit('.', 1)[0] + '.jpg') if is_vid else s.media_url %}
+            <div onclick="openStoryViewer({{ loop.index0 }})" style="display: flex; flex-direction: column; align-items: center; cursor: pointer; width: 68px;">
+            <div style="width: 60px; height: 60px; border-radius: 50%; padding: 2.5px; background: linear-gradient(45deg, #f59e0b, #ef4444, #0866ff);">
+                {% if thumb %}
+                <img src="{{ thumb }}" alt="Story" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 2px solid #fff; display: block;">
+                {% else %}
+                <div style="width: 100%; height: 100%; border-radius: 50%; background: {{ s.bg_color or '#0866ff' }}; border: 2px solid #fff; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 10px; font-weight: 800; padding: 4px; text-align: center; overflow: hidden;">
+                    {{ (s.caption or 'Update')[:14] }}
+                </div>
+                {% endif %}
+            </div>
+            <span style="font-size: 11px; font-weight: 600; color: #475569; margin-top: 5px; max-width: 68px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                {{ s.user.username }}
+            </span>
+            </div>
+            {% endfor %}
+
+        </div>
+        </div>
+        {% endif %}
 
         <div class="card" style="padding: 12px; margin-bottom: 14px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px;">
@@ -1323,6 +1357,151 @@
   })();
 </script>
 {% endif %}
+<!-- Full-Screen Story Viewer Modal -->
+<div id="story-viewer-modal" style="display: none; position: fixed; inset: 0; background: #000; z-index: 3000; flex-direction: column; justify-content: space-between; color: #fff;">
+  <!-- Top Progress Bar & Header -->
+  <div style="padding: 12px 14px; background: linear-gradient(to bottom, rgba(0,0,0,0.75), transparent); z-index: 2;">
+    <div id="story-progress-bars" style="display: flex; gap: 4px; margin-bottom: 10px;"></div>
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <span id="story-author" style="font-weight: 800; font-size: 14px;">Admin</span>
+        <span id="story-time" style="font-size: 11.5px; color: #cbd5e1;"></span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px;">
+        {% if current_user.is_authenticated and current_user.is_admin %}
+        <form id="delete-story-form" method="POST" style="margin: 0;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" onclick="return confirm('Delete this story?')" style="background: rgba(239,68,68,0.85); color: #fff; border: none; border-radius: 12px; padding: 4px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer;">Delete</button>
+        </form>
+        {% endif %}
+        <button type="button" onclick="closeStoryViewer()" style="background: rgba(255,255,255,0.2); color: #fff; border: none; border-radius: 50%; width: 30px; height: 30px; font-size: 16px; cursor: pointer;">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Center Media / Text Display with Left/Right Tap Zones -->
+  <div id="story-stage" style="position: relative; flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 16px;">
+    <div onclick="prevStory()" style="position: absolute; left: 0; top: 0; bottom: 0; width: 30%; z-index: 2; cursor: pointer;"></div>
+    <div onclick="nextStory()" style="position: absolute; right: 0; top: 0; bottom: 0; width: 30%; z-index: 2; cursor: pointer;"></div>
+    <div id="story-content-area" style="width: 100%; max-width: 480px; text-align: center; z-index: 1;"></div>
+  </div>
+
+  <!-- Bottom Caption -->
+  <div id="story-caption-box" style="padding: 16px 20px 26px; background: linear-gradient(to top, rgba(0,0,0,0.85), transparent); text-align: center; font-size: 15px; font-weight: 600; z-index: 2;"></div>
+</div>
+
+{% if current_user.is_authenticated and current_user.is_admin %}
+<!-- Admin Create Story Modal -->
+<div id="add-story-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 2500; align-items: center; justify-content: center; padding: 16px;">
+  <div style="background: #fff; border-radius: 14px; max-width: 380px; width: 100%; padding: 20px; position: relative;">
+    <button type="button" onclick="document.getElementById('add-story-modal').style.display='none'" style="position: absolute; top: 12px; right: 12px; background: #f0f2f5; border: none; border-radius: 50%; width: 28px; height: 28px; font-weight: 700; cursor: pointer;">✕</button>
+    <h3 style="margin: 0 0 12px; font-size: 17px;">⏱️ Post 24-Hour Story</h3>
+    <form action="{{ url_for('create_story') }}" method="POST" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label style="font-size: 12px; font-weight: 700; color: #475569;">Photo or Short Video (Optional)</label>
+      <input type="file" name="story_media" accept="image/*,video/mp4,video/webm,video/quicktime" style="width: 100%; margin: 6px 0 12px; font-size: 13px;">
+
+      <label style="font-size: 12px; font-weight: 700; color: #475569;">Caption or Text Story</label>
+      <textarea name="caption" rows="3" placeholder="Share a quick 24-hour update..." style="width: 100%; margin: 6px 0 12px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px;"></textarea>
+
+      <label style="font-size: 12px; font-weight: 700; color: #475569;">Background Color (For text-only stories)</label>
+      <select name="bg_color" style="width: 100%; margin: 6px 0 14px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px;">
+        <option value="#0866ff">Royal Blue</option>
+        <option value="#16a34a">Emerald Green</option>
+        <option value="#dc2626">Breaking Red</option>
+        <option value="#7c3aed">Kingdom Purple</option>
+        <option value="#0f172a">Midnight Dark</option>
+      </select>
+
+      <button type="submit" style="width: 100%; background: #0866ff; color: #fff; border: none; padding: 10px; border-radius: 8px; font-weight: 700; font-size: 14px; cursor: pointer;">Share Story (24h)</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<script>
+  const activeStories = [
+    {% for s in stories %}
+    {
+      id: {{ s.id }},
+      author: {{ s.user.username | tojson }},
+      media_url: {{ (s.media_url or '') | tojson }},
+      caption: {{ (s.caption or '') | tojson }},
+      bg_color: {{ (s.bg_color or '#0866ff') | tojson }},
+      time: {{ s.created_at.strftime('%H:%M GMT') | tojson }}
+    }{{ ',' if not loop.last else '' }}
+    {% endfor %}
+  ];
+
+  let currentStoryIdx = 0;
+  let storyTimer = null;
+
+  function openStoryViewer(idx) {
+    if (!activeStories.length) return;
+    currentStoryIdx = idx;
+    document.getElementById('story-viewer-modal').style.display = 'flex';
+    renderStorySlide();
+  }
+
+  function closeStoryViewer() {
+    clearTimeout(storyTimer);
+    document.getElementById('story-viewer-modal').style.display = 'none';
+    document.getElementById('story-content-area').innerHTML = '';
+  }
+
+  function nextStory() {
+    if (currentStoryIdx + 1 < activeStories.length) {
+      currentStoryIdx++;
+      renderStorySlide();
+    } else {
+      closeStoryViewer();
+    }
+  }
+
+  function prevStory() {
+    if (currentStoryIdx > 0) {
+      currentStoryIdx--;
+      renderStorySlide();
+    }
+  }
+
+  function renderStorySlide() {
+    clearTimeout(storyTimer);
+    const s = activeStories[currentStoryIdx];
+    document.getElementById('story-author').innerText = s.author;
+    document.getElementById('story-time').innerText = s.time;
+
+    const delForm = document.getElementById('delete-story-form');
+    if (delForm) delForm.action = '/story/delete/' + s.id;
+
+    // Progress bars
+    document.getElementById('story-progress-bars').innerHTML = activeStories.map((_, i) => `
+      <div style="flex: 1; height: 3px; border-radius: 2px; background: ${i <= currentStoryIdx ? '#ffffff' : 'rgba(255,255,255,0.3)'};"></div>
+    `).join('');
+
+    const stage = document.getElementById('story-stage');
+    const contentArea = document.getElementById('story-content-area');
+    const capBox = document.getElementById('story-caption-box');
+
+    if (s.media_url) {
+      stage.style.background = '#000';
+      capBox.innerText = s.caption;
+      if (/\.(mp4|webm|mov)$/i.test(s.media_url)) {
+        contentArea.innerHTML = `<video src="${s.media_url}" autoplay playsinline controls style="max-width: 100%; max-height: 72vh; border-radius: 12px;"></video>`;
+        const vid = contentArea.querySelector('video');
+        vid.onended = nextStory;
+      } else {
+        contentArea.innerHTML = `<img src="${s.media_url}" style="max-width: 100%; max-height: 72vh; border-radius: 12px; object-fit: contain;">`;
+        storyTimer = setTimeout(nextStory, 6000);
+      }
+    } else {
+      stage.style.background = s.bg_color;
+      capBox.innerText = '';
+      contentArea.innerHTML = `<div style="font-size: 24px; font-weight: 800; line-height: 1.4; padding: 24px;">${s.caption}</div>`;
+      storyTimer = setTimeout(nextStory, 6000);
+    }
+  }
+</script>
 
 </body>
 </html>
