@@ -1400,8 +1400,8 @@
     <form action="{{ url_for('create_story') }}" method="POST" enctype="multipart/form-data">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-      <label style="font-size: 12px; font-weight: 700; color: #475569;">Select Photos or Short Videos</label>
-      <input type="file" name="story_media" multiple accept="image/*,video/mp4,video/webm,video/quicktime" onchange="previewStoryMedia(this)" style="width: 100%; margin: 6px 0 10px; font-size: 13px;">
+      <label style="display: block; font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 6px;">Select Photos or Short Videos</label>
+      <input type="file" name="story_media" multiple accept="image/*,video/mp4,video/webm,video/quicktime" onchange="previewStoryMedia(this)" style="display: block !important; width: 100%; padding: 8px; border: 1px dashed #94a3b8; border-radius: 8px; background: #f8fafc; margin-bottom: 10px; font-size: 13px; cursor: pointer;">
 
       <!-- Live Multi-Media Preview Strip -->
       <div id="story-preview-box" style="display: none; gap: 8px; overflow-x: auto; margin-bottom: 12px; padding-bottom: 4px;"></div>
