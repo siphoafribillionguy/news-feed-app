@@ -783,7 +783,6 @@
                     <form class="comment-form" onsubmit="sendComment(event, {{ post.id }})">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-                        <div class="avatar avatar-sm">{{ current_user.username | first }}</div>
                         <input type="text" id="comment-input-{{ post.id }}" class="comment-input" placeholder="Write a comment..." required>
                         <button type="submit" class="send-btn">➤</button>
                     </form>
