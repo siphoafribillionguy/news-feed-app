@@ -1536,47 +1536,59 @@ function previewStoryMedia(input) {
     }
   }
 
-  function renderStorySlide() {
-    clearTimeout(storyTimer);
-    const s = activeStories[currentStoryIdx];
-    document.getElementById('story-author').innerText = s.author;
-    document.getElementById('story-time').innerText = s.time;
+  function linkifyStoryText(text) {
+  if (!text) return '';
+  // Escape HTML first so user text is 100% safe
+  const escaped = text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
 
-    const delForm = document.getElementById('delete-story-form');
-    if (delForm) delForm.action = '/story/delete/' + s.id;
+  const urlRegex = /((?:https?:\/\/|www\.)[^\s<]+)/gi;
+  return escaped.replace(urlRegex, function(match) {
+    const href = match.startsWith('www.') ? 'https://' + match : match;
+    return `<a href="${href}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation(); clearTimeout(storyTimer);" style="color: #60a5fa; text-decoration: underline; font-weight: 800; word-break: break-all;">${match}</a>`;
+  });
+}
 
-    // Progress bars
-    document.getElementById('story-progress-bars').innerHTML = activeStories.map((_, i) => `
-      <div style="flex: 1; height: 3px; border-radius: 2px; background: ${i <= currentStoryIdx ? '#ffffff' : 'rgba(255,255,255,0.3)'};"></div>
-    `).join('');
+function renderStorySlide() {
+  clearTimeout(storyTimer);
+  const s = activeStories[currentStoryIdx];
+  document.getElementById('story-author').innerText = s.author;
+  document.getElementById('story-time').innerText = s.time;
 
-    const stage = document.getElementById('story-stage');
-    const contentArea = document.getElementById('story-content-area');
-    const capBox = document.getElementById('story-caption-box');
+  const delForm = document.getElementById('delete-story-form');
+  if (delForm) delForm.action = '/story/delete/' + s.id;
 
-    if (s.media_url) {
-      stage.style.background = '#000';
-      capBox.innerText = s.caption;
-      if (/\.(mp4|webm|mov)$/i.test(s.media_url)) {
-        const posterUrl = s.media_url.replace(/\.[^/.]+$/, '.jpg');
-        contentArea.innerHTML = `<video src="${s.media_url}#t=0.1" poster="${posterUrl}" autoplay playsinline controls style="max-width: 100%; max-height: 72vh; border-radius: 12px;"></video>`;
-        const vid = contentArea.querySelector('video');
-        vid.onended = nextStory;
-        } else {
-        contentArea.innerHTML = `<img src="${s.media_url}" style="max-width: 100%; max-height: 72vh; border-radius: 12px; object-fit: contain;">`;
-        storyTimer = setTimeout(nextStory, 6000);
-      }
+  // Progress bars
+  document.getElementById('story-progress-bars').innerHTML = activeStories.map((_, i) => `
+    <div style="flex: 1; height: 3px; border-radius: 2px; background: ${i <= currentStoryIdx ? '#ffffff' : 'rgba(255,255,255,0.3)'};"></div>
+  `).join('');
+
+  const stage = document.getElementById('story-stage');
+  const contentArea = document.getElementById('story-content-area');
+  const capBox = document.getElementById('story-caption-box');
+  const linkedCaption = linkifyStoryText(s.caption);
+
+  if (s.media_url) {
+    stage.style.background = '#000';
+    capBox.innerHTML = linkedCaption;
+    if (/\.(mp4|webm|mov)$/i.test(s.media_url)) {
+      const posterUrl = s.media_url.replace(/\.[^/.]+$/, '.jpg');
+      contentArea.innerHTML = `<video src="${s.media_url}#t=0.1" poster="${posterUrl}" autoplay playsinline controls style="max-width: 100%; max-height: 72vh; border-radius: 12px;"></video>`;
+      const vid = contentArea.querySelector('video');
+      vid.onended = nextStory;
     } else {
-      stage.style.background = s.bg_color;
-      capBox.innerText = '';
-      contentArea.innerHTML = `<div style="font-size: 24px; font-weight: 800; line-height: 1.4; padding: 24px;">${s.caption}</div>`;
+      contentArea.innerHTML = `<img src="${s.media_url}" style="max-width: 100%; max-height: 72vh; border-radius: 12px; object-fit: contain;">`;
       storyTimer = setTimeout(nextStory, 6000);
     }
+  } else {
+    stage.style.background = s.bg_color;
+    capBox.innerHTML = '';
+    contentArea.innerHTML = `<div style="position: relative; z-index: 5; font-size: 24px; font-weight: 800; line-height: 1.4; padding: 24px;">${linkedCaption}</div>`;
+    storyTimer = setTimeout(nextStory, 6000);
   }
-
-  
-
+}
 </script>
-
 </body>
 </html>
