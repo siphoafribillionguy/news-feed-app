@@ -769,13 +769,13 @@
                         </div>
 
                         
-                        {% if current_user.is_admin or comment.user_id == current_user.id %}
+                        <!--{% if current_user.is_admin or comment.user_id == current_user.id %}
                         <form method="POST" action="{{ url_for('delete_comment', comment_id=comment.id) }}" style="margin:0;">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                             <button type="submit" class="icon-btn" style="color:#e41e3f;">&times;</button>
                         </form>
-                        {% endif %}
+                        {% endif %}-->
                         {% if current_user.is_authenticated and (current_user.is_admin or current_user.id == comment.user_id) %}
                         <form action="{{ url_for('delete_comment', comment_id=comment.id) }}" method="POST" style="margin: 0; display: inline;">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
