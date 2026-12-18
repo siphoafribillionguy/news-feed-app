@@ -758,6 +758,7 @@ def robots_txt():
         "Allow: /login",
         "Allow: /register",
         "Allow: /donate",
+        "Allow: /privacy",
         f"Sitemap: {BASE_URL}/sitemap.xml"
     ]
     return Response("\n".join(lines), mimetype="text/plain")
@@ -769,7 +770,8 @@ def sitemap_xml():
     pages = [
         domain + "/",
         domain + "/login",
-        domain + "/donate"
+        domain + "/donate",
+        domain + "/privacy"
     ]
     xml = (
         f'<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -955,6 +957,10 @@ def assetlinks():
     }
     ]
     return jsonify(data)
+
+@app.route('/privacy')
+def privacy_policy():
+    return render_template('privacy.html')
 
 if __name__ == '__main__':
     from waitress import serve

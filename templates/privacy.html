@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy — SA Feed Malawi</title>
+  <link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png">
+  <style>
+    :root { --bg: #f0f2f5; --card: #ffffff; --primary: #0866ff; --text: #050505; --muted: #65676b; --border: #e4e6eb; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+    .navbar { position: sticky; top: 0; z-index: 100; background: var(--card); box-shadow: 0 1px 4px rgba(0,0,0,0.08); padding: 0 14px; height: 50px; display: flex; justify-content: space-between; align-items: center; }
+    .brand { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 800; color: var(--primary); text-decoration: none; }
+    .container { max-width: 720px; margin: 16px auto; padding: 0 12px 40px; }
+    .card { background: var(--card); border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); padding: 22px 20px; }
+    h1 { margin: 0 0 6px; font-size: 22px; color: var(--text); }
+    h2 { margin: 20px 0 8px; font-size: 16px; color: var(--primary); border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+    p, li { font-size: 14px; color: #1c1e21; }
+    ul { padding-left: 20px; }
+    .badge { display: inline-block; background: #e7f3ff; color: var(--primary); font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 12px; margin-bottom: 14px; }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <a class="brand" href="/">
+      <img src="/static/icon-192.png" alt="Logo" style="width: 28px; height: 28px; border-radius: 7px;">
+      SA Feed Malawi
+    </a>
+    <a href="{{ url_for('feed') }}" title="Back to Feed" style="width: 32px; height: 32px; border-radius: 50%; background: #f0f2f5; color: #050505; text-decoration: none; display: inline-flex; align-items: center; justify-content: center;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+        <polyline points="9 22 9 12 15 12 15 22"/>
+      </svg>
+    </a>
+  </nav>
+
+  <div class="container">
+    <div class="card">
+      <h1>Privacy Policy</h1>
+      <div class="badge">Effective Date: December 2026</div>
+
+      <p><strong>SA Feed Malawi</strong> ("we", "our", or "us") operates the SA Feed mobile application and website. This Privacy Policy explains how we collect, use, and protect your information when you use our platform.</p>
+
+      <h2>1. Information We Collect</h2>
+      <ul>
+        <li><strong>Account Information:</strong> When you create an account or sign in using <strong>Google Sign-In (OAuth 2.0)</strong>, we collect your username, email address, and profile avatar URL.</li>
+        <li><strong>User-Generated Content:</strong> Comments, likes, and uploaded profile pictures are stored securely to display your activity across the community feed.</li>
+        <li><strong>Optional Location Data:</strong> If you grant browser or device GPS permission on our Global Map feature, your coordinates are calculated locally on your device to show your distance from our headquarters. We do not store or track your continuous background GPS location.</li>
+        <li><strong>Push Notification Tokens:</strong> If you opt in to breaking news alerts, we store an anonymous web-push subscription endpoint to deliver notifications to your device.</li>
+      </ul>
+
+      <h2>2. How We Use Your Information</h2>
+      <ul>
+        <li>To authenticate your account and keep your session secure.</li>
+        <li>To display your comments, likes, and profile avatar on posts.</li>
+        <li>To send optional breaking news notifications when new updates are published.</li>
+        <li>To maintain security, prevent spam, and improve app performance.</li>
+      </ul>
+
+      <h2>3. Third-Party Services</h2>
+      <p>We rely on trusted infrastructure providers to run SA Feed Malawi securely:</p>
+      <ul>
+        <li><strong>Google OAuth:</strong> Used for optional one-tap Google Sign-In.</li>
+        <li><strong>Cloudinary:</strong> Used for secure cloud hosting of uploaded images and short videos.</li>
+        <li><strong>Render &amp; PostgreSQL:</strong> Used for encrypted HTTPS hosting and database storage.</li>
+      </ul>
+
+      <h2>4. Data Security &amp; Account Deletion</h2>
+      <p>All data transmitted between your device and our servers is encrypted over <strong>HTTPS/TLS</strong>, and passwords are stored using industry-standard cryptographic hashing. We never sell or rent your personal information to third parties.</p>
+      <p><strong>Account &amp; Data Deletion:</strong> You may request permanent deletion of your account, profile avatar, and comments at any time by contacting our administrator through the contact details listed on our <a href="{{ url_for('donate') }}" style="color: #0866ff; font-weight: 700;">Support &amp; Donate</a> page.</p>
+
+      <h2>5. Children's Privacy</h2>
+      <p>SA Feed Malawi is intended for general audiences aged 13 and older and does not knowingly collect personal data from children under 13.</p>
+
+      <h2>6. Changes to This Policy</h2>
+      <p>We may update this Privacy Policy from time to time. Any updates will be posted on this page with an updated effective date.</p>
+    </div>
+  </div>
+
+</body>
+</html>
