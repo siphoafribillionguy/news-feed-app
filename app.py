@@ -539,7 +539,10 @@ def feed():
         db.session.add(settings)
         db.session.commit()
 
-    active_stories = Story.query.filter(Story.expires_at > datetime.utcnow()).order_by(Story.created_at.asc()).all()
+    #active_stories = Story.query.filter(Story.expires_at > datetime.utcnow()).order_by(Story.created_at.asc()).all()
+    active_stories = Story.query.filter(
+        Story.expires_at > datetime.utcnow()
+    ).order_by(Story.created_at.desc()).all()
 
     return render_template('index.html', posts=pagination.items, pagination=pagination, notifications=user_notifs, settings=settings, stories=active_stories, latest_id=latest_id, vapid_public_key=os.environ.get('VAPID_PUBLIC_KEY', ''))
     
