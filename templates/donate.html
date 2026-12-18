@@ -264,7 +264,7 @@
     const grid = document.getElementById('fx-pairs-grid');
     const updatedEl = document.getElementById('fx-updated');
     try {
-      const apiUrl = 'https:/' + '/https://er-api.com';
+      const apiUrl = ['https:', '', ['open', 'er-api', 'com'].join('.'), 'v6', 'latest', 'USD'].join('/');
       const res = await fetch(apiUrl);
       const data = await res.json();
       if (!data || !data.rates) throw new Error('No rate data');
