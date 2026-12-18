@@ -488,14 +488,20 @@
     </nav>
 
     <div class="container">
-                {% if current_user.is_admin %}
+        {% if current_user.is_authenticated and current_user.is_admin %}
         <div class="card">
             <div class="card-body">
                 <form method="POST" enctype="multipart/form-data">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                     <div class="composer-top">
-                        <div class="avatar">{{ current_user.username | first }}</div>
+                        {% if current_user.avatar_url %}
+                            <img src="{{ current_user.avatar_url }}" alt="{{ current_user.username }}" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 1px solid #e4e6eb;">
+                        {% else %}
+                            <div style="width: 40px; height: 40px; border-radius: 50%; background: #0866ff; color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; flex-shrink: 0;">
+                            {{ current_user.username[0].upper() }}
+                            </div>
+                        {% endif %}
                         <textarea id="post-input" name="content" rows="2" placeholder="What's new, {{ current_user.username }}?" oninput="updatePreview()"></textarea>
                     </div>
 
@@ -551,12 +557,22 @@
         <div style="display: flex; align-items: center; gap: 14px; min-width: max-content;">
             
             {% if current_user.is_authenticated and current_user.is_admin %}
-            <!-- Admin Add Story Button -->
+            <!-- Admin Add Story Button with Profile Photo or Initial Fallback -->
             <div onclick="document.getElementById('add-story-modal').style.display='flex'" style="display: flex; flex-direction: column; align-items: center; cursor: pointer; width: 68px;">
-            <div style="width: 58px; height: 58px; border-radius: 50%; background: #e7f3ff; border: 2px dashed #0866ff; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 800; color: #0866ff;">+</div>
+            <div style="position: relative; width: 58px; height: 58px; border-radius: 50%; border: 2px dashed #0866ff; padding: 2px; background: #e7f3ff;">
+                {% if current_user.avatar_url %}
+                <img src="{{ current_user.avatar_url }}" alt="{{ current_user.username }}" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block;">
+                {% else %}
+                <div style="width: 100%; height: 100%; border-radius: 50%; background: #0866ff; color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800;">
+                    {{ current_user.username[0].upper() }}
+                </div>
+                {% endif %}
+                <span style="position: absolute; bottom: -2px; right: -2px; width: 20px; height: 20px; border-radius: 50%; background: #0866ff; color: #ffffff; border: 2px solid #ffffff; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 900; line-height: 1; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">+</span>
+            </div>
             <span style="font-size: 11px; font-weight: 700; color: #050505; margin-top: 5px; text-align: center;">Add Story</span>
             </div>
             {% endif %}
+
 
             {% for s in stories %}
             {% set is_vid = s.media_url and s.media_url.lower().endswith(('.mp4', '.webm', '.mov')) %}
