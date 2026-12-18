@@ -524,10 +524,11 @@
             {% endif %}
 
             {% for s in stories %}
+            
             {% set is_vid = s.media_url and s.media_url.lower().endswith(('.mp4', '.webm', '.mov')) %}
             {% set thumb = (s.media_url.rsplit('.', 1)[0] + '.jpg') if is_vid else s.media_url %}
             <div onclick="openStoryViewer({{ loop.index0 }})" style="display: flex; flex-direction: column; align-items: center; cursor: pointer; width: 68px;">
-            <div style="width: 60px; height: 60px; border-radius: 50%; padding: 2.5px; background: linear-gradient(45deg, #f59e0b, #ef4444, #0866ff);">
+            <div style="position: relative; width: 60px; height: 60px; border-radius: 50%; padding: 2.5px; background: linear-gradient(45deg, #f59e0b, #ef4444, #0866ff);">
                 {% if thumb %}
                 <img src="{{ thumb }}" alt="Story" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 2px solid #fff; display: block;">
                 {% else %}
@@ -535,12 +536,18 @@
                     {{ (s.caption or 'Update')[:14] }}
                 </div>
                 {% endif %}
+
+                {% if is_vid %}
+                <span style="position: absolute; bottom: -2px; right: -2px; background: #0866ff; color: #fff; border: 2px solid #fff; border-radius: 50%; width: 20px; height: 20px; font-size: 9px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 4px rgba(0,0,0,0.3);">▶</span>
+                {% endif %}
             </div>
             <span style="font-size: 11px; font-weight: 600; color: #475569; margin-top: 5px; max-width: 68px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                 {{ s.user.username }}
             </span>
             </div>
             {% endfor %}
+
+            
 
         </div>
         </div>
@@ -1424,34 +1431,61 @@
 </div>
 
 <script>
-  function previewStoryMedia(input) {
-    const box = document.getElementById('story-preview-box');
-    if (!box) return;
-    box.innerHTML = '';
+  
+  
 
-    if (!input.files || !input.files.length) {
-      box.style.display = 'none';
-      return;
-    }
+function previewStoryMedia(input) {
+  const box = document.getElementById('story-preview-box');
+  if (!box) return;
+  box.innerHTML = '';
 
-    box.style.display = 'flex';
-    Array.from(input.files).forEach(file => {
-      const url = URL.createObjectURL(file);
-      if (file.type.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(file.name)) {
-        const vid = document.createElement('video');
-        vid.src = url;
-        vid.controls = true;
-        vid.playsInline = true;
-        vid.style.cssText = 'height: 110px; border-radius: 8px; background: #000; flex-shrink: 0;';
-        box.appendChild(vid);
-      } else {
-        const img = document.createElement('img');
-        img.src = url;
-        img.style.cssText = 'height: 110px; width: 90px; object-fit: cover; border-radius: 8px; flex-shrink: 0;';
-        box.appendChild(img);
-      }
-    });
+  if (!input.files || !input.files.length) {
+    box.style.display = 'none';
+    return;
   }
+
+  box.style.display = 'flex';
+  Array.from(input.files).forEach(file => {
+    const url = URL.createObjectURL(file);
+
+    if (file.type.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(file.name)) {
+      const wrapper = document.createElement('div');
+      wrapper.style.cssText = 'position: relative; height: 110px; flex-shrink: 0; border-radius: 8px; overflow: hidden; background: #0f172a;';
+
+      const vid = document.createElement('video');
+      vid.src = url;
+      vid.muted = true;
+      vid.playsInline = true;
+      vid.preload = 'auto';
+      vid.controls = true;
+      vid.style.cssText = 'height: 110px; display: block;';
+
+      // Capture a real thumbnail frame for mobile browsers that show a black screen
+      vid.addEventListener('loadeddata', function() {
+        vid.currentTime = 0.2;
+      });
+      vid.addEventListener('seeked', function() {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = vid.videoWidth || 160;
+          canvas.height = vid.videoHeight || 110;
+          canvas.getContext('2d').drawImage(vid, 0, 0, canvas.width, canvas.height);
+          vid.poster = canvas.toDataURL('image/jpeg', 0.8);
+        } catch (e) {}
+      }, { once: true });
+
+      wrapper.appendChild(vid);
+      box.appendChild(wrapper);
+    } else {
+      const img = document.createElement('img');
+      img.src = url;
+      img.style.cssText = 'height: 110px; width: 90px; object-fit: cover; border-radius: 8px; flex-shrink: 0;';
+      box.appendChild(img);
+    }
+  });
+}
+
+
 </script>
 {% endif %}
 
@@ -1524,10 +1558,11 @@
       stage.style.background = '#000';
       capBox.innerText = s.caption;
       if (/\.(mp4|webm|mov)$/i.test(s.media_url)) {
-        contentArea.innerHTML = `<video src="${s.media_url}" autoplay playsinline controls style="max-width: 100%; max-height: 72vh; border-radius: 12px;"></video>`;
+        const posterUrl = s.media_url.replace(/\.[^/.]+$/, '.jpg');
+        contentArea.innerHTML = `<video src="${s.media_url}#t=0.1" poster="${posterUrl}" autoplay playsinline controls style="max-width: 100%; max-height: 72vh; border-radius: 12px;"></video>`;
         const vid = contentArea.querySelector('video');
         vid.onended = nextStory;
-      } else {
+        } else {
         contentArea.innerHTML = `<img src="${s.media_url}" style="max-width: 100%; max-height: 72vh; border-radius: 12px; object-fit: contain;">`;
         storyTimer = setTimeout(nextStory, 6000);
       }
