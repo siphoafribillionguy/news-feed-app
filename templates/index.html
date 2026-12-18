@@ -1762,13 +1762,13 @@ function renderStorySlide() {
 <script>
     const avatarHtml = data.avatar_url
   ? `<img src="${data.avatar_url}" alt="${data.username}" style="width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 1px solid #e4e6eb; margin-top: 2px;">`
-  : `<div style="width: 28px; height: 28px; border-radius: 50%; background: #0866ff; color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex-shrink: 0; margin-top: 2px;">${data.initial}</div>`;
+  : `<div style="width: 28px; height: 28px; border-radius: 50%; background: #0866ff; color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex-shrink: 0; margin-top: 2px;">${data.initial || (data.username || 'U')[0].toUpperCase()}</div>`;
 
 const adminBadge = data.is_admin
   ? `<span style="background: #e7f3ff; color: #0866ff; font-size: 10px; padding: 1px 6px; border-radius: 8px; margin-left: 4px;">Admin</span>`
   : '';
 
-const commentHtml = `
+const newCommentHtml = `
   <div style="display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px;">
     ${avatarHtml}
     <div style="background: #f0f2f5; border-radius: 12px; padding: 7px 11px; flex: 1; min-width: 0; text-align: left;">
@@ -1781,6 +1781,7 @@ const commentHtml = `
     </div>
   </div>
 `;
+
 
 </script>
 </body>
