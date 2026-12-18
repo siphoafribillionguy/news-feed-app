@@ -754,28 +754,15 @@
                             </div>
                         </div>
 
-                        {% if current_user.is_authenticated %}
-                        <div style="display: flex; align-items: center; gap: 8px; margin-top: 8px;">
-                            {% if current_user.avatar_url %}
-                                <img src="{{ current_user.avatar_url }}" alt="{{ current_user.username }}" style="width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 1px solid #e4e6eb;">
-                            {% else %}
-                                <div style="width: 28px; height: 28px; border-radius: 50%; background: #0866ff; color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex-shrink: 0;">
-                                {{ current_user.username[0].upper() }}
-                                </div>
-                            {% endif %}
-                            {% if current_user.is_admin or comment.user_id == current_user.id %}
-                            <form method="POST" action="{{ url_for('delete_comment', comment_id=comment.id) }}" style="margin:0;">
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        
+                        {% if current_user.is_admin or comment.user_id == current_user.id %}
+                        <form method="POST" action="{{ url_for('delete_comment', comment_id=comment.id) }}" style="margin:0;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-                                <button type="submit" class="icon-btn" style="color:#e41e3f;">&times;</button>
-                            </form>
-                            {% endif %}
-                        </div>
-                        {% else %}
-                        <a href="{{ url_for('login') }}" style="display: inline-block; margin-top: 6px; font-size: 13px; color: #0866ff; text-decoration: none; font-weight: 600;">Log in to comment</a>
+                            <button type="submit" class="icon-btn" style="color:#e41e3f;">&times;</button>
+                        </form>
                         {% endif %}
                     </div>
-                    
                     {% endfor %}
 
                    
@@ -783,13 +770,24 @@
 
                 </div>
                 {% if current_user.is_authenticated %}
-                <form class="comment-form" onsubmit="sendComment(event, {{ post.id }})">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-                    <div class="avatar avatar-sm">{{ current_user.username | first }}</div>
-                    <input type="text" id="comment-input-{{ post.id }}" class="comment-input" placeholder="Write a comment..." required>
-                    <button type="submit" class="send-btn">➤</button>
-                </form>
+                {% if current_user.is_authenticated %}
+                <div style="display: flex; align-items: center; gap: 8px; margin-top: 8px;">
+                    {% if current_user.avatar_url %}
+                        <img src="{{ current_user.avatar_url }}" alt="{{ current_user.username }}" style="width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 1px solid #e4e6eb;">
+                    {% else %}
+                        <div style="width: 28px; height: 28px; border-radius: 50%; background: #0866ff; color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex-shrink: 0;">
+                        {{ current_user.username[0].upper() }}
+                        </div>
+                    {% endif %}
+                    <form class="comment-form" onsubmit="sendComment(event, {{ post.id }})">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                        <div class="avatar avatar-sm">{{ current_user.username | first }}</div>
+                        <input type="text" id="comment-input-{{ post.id }}" class="comment-input" placeholder="Write a comment..." required>
+                        <button type="submit" class="send-btn">➤</button>
+                    </form>
+                </div>
                 {% else %} 
                 <a href="{{ url_for('login') }}" style="font-size:13px; color:#0866ff; text-decoration:none;">Log in to comment</a> 
                 {% endif %}
