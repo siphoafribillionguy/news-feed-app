@@ -1,6 +1,6 @@
 {
-  "name": "News Feed App",
-  "short_name": "NewsFeed",
+  "name": "SA Feed",
+  "short_name": "SA Feed",
   "description": "Latest news feed and updates",
   "start_url": "/login",
   "scope": "/",
