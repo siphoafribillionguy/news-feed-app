@@ -1398,8 +1398,11 @@
     <h3 style="margin: 0 0 12px; font-size: 17px;">⏱️ Post 24-Hour Story</h3>
     <form action="{{ url_for('create_story') }}" method="POST" enctype="multipart/form-data">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <label style="font-size: 12px; font-weight: 700; color: #475569;">Photo or Short Video (Optional)</label>
-      <input type="file" name="story_media" accept="image/*,video/mp4,video/webm,video/quicktime" style="width: 100%; margin: 6px 0 12px; font-size: 13px;">
+      <label style="font-size: 12px; font-weight: 700; color: #475569;">Select Photos or Short Videos</label>
+      <input type="file" name="story_media" multiple accept="image/*,video/mp4,video/webm,video/quicktime" onchange="previewStoryMedia(this)" style="width: 100%; margin: 6px 0 10px; font-size: 13px;">
+
+        <!-- Live Story Media Preview Strip -->
+      <div id="story-preview-box" style="display: none; gap: 8px; overflow-x: auto; margin-bottom: 12px; padding-bottom: 4px;"></div>
 
       <label style="font-size: 12px; font-weight: 700; color: #475569;">Caption or Text Story</label>
       <textarea name="caption" rows="3" placeholder="Share a quick 24-hour update..." style="width: 100%; margin: 6px 0 12px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px;"></textarea>
@@ -1501,6 +1504,36 @@
       storyTimer = setTimeout(nextStory, 6000);
     }
   }
+
+  function previewStoryMedia(input) {
+  const box = document.getElementById('story-preview-box');
+  if (!box) return;
+  box.innerHTML = '';
+
+  if (!input.files || !input.files.length) {
+    box.style.display = 'none';
+    return;
+  }
+
+  box.style.display = 'flex';
+  Array.from(input.files).forEach(file => {
+    const url = URL.createObjectURL(file);
+    if (file.type.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(file.name)) {
+      const vid = document.createElement('video');
+      vid.src = url;
+      vid.controls = true;
+      vid.playsInline = true;
+      vid.style.cssText = 'height: 110px; border-radius: 8px; background: #000; flex-shrink: 0;';
+      box.appendChild(vid);
+    } else {
+      const img = document.createElement('img');
+      img.src = url;
+      img.style.cssText = 'height: 110px; width: 90px; object-fit: cover; border-radius: 8px; flex-shrink: 0;';
+      box.appendChild(img);
+    }
+  });
+}
+
 </script>
 
 </body>

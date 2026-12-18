@@ -882,38 +882,58 @@ def create_story():
 
     caption = request.form.get('caption', '').strip()
     bg_color = request.form.get('bg_color', '#0866ff').strip()
-    file = request.files.get('story_media')
-    media_url = None
+    files = request.files.getlist('story_media')
+    now = datetime.utcnow()
+    created_any = False
 
-    if file and file.filename != '' and allowed_file(file.filename, allow_video=True):
-        media_url = save_media(file)
+    # Upload one or multiple images / short videos
+    for file in files:
+        if file and file.filename != '' and allowed_file(file.filename, allow_video=True):
+            media_url = save_media(file)
+            db.session.add(Story(
+                user_id=current_user.id,
+                media_url=media_url,
+                caption=caption,
+                bg_color=bg_color,
+                created_at=now,
+                expires_at=now + timedelta(hours=24)
+            ))
+            created_any = True
 
-    if caption or media_url:
-        now = datetime.utcnow()
-        new_story = Story(
+    # Fallback: text-only story with custom background color
+    if not created_any and caption:
+        db.session.add(Story(
             user_id=current_user.id,
-            media_url=media_url,
+            media_url=None,
             caption=caption,
             bg_color=bg_color,
             created_at=now,
             expires_at=now + timedelta(hours=24)
-        )
-        db.session.add(new_story)
+        ))
+        created_any = True
+
+    if created_any:
         db.session.commit()
         flash('24-hour story published!')
+    else:
+        flash('Please select an image/video or enter a story caption.')
 
     return redirect(url_for('feed'))
+
 
 @app.route('/story/delete/<int:story_id>', methods=['POST'])
 @login_required
 def delete_story(story_id):
     if not current_user.is_admin:
         abort(403)
+
     story = Story.query.get_or_404(story_id)
     db.session.delete(story)
     db.session.commit()
-    flash('Story removed.')
+    flash('Story deleted.')
     return redirect(url_for('feed'))
+
+
 
 
 if __name__ == '__main__':
