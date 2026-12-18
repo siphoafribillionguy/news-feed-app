@@ -254,6 +254,17 @@
         animation: livePopPulse 1.6s infinite ease-in-out;
         }
 
+        .post-text,
+        .post-text-copyable,
+        .post-text-copyable * {
+        text-align: left !important;
+        justify-content: flex-start !important;
+        }
+        .post-text-copyable {
+        display: block !important;
+        width: 100% !important;
+        }
+
     </style>
     
 <script type="application/ld+json">
@@ -661,7 +672,7 @@
                 </div>
                 <!--{% if post.content %}<p class="post-text" id="content-{{ post.id }}">{{ post.content | linkify }}</p>{% endif %}-->
                 {% if post.content %}
-                <div class="post-text post-text-copyable" onclick="copyPostText(this, event)" title="Tap to copy text" style="cursor: pointer; user-select: text;" style="text-align: left;">
+                <div class="post-text post-text-copyable" onclick="copyPostText(this, event)" title="Tap to copy text" style="text-align: left !important; display: block !important; width: 100%; cursor: pointer; user-select: text;">
                     {{ post.content | linkify }}
                 </div>
                 {% endif %}
