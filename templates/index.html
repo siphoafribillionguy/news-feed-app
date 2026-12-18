@@ -632,7 +632,7 @@
                 </div>
                 <!--{% if post.content %}<p class="post-text" id="content-{{ post.id }}">{{ post.content | linkify }}</p>{% endif %}-->
                 {% if post.content %}
-                <div class="post-text post-text-copyable" onclick="copyPostText(this, event)" title="Tap to copy text" style="cursor: pointer; user-select: text;">
+                <div class="post-text post-text-copyable" onclick="copyPostText(this, event)" title="Tap to copy text" style="cursor: pointer; user-select: text;" style="text-align: left;">
                     {{ post.content | linkify }}
                 </div>
                 {% endif %}
