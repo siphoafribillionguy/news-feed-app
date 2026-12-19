@@ -220,6 +220,15 @@ class Story(db.Model):
     expires_at = db.Column(db.DateTime, nullable=False)
     user = db.relationship('User')
 
+class Review(db.Model):
+    __tablename__ = 'reviews'
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    rating = db.Column(db.Integer, default=5)
+    content = db.Column(db.String(400), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    user = db.relationship('User')
+
 from sqlalchemy import text
 
 with app.app_context():
@@ -543,8 +552,9 @@ def feed():
     active_stories = Story.query.filter(
         Story.expires_at > datetime.utcnow()
     ).order_by(Story.created_at.desc()).all()
+    app_reviews = Review.query.order_by(Review.created_at.desc()).limit(20).all()
 
-    return render_template('index.html', posts=pagination.items, pagination=pagination, notifications=user_notifs, settings=settings, stories=active_stories, latest_id=latest_id, vapid_public_key=os.environ.get('VAPID_PUBLIC_KEY', ''))
+    return render_template('index.html', posts=pagination.items, pagination=pagination, notifications=user_notifs, settings=settings, stories=active_stories, reviews=app_reviews, latest_id=latest_id, vapid_public_key=os.environ.get('VAPID_PUBLIC_KEY', ''))
     
 
 @app.route('/edit/<int:post_id>', methods=['POST'])
@@ -961,6 +971,32 @@ def assetlinks():
 @app.route('/privacy')
 def privacy_policy():
     return render_template('privacy.html')
+
+@app.route('/review/add', methods=['POST'])
+@login_required
+def add_review():
+    content = request.form.get('content', '').strip()
+    try:
+        rating = max(1, min(5, int(request.form.get('rating', 5))))
+    except ValueError:
+        rating = 5
+
+    if content:
+        db.session.add(Review(user_id=current_user.id, rating=rating, content=content))
+        db.session.commit()
+        flash('Thank you for sharing how SA Feed is helping you!')
+    return redirect(url_for('feed'))
+
+@app.route('/review/delete/<int:review_id>', methods=['POST'])
+@login_required
+def delete_review(review_id):
+    review = Review.query.get_or_404(review_id)
+    if not current_user.is_admin and review.user_id != current_user.id:
+        abort(403)
+    db.session.delete(review)
+    db.session.commit()
+    flash('Review removed.')
+    return redirect(url_for('feed'))
 
 if __name__ == '__main__':
     from waitress import serve

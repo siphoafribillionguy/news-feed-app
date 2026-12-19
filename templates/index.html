@@ -642,6 +642,88 @@
             </div>
             <div id="feed-map" style="width: 100%; height: 220px; border-radius: 10px; z-index: 1;"></div>
         </div>
+        <!-- Daily Bible Reflection, Verse Search & Community App Reviews Panel -->
+        <div class="card" style="padding: 14px; margin-bottom: 14px; border-top: 3px solid #7c3aed; text-align: left;">
+        <!-- Tab Switcher -->
+        <div style="display: flex; gap: 6px; margin-bottom: 12px; border-bottom: 1px solid #e4e6eb; padding-bottom: 8px;">
+            <button type="button" id="tab-bible-btn" onclick="switchFaithReviewTab('bible')" style="flex: 1; padding: 7px 10px; border-radius: 8px; border: none; background: #7c3aed; color: #ffffff; font-weight: 700; font-size: 12.5px; cursor: pointer;">📖 Bible &amp; Verse Search</button>
+            <button type="button" id="tab-reviews-btn" onclick="switchFaithReviewTab('reviews')" style="flex: 1; padding: 7px 10px; border-radius: 8px; border: none; background: #f0f2f5; color: #050505; font-weight: 700; font-size: 12.5px; cursor: pointer;">⭐ App Reviews ({{ reviews|length }})</button>
+        </div>
+
+        <!-- TAB 1: Daily Bible Reflection & Live Verse Search -->
+        <div id="panel-bible">
+            <div style="background: #f5f3ff; border-left: 3px solid #7c3aed; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px;">
+            <div style="font-size: 11px; font-weight: 800; color: #7c3aed; text-transform: uppercase; letter-spacing: 0.4px;">✨ Daily Reflection</div>
+            <div id="daily-verse-ref" style="font-size: 13.5px; font-weight: 800; color: #1e1b4b; margin: 3px 0;"></div>
+            <div id="daily-verse-text" style="font-size: 13px; color: #312e81; font-style: italic; line-height: 1.45;"></div>
+            <div id="daily-reflection-note" style="font-size: 12.5px; color: #475569; margin-top: 6px; line-height: 1.4;"></div>
+            </div>
+
+            <!-- Bible Verse Search -->
+            <div style="display: flex; gap: 6px; margin-bottom: 8px;">
+            <input type="text" id="bible-search-input" onkeydown="if(event.key==='Enter') searchBibleVerse()" placeholder="Search verse (e.g. John 3:16, Psalm 23)..." style="flex: 1; padding: 7px 11px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px;">
+            <button type="button" onclick="searchBibleVerse()" style="background: #7c3aed; color: #ffffff; border: none; border-radius: 8px; padding: 7px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer;">Search</button>
+            </div>
+            <div id="bible-search-result" style="display: none; background: #f8fafc; border: 1px solid #e4e6eb; border-radius: 8px; padding: 10px 12px; font-size: 13px; color: #0f172a; line-height: 1.5;"></div>
+        </div>
+
+        <!-- TAB 2: Community App Reviews -->
+        <div id="panel-reviews" style="display: none;">
+            {% if current_user.is_authenticated %}
+            <form action="{{ url_for('add_review') }}" method="POST" style="margin-bottom: 12px; background: #f8fafc; padding: 10px; border-radius: 10px; border: 1px solid #e4e6eb;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                <span style="font-size: 12px; font-weight: 700; color: #475569;">How is SA Feed helping you?</span>
+                <select name="rating" style="padding: 3px 8px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 12px; font-weight: 700; color: #d97706;">
+                <option value="5">⭐⭐⭐⭐⭐ (5/5)</option>
+                <option value="4">⭐⭐⭐⭐ (4/5)</option>
+                <option value="3">⭐⭐⭐ (3/5)</option>
+                <option value="2">⭐⭐ (2/5)</option>
+                <option value="1">⭐ (1/5)</option>
+                </select>
+            </div>
+            <div style="display: flex; gap: 6px;">
+                <input type="text" name="content" required maxlength="350" placeholder="Share your experience with SA Feed..." style="flex: 1; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px;">
+                <button type="submit" style="background: #0866ff; color: #fff; border: none; border-radius: 8px; padding: 7px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer;">Post</button>
+            </div>
+            </form>
+            {% else %}
+            <div style="margin-bottom: 10px; font-size: 12.5px; color: #65676b;">
+            <a href="{{ url_for('login') }}" style="color: #0866ff; font-weight: 700; text-decoration: none;">Log in</a> to share how SA Feed is helping you.
+            </div>
+            {% endif %}
+
+            <!-- Scrollable Reviews List -->
+            <div style="max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 2px;">
+            {% for r in reviews %}
+            <div style="background: #f8fafc; border: 1px solid #e4e6eb; border-radius: 10px; padding: 9px 11px; display: flex; gap: 8px; align-items: flex-start;">
+                {% if r.user and r.user.avatar_url %}
+                <img src="{{ r.user.avatar_url }}" alt="{{ r.user.username }}" style="width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex-shrink: 0;">
+                {% else %}
+                <div style="width: 28px; height: 28px; border-radius: 50%; background: #0866ff; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex-shrink: 0;">
+                    {{ (r.user.username[0].upper() if r.user else 'U') }}
+                </div>
+                {% endif %}
+                <div style="flex: 1; min-width: 0;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-size: 12.5px; font-weight: 700; color: #050505;">{{ r.user.username if r.user else 'Member' }} <span style="color: #f59e0b; font-size: 11px;">{{ '★' * (r.rating or 5) }}</span></span>
+                    {% if current_user.is_authenticated and (current_user.is_admin or current_user.id == r.user_id) %}
+                    <form action="{{ url_for('delete_review', review_id=r.id) }}" method="POST" style="margin: 0;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" onclick="return confirm('Delete this review?')" style="background: none; border: none; color: #dc2626; font-size: 11px; cursor: pointer; font-weight: 700;">✕</button>
+                    </form>
+                    {% endif %}
+                </div>
+                <div style="font-size: 13px; color: #1c1e21; margin-top: 2px; word-break: break-word;">{{ r.content }}</div>
+                </div>
+            </div>
+            {% else %}
+            <div style="text-align: center; color: #65676b; font-size: 12.5px; padding: 12px;">No reviews yet. Be the first to share how SA Feed helps you!</div>
+            {% endfor %}
+            </div>
+        </div>
+        </div>
+
         {% if current_user.is_authenticated and current_user.is_admin %}
         <div class="card" style="padding: 12px; margin-bottom: 14px; border-left: 4px solid #0866ff;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
@@ -746,7 +828,7 @@
             </div>
 
             <div class="comments-box">
-                <div id="comments-list-{{ post.id }}">
+                <div style="max-height: 290px; overflow-y: auto; padding-right: 4px;" id="comments-list-{{ post.id }}">
                     {% for comment in post.comments %}
                     {% set c_user = comment.author if comment.author is defined else comment.user %}
                     <div class="comment-row" style="display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px;">
@@ -898,6 +980,7 @@
                 row.innerHTML = `${avatarHtml}<div class="comment-bubble"><div class="comment-author">${data.username}${adminBadge}</div><div>${linkifyText(data.text)}</div></div>`;
 
                 list.appendChild(row);
+                list.scrollTop = list.scrollHeight;
                 document.getElementById('comment-count-' + postId).textContent = data.count + ' Comments';
             }
         }
@@ -1788,6 +1871,76 @@ function renderStorySlide() {
 
   
 </script>
-   
+<script>
+  function switchFaithReviewTab(tab) {
+    const biblePanel = document.getElementById('panel-bible');
+    const reviewsPanel = document.getElementById('panel-reviews');
+    const bibleBtn = document.getElementById('tab-bible-btn');
+    const reviewsBtn = document.getElementById('tab-reviews-btn');
+
+    if (tab === 'bible') {
+      biblePanel.style.display = 'block';
+      reviewsPanel.style.display = 'none';
+      bibleBtn.style.background = '#7c3aed';
+      bibleBtn.style.color = '#ffffff';
+      reviewsBtn.style.background = '#f0f2f5';
+      reviewsBtn.style.color = '#050505';
+    } else {
+      biblePanel.style.display = 'none';
+      reviewsPanel.style.display = 'block';
+      reviewsBtn.style.background = '#0866ff';
+      reviewsBtn.style.color = '#ffffff';
+      bibleBtn.style.background = '#f0f2f5';
+      bibleBtn.style.color = '#050505';
+    }
+  }
+
+  (function loadDailyReflection() {
+    const reflections = [
+      { ref: 'Philippians 4:6–7', text: 'Do not be anxious about anything, but in every situation, by prayer and petition, with thanksgiving, present your requests to God.', note: 'Reflection: Bring today’s worries before God in prayer and let His peace guard your heart and mind.' },
+      { ref: 'Proverbs 3:5–6', text: 'Trust in the Lord with all your heart and lean not on your own understanding; in all your ways submit to him, and he will make your paths straight.', note: 'Reflection: Even when the road ahead feels unclear, steady trust in God brings direction.' },
+      { ref: 'Psalm 46:1', text: 'God is our refuge and strength, an ever-present help in trouble.', note: 'Reflection: You never face any challenge alone—God’s strength is available right where you are.' },
+      { ref: 'Isaiah 40:31', text: 'Those who hope in the Lord will renew their strength. They will soar on wings like eagles.', note: 'Reflection: Pausing to seek God renews your energy, clarity, and perseverance.' },
+      { ref: 'Joshua 1:9', text: 'Be strong and courageous. Do not be afraid; do not be discouraged, for the Lord your God will be with you wherever you go.', note: 'Reflection: Step boldly into today’s responsibilities knowing God walks beside you.' },
+      { ref: 'Matthew 5:16', text: 'Let your light shine before others, that they may see your good deeds and glorify your Father in heaven.', note: 'Reflection: Kindness, truth, and encouragement shared today can uplift someone around you.' },
+      { ref: 'Romans 8:28', text: 'And we know that in all things God works for the good of those who love him, who have been called according to his purpose.', note: 'Reflection: God is able to weave every season of life together for lasting good.' }
+    ];
+    const dayIndex = Math.floor(Date.now() / 86400000) % reflections.length;
+    const item = reflections[dayIndex];
+    const refEl = document.getElementById('daily-verse-ref');
+    if (refEl) {
+      refEl.innerText = item.ref;
+      document.getElementById('daily-verse-text').innerText = `"${item.text}"`;
+      document.getElementById('daily-reflection-note').innerText = item.note;
+    }
+  })();
+
+  async function searchBibleVerse() {
+    const query = (document.getElementById('bible-search-input')?.value || '').trim();
+    const resBox = document.getElementById('bible-search-result');
+    if (!query || !resBox) return;
+
+    resBox.style.display = 'block';
+    resBox.innerHTML = '<span style="color:#65676b;">Searching scripture...</span>';
+
+    try {
+      const apiUrl = ['https:', '', ['bible-api', 'com'].join('.'), encodeURIComponent(query)].join('/');
+      const response = await fetch(apiUrl);
+      const data = await response.json();
+
+      if (data && data.text) {
+        resBox.innerHTML = `
+          <div style="font-weight: 800; color: #7c3aed; margin-bottom: 4px;">📖 ${data.reference} <span style="font-size: 11px; color: #64748b; font-weight: 600;">(${data.translation_name || 'WEB'})</span></div>
+          <div style="font-style: italic; color: #0f172a;">"${data.text.trim()}"</div>
+        `;
+      } else {
+        resBox.innerHTML = '<span style="color:#dc2626;">Verse not found. Try a format like <b>John 3:16</b> or <b>Psalm 23:1-4</b>.</span>';
+      }
+    } catch (err) {
+      resBox.innerHTML = '<span style="color:#dc2626;">Could not reach Bible service. Please check your connection.</span>';
+    }
+  }
+</script>
+
 </body>
 </html>
