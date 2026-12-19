@@ -660,8 +660,8 @@
             </div>
 
             <!-- Bible Verse Search -->
-            <div style="display: flex; gap: 6px; align-items: center; margin-bottom: 8px;">
-            <input type="text" id="bible-search-input" onkeydown="if(event.key==='Enter') searchBibleVerse()" placeholder="Search verse (e.g. John 3:16, Psalm 23)..." style="flex: 1; padding: 7px 11px; border: 1px solid #cbd5e1; border-radius: 18px; font-size: 13px;">
+            <div style="display: flex; gap: 6px; align-items: flex-end; margin-bottom: 8px;">
+            <textarea id="bible-search-input" rows="1" onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); searchBibleVerse(); }" placeholder="Search verse (e.g. John 3:16, Psalm 23)..." style="flex: 1; min-height: 36px; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 18px; font-size: 13px; font-family: inherit; resize: none; overflow-y: hidden; line-height: 1.4; box-sizing: border-box;"></textarea>
             <button type="button" onclick="searchBibleVerse()" title="Search Bible Verse" aria-label="Search Bible Verse" style="width: 34px; height: 34px; border-radius: 50%; background: #7c3aed; color: #ffffff; border: none; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer;">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="11" cy="11" r="8"/>
@@ -669,6 +669,7 @@
                 </svg>
             </button>
             </div>
+
 
             <div id="bible-search-result" style="display: none; background: #f8fafc; border: 1px solid #e4e6eb; border-radius: 8px; padding: 10px 12px; font-size: 13px; color: #0f172a; line-height: 1.5;"></div>
         </div>
@@ -911,7 +912,7 @@
                     <form class="comment-form" onsubmit="sendComment(event, {{ post.id }})">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-                        <input type="text" id="comment-input-{{ post.id }}" class="comment-input" placeholder="Write a comment..." required>
+                        <textarea id="comment-input-{{ post.id }}" rows="1" placeholder="Write a comment..." onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); sendComment(event, {{ post.id }}); }" style="flex: 1; min-height: 36px; padding: 8px 12px; border: 1px solid #e4e6eb; border-radius: 18px; font-size: 13px; font-family: inherit; resize: none; overflow-y: hidden; line-height: 1.4; box-sizing: border-box;"></textarea>
                         <button type="submit" class="send-btn">➤</button>
                     </form>
                 </div>
@@ -974,6 +975,8 @@
             const text = input.value.trim();
             if (!text) return;
             input.value = '';
+            input.style.height = '36px';
+
             const res = await fetch('/api/comment/' + postId, {
                 method: 'POST',
                 headers: {
