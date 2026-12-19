@@ -682,10 +682,16 @@
                 <option value="1">⭐ (1/5)</option>
                 </select>
             </div>
-            <div style="display: flex; gap: 6px;">
-                <input type="text" name="content" required maxlength="350" placeholder="Share your experience with SA Feed..." style="flex: 1; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px;">
-                <button type="submit" style="background: #0866ff; color: #fff; border: none; border-radius: 8px; padding: 7px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer;">Post</button>
+            <div style="display: flex; gap: 6px; align-items: flex-end;">
+            <textarea name="content" rows="1" required maxlength="350" placeholder="Share your experience with SA Feed..." style="flex: 1; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 12px; font-size: 13px; font-family: inherit; resize: none; overflow-y: hidden; line-height: 1.4;"></textarea>
+            <button type="submit" title="Post Review" aria-label="Post Review" style="width: 32px; height: 32px; border-radius: 50%; background: #0866ff; color: #ffffff; border: none; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13"/>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                </svg>
+            </button>
             </div>
+
             </form>
             {% else %}
             <div style="margin-bottom: 10px; font-size: 12.5px; color: #65676b;">
@@ -708,10 +714,17 @@
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                     <span style="font-size: 12.5px; font-weight: 700; color: #050505;">{{ r.user.username if r.user else 'Member' }} <span style="color: #f59e0b; font-size: 11px;">{{ '★' * (r.rating or 5) }}</span></span>
                     {% if current_user.is_authenticated and (current_user.is_admin or current_user.id == r.user_id) %}
-                    <form action="{{ url_for('delete_review', review_id=r.id) }}" method="POST" style="margin: 0;">
+                    
+                    <form action="{{ url_for('delete_review', review_id=r.id) }}" method="POST" style="margin: 0; display: inline;">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" onclick="return confirm('Delete this review?')" style="background: none; border: none; color: #dc2626; font-size: 11px; cursor: pointer; font-weight: 700;">✕</button>
+                    <button type="submit" onclick="return confirm('Delete this review?')" title="Delete Review" aria-label="Delete Review" style="width: 22px; height: 22px; border-radius: 50%; background: transparent; color: #94a3b8; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;" onmouseover="this.style.background='#fee2e2'; this.style.color='#dc2626';" onmouseout="this.style.background='transparent'; this.style.color='#94a3b8';">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="3 6 5 6 21 6"/>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                        </svg>
+                    </button>
                     </form>
+
                     {% endif %}
                 </div>
                 <div style="font-size: 13px; color: #1c1e21; margin-top: 2px; word-break: break-word;">{{ r.content }}</div>
@@ -1940,6 +1953,26 @@ function renderStorySlide() {
       resBox.innerHTML = '<span style="color:#dc2626;">Could not reach Bible service. Please check your connection.</span>';
     }
   }
+</script>
+<script>
+  function autoExpandTextarea(el) {
+    if (!el || el.tagName !== 'TEXTAREA') return;
+    el.style.height = 'auto';
+    const maxHeight = 260;
+    const newHeight = Math.min(el.scrollHeight, maxHeight);
+    el.style.height = newHeight + 'px';
+    el.style.overflowY = el.scrollHeight > maxHeight ? 'auto' : 'hidden';
+  }
+
+  document.addEventListener('input', function(e) {
+    if (e.target && e.target.tagName === 'TEXTAREA') {
+      autoExpandTextarea(e.target);
+    }
+  });
+
+  document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('textarea').forEach(autoExpandTextarea);
+  });
 </script>
 
 </body>
