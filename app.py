@@ -229,6 +229,23 @@ class Review(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     user = db.relationship('User')
 
+class BroadcastSession(db.Model):
+    __tablename__ = 'broadcast_sessions'
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(200), default='SA Feed Live Broadcast')
+    stream_mode = db.Column(db.String(30), default='cam')  # 'cam', 'youtube', or 'chat'
+    stream_url = db.Column(db.String(500), nullable=True)
+    is_live = db.Column(db.Boolean, default=False)
+    started_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+class BroadcastMessage(db.Model):
+    __tablename__ = 'broadcast_messages'
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    text = db.Column(db.String(400), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    user = db.relationship('User')
+
 from sqlalchemy import text
 
 with app.app_context():
@@ -553,6 +570,11 @@ def feed():
         Story.expires_at > datetime.utcnow()
     ).order_by(Story.created_at.desc()).all()
     app_reviews = Review.query.order_by(Review.created_at.desc()).limit(20).all()
+    broadcast = BroadcastSession.query.first()
+    if not broadcast:
+        broadcast = BroadcastSession(title='SA Feed Live Broadcast', is_live=False)
+        db.session.add(broadcast)
+        db.session.commit()
 
     return render_template('index.html', posts=pagination.items, pagination=pagination, notifications=user_notifs, settings=settings, stories=active_stories, reviews=app_reviews, latest_id=latest_id, vapid_public_key=os.environ.get('VAPID_PUBLIC_KEY', ''))
     
@@ -997,6 +1019,89 @@ def delete_review(review_id):
     db.session.commit()
     flash('Review removed.')
     return redirect(url_for('feed'))
+
+@app.route('/live/toggle', methods=['POST'])
+@login_required
+def toggle_live_broadcast():
+    if not current_user.is_admin:
+        abort(403)
+
+    broadcast = BroadcastSession.query.first()
+    if not broadcast:
+        broadcast = BroadcastSession()
+        db.session.add(broadcast)
+
+    action = request.form.get('action', 'start')
+    if action == 'start':
+        broadcast.title = request.form.get('title', 'SA Feed Live Broadcast').strip() or 'SA Feed Live Broadcast'
+        broadcast.stream_mode = request.form.get('stream_mode', 'cam')
+        broadcast.stream_url = request.form.get('stream_url', '').strip()
+        broadcast.is_live = True
+        broadcast.started_at = datetime.utcnow()
+        if request.form.get('clear_chat') == '1':
+            BroadcastMessage.query.delete()
+        db.session.commit()
+
+        # Notify all push subscribers that Admin is LIVE
+        try:
+            all_ids = [u.id for u in User.query.filter(User.id != current_user.id).all()]
+            if all_ids:
+                send_push_notification(all_ids, "🔴 Admin is LIVE Now!", f"Join the live broadcast: {broadcast.title}")
+        except Exception:
+            pass
+        flash('🔴 You are now LIVE!')
+    else:
+        broadcast.is_live = False
+        db.session.commit()
+        flash('Live broadcast ended.')
+
+    return redirect(url_for('feed'))
+
+@app.route('/api/live/messages', methods=['GET', 'POST'])
+def api_live_messages():
+    broadcast = BroadcastSession.query.first()
+    if request.method == 'POST':
+        if not current_user.is_authenticated:
+            return jsonify({'error': 'Login required'}), 401
+        data = request.get_json() or {}
+        text = data.get('text', '').strip()
+        if not text:
+            return jsonify({'error': 'Empty message'}), 400
+        msg = BroadcastMessage(user_id=current_user.id, text=text)
+        db.session.add(msg)
+        db.session.commit()
+        return jsonify({'status': 'ok', 'id': msg.id})
+
+    after_id = request.args.get('after_id', 0, type=int)
+    msgs = BroadcastMessage.query.filter(BroadcastMessage.id > after_id).order_by(BroadcastMessage.id.asc()).limit(50).all()
+
+    return jsonify({
+        'is_live': broadcast.is_live if broadcast else False,
+        'title': broadcast.title if broadcast else 'SA Feed Live Broadcast',
+        'messages': [
+            {
+                'id': m.id,
+                'username': m.user.username if m.user else 'User',
+                'avatar_url': (m.user.avatar_url or '') if m.user else '',
+                'initial': (m.user.username[0].upper() if m.user else 'U'),
+                'is_admin': bool(m.user.is_admin) if m.user else False,
+                'text': m.text,
+                'time': (m.created_at + timedelta(hours=2)).strftime('%H:%M')
+            }
+            for m in msgs
+        ]
+    })
+
+@app.route('/api/live/delete/<int:msg_id>', methods=['POST'])
+@login_required
+def api_delete_live_message(msg_id):
+    if not current_user.is_admin:
+        abort(403)
+    msg = BroadcastMessage.query.get_or_404(msg_id)
+    db.session.delete(msg)
+    db.session.commit()
+    return jsonify({'status': 'ok'})
+
 
 if __name__ == '__main__':
     from waitress import serve

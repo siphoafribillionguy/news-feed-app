@@ -555,6 +555,53 @@
             </div>
         </div>
         {% endif %}
+        {% if broadcast and broadcast.is_live %}
+        <div id="live-broadcast-card" class="card" style="padding: 0; margin-bottom: 14px; border: 2px solid #ef4444; overflow: hidden; text-align: left;">
+        <!-- Live Header -->
+        <div style="background: linear-gradient(90deg, #dc2626, #991b1b); color: #ffffff; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+            <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+            <span style="background: #ffffff; color: #dc2626; font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 10px; letter-spacing: 0.5px; flex-shrink: 0;">● LIVE</span>
+            <span style="font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ broadcast.title }}</span>
+            </div>
+            {% if current_user.is_authenticated and current_user.is_admin %}
+            <form action="{{ url_for('toggle_live_broadcast') }}" method="POST" style="margin: 0; flex-shrink: 0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="stop">
+            <button type="submit" onclick="return confirm('End live broadcast for all users?')" style="background: rgba(0,0,0,0.4); color: #fff; border: 1px solid rgba(255,255,255,0.4); border-radius: 12px; padding: 4px 10px; font-size: 11px; font-weight: 700; cursor: pointer;">End Live</button>
+            </form>
+            {% endif %}
+        </div>
+
+        <!-- Live Video / Audio Stage -->
+        <div id="live-video-stage" style="background: #0f172a; width: 100%; position: relative;"></div>
+
+        <!-- Live Interactive Chat Area -->
+        <div style="padding: 12px;">
+            <div style="font-size: 12px; font-weight: 800; color: #475569; margin-bottom: 8px; display: flex; justify-content: space-between;">
+            <span>💬 Live Broadcast Chat</span>
+            <span style="color: #16a34a; font-size: 11px;">● Real-time</span>
+            </div>
+
+            <div id="live-chat-box" style="max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; padding: 8px; background: #f8fafc; border: 1px solid #e4e6eb; border-radius: 10px; margin-bottom: 8px;">
+            <div id="live-chat-empty" style="text-align: center; color: #64748b; font-size: 12.5px; padding: 14px;">Welcome to the live broadcast! Say hello to Admin below.</div>
+            </div>
+
+            {% if current_user.is_authenticated %}
+            <div style="display: flex; gap: 6px; align-items: flex-end;">
+            <textarea id="live-chat-input" rows="1" onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); sendLiveMessage(); }" placeholder="Talk with Admin in live broadcast..." style="flex: 1; min-height: 36px; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 18px; font-size: 13px; font-family: inherit; resize: none; overflow-y: hidden; line-height: 1.4; box-sizing: border-box;"></textarea>
+            <button type="button" onclick="sendLiveMessage()" title="Send Live Message" style="width: 34px; height: 34px; border-radius: 50%; background: #dc2626; color: #ffffff; border: none; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </button>
+            </div>
+            {% else %}
+            <div style="text-align: center; font-size: 12.5px; color: #65676b;">
+            <a href="{{ url_for('login') }}" style="color: #dc2626; font-weight: 700; text-decoration: none;">Log in</a> to talk with Admin in the live broadcast.
+            </div>
+            {% endif %}
+        </div>
+        </div>
+        {% endif %}
+
         {% if stories or (current_user.is_authenticated and current_user.is_admin) %}
         <div class="card" style="padding: 12px; margin-bottom: 14px; overflow-x: auto;">
         <div style="display: flex; align-items: center; gap: 14px; min-width: max-content;">
@@ -575,6 +622,13 @@
             <span style="font-size: 11px; font-weight: 700; color: #050505; margin-top: 5px; text-align: center;">Add Story</span>
             </div>
             {% endif %}
+            {% if current_user.is_authenticated and current_user.is_admin %}
+            <button type="button" onclick="document.getElementById('go-live-modal').style.display='flex'" style="background: {{ '#dc2626' if broadcast and broadcast.is_live else '#fee2e2' }}; color: {{ '#ffffff' if broadcast and broadcast.is_live else '#dc2626' }}; border: 1px solid #fecaca; padding: 6px 12px; border-radius: 18px; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;">
+                <span style="width: 8px; height: 8px; border-radius: 50%; background: {{ '#fff' if broadcast and broadcast.is_live else '#dc2626' }}; display: inline-block;"></span>
+                {{ 'Manage Live Stream' if broadcast and broadcast.is_live else 'Go Live' }}
+            </button>
+            {% endif %}
+
 
 
             {% for s in stories %}
@@ -1982,6 +2036,143 @@ function renderStorySlide() {
   document.addEventListener('DOMContentLoaded', function() {
     document.querySelectorAll('textarea').forEach(autoExpandTextarea);
   });
+</script>
+{% if current_user.is_authenticated and current_user.is_admin %}
+<div id="go-live-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 2600; align-items: center; justify-content: center; padding: 16px;">
+  <div style="background: #ffffff; border-radius: 14px; max-width: 400px; width: 100%; padding: 20px; position: relative; text-align: left;">
+    <button type="button" onclick="document.getElementById('go-live-modal').style.display='none'" style="position: absolute; top: 12px; right: 12px; background: #f0f2f5; border: none; border-radius: 50%; width: 28px; height: 28px; font-weight: 700; cursor: pointer;">✕</button>
+    <h3 style="margin: 0 0 12px; font-size: 17px; color: #dc2626;">🔴 Start Live Broadcast</h3>
+
+    <form action="{{ url_for('toggle_live_broadcast') }}" method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="start">
+
+      <label style="font-size: 12px; font-weight: 700; color: #475569;">Broadcast Topic / Title</label>
+      <input type="text" name="title" value="{{ broadcast.title if broadcast else 'SA Feed Live Broadcast' }}" required style="width: 100%; margin: 6px 0 12px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; box-sizing: border-box;">
+
+      <label style="font-size: 12px; font-weight: 700; color: #475569;">Broadcast Mode</label>
+      <select name="stream_mode" id="live-mode-select" onchange="document.getElementById('yt-url-wrap').style.display = this.value === 'youtube' ? 'block' : 'none';" style="width: 100%; margin: 6px 0 12px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px;">
+        <option value="cam">📹 Built-In Live Camera &amp; Mic (Instant)</option>
+        <option value="youtube">▶️ YouTube Live Video Link</option>
+        <option value="chat">🎙️ Live Townhall Chat Only</option>
+      </select>
+
+      <div id="yt-url-wrap" style="display: none;">
+        <label style="font-size: 12px; font-weight: 700; color: #475569;">YouTube Live URL</label>
+        <input type="url" name="stream_url" placeholder="Paste YouTube Live link..." style="width: 100%; margin: 6px 0 12px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; box-sizing: border-box;">
+      </div>
+
+      <label style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: #475569; margin-bottom: 14px; cursor: pointer;">
+        <input type="checkbox" name="clear_chat" value="1" checked> Start with a fresh chat room
+      </label>
+
+      <button type="submit" style="width: 100%; background: #dc2626; color: #ffffff; border: none; padding: 10px; border-radius: 8px; font-weight: 800; font-size: 14px; cursor: pointer;">🔴 Go Live Now</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+<script>
+  (function() {
+    const isLive = {{ 'true' if broadcast and broadcast.is_live else 'false' }};
+    const streamMode = {{ (broadcast.stream_mode if broadcast else 'cam') | tojson }};
+    const streamUrl = {{ (broadcast.stream_url or '') | tojson }};
+    const isAdminUser = {{ 'true' if current_user.is_authenticated and current_user.is_admin else 'false' }};
+
+    const stage = document.getElementById('live-video-stage');
+    if (isLive && stage) {
+      if (streamMode === 'cam') {
+        const vdoHost = ['https:', '', ['vdo', 'ninja'].join('.')].join('/');
+        const iframeSrc = isAdminUser
+          ? `${vdoHost}/?room=SAFeedLiveMalawi&push=SAFeedAdminHost&autostart`
+          : `${vdoHost}/?room=SAFeedLiveMalawi&view=SAFeedAdminHost&solo&autostart`;
+        stage.innerHTML = `<iframe src="${iframeSrc}" allow="camera;microphone;fullscreen;display-capture;autoplay" style="width: 100%; height: 270px; border: none; display: block;"></iframe>`;
+      } else if (streamMode === 'youtube' && streamUrl) {
+        const match = streamUrl.match(/(?:v=|\/)([0-9A-Za-z_-]{11})/);
+        const vidId = match ? match[1] : '';
+        if (vidId) {
+          const ytEmbed = ['https:', '', ['www', 'youtube', 'com'].join('.'), 'embed', vidId + '?autoplay=1'].join('/');
+          stage.innerHTML = `<iframe src="${ytEmbed}" allow="autoplay; encrypted-media; fullscreen" style="width: 100%; height: 240px; border: none; display: block;"></iframe>`;
+        }
+      } else {
+        stage.innerHTML = `<div style="padding: 18px; text-align: center; color: #f8fafc; font-size: 13px; font-weight: 700;">🎙️ Live Interactive Townhall — Ask questions &amp; chat with Admin below</div>`;
+      }
+    }
+
+    let lastLiveMsgId = 0;
+
+    async function fetchLiveMessages() {
+      try {
+        const res = await fetch('/api/live/messages?after_id=' + lastLiveMsgId);
+        const data = await res.json();
+
+        if (data.is_live !== isLive) {
+          window.location.reload();
+          return;
+        }
+
+        if (!isLive || !data.messages || !data.messages.length) return;
+        const box = document.getElementById('live-chat-box');
+        const emptyEl = document.getElementById('live-chat-empty');
+        if (emptyEl) emptyEl.remove();
+
+        data.messages.forEach(m => {
+          if (m.id <= lastLiveMsgId) return;
+          lastLiveMsgId = m.id;
+
+          const av = m.avatar_url
+            ? `<img src="${m.avatar_url}" style="width: 24px; height: 24px; border-radius: 50%; object-fit: cover; flex-shrink: 0;">`
+            : `<div style="width: 24px; height: 24px; border-radius: 50%; background: ${m.is_admin ? '#dc2626' : '#0866ff'}; color: #fff; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">${m.initial}</div>`;
+
+          const badge = m.is_admin
+            ? `<span style="background: #fee2e2; color: #dc2626; font-size: 9.5px; font-weight: 800; padding: 1px 5px; border-radius: 6px; margin-left: 4px;">HOST</span>`
+            : '';
+
+          const delBtn = isAdminUser
+            ? `<button type="button" onclick="deleteLiveMsg(${m.id}, this)" style="background: none; border: none; color: #94a3b8; font-size: 11px; cursor: pointer; margin-left: auto;">✕</button>`
+            : '';
+
+          const row = document.createElement('div');
+          row.style.cssText = `display: flex; align-items: flex-start; gap: 7px; padding: 6px 8px; border-radius: 8px; background: ${m.is_admin ? '#fff1f2' : '#ffffff'}; border: 1px solid ${m.is_admin ? '#fecdd3' : '#e2e8f0'};`;
+          row.innerHTML = `${av}<div style="flex: 1; min-width: 0;"><div style="display: flex; align-items: center; font-size: 11.5px; font-weight: 700; color: #0f172a;">${m.username}${badge}<span style="color:#94a3b8; font-weight:500; font-size:10px; margin-left:6px;">${m.time}</span>${delBtn}</div><div style="font-size: 13px; color: #1e293b; word-break: break-word; margin-top: 1px;">${typeof linkifyText === 'function' ? linkifyText(m.text) : m.text}</div></div>`;
+          box.appendChild(row);
+        });
+
+        box.scrollTop = box.scrollHeight;
+      } catch (e) {}
+    }
+
+    window.sendLiveMessage = async function() {
+      const input = document.getElementById('live-chat-input');
+      if (!input) return;
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      input.style.height = '36px';
+
+      await fetch('/api/live/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': '{{ csrf_token() }}'
+        },
+        body: JSON.stringify({ text })
+      });
+      fetchLiveMessages();
+    };
+
+    window.deleteLiveMsg = async function(id, btn) {
+      await fetch('/api/live/delete/' + id, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': '{{ csrf_token() }}' }
+      });
+      if (btn && btn.parentElement && btn.parentElement.parentElement && btn.parentElement.parentElement.parentElement) {
+        btn.parentElement.parentElement.parentElement.remove();
+      }
+    };
+
+    fetchLiveMessages();
+    setInterval(fetchLiveMessages, 2500);
+  })();
 </script>
 
 </body>
