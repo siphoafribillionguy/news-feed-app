@@ -940,6 +940,46 @@
         </div>
         {% endif %}
 
+        <!-- Real-Time Bible Story Avatar Video Generator -->
+        <div class="card" style="padding: 14px; margin-bottom: 14px; border-top: 3px solid #d97706; text-align: left;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <div>
+              <div style="font-size: 14.5px; font-weight: 800; color: #050505;">🎬 Bible Story Avatar Video Studio</div>
+              <div style="font-size: 11.5px; color: #65676b;">Type any Bible chapter to generate an animated avatar video</div>
+            </div>
+            <span style="background: #fef3c7; color: #b45309; font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 10px;">KJV Studio</span>
+          </div>
+
+          <!-- Chapter Input & Generate Button -->
+          <div style="display: flex; gap: 6px; align-items: center; margin-bottom: 10px;">
+            <input type="text" id="bible-video-chapter" onkeydown="if(event.key==='Enter') generateBibleStoryVideo()" placeholder="Enter chapter (e.g. Psalm 23, Daniel 6, Luke 2)..." style="flex: 1; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 18px; font-size: 13px;">
+            <button type="button" id="btn-gen-bible-video" onclick="generateBibleStoryVideo()" style="background: #d97706; color: #ffffff; border: none; border-radius: 18px; padding: 8px 14px; font-size: 12.5px; font-weight: 800; cursor: pointer; flex-shrink: 0;">🎬 Generate</button>
+          </div>
+
+          <!-- Real-Time Rendering Progress -->
+          <div id="bible-video-status" style="display: none; background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 10px; margin-bottom: 10px;">
+            <div id="bible-video-status-text" style="font-size: 12px; font-weight: 700; color: #92400e; margin-bottom: 6px;">Preparing biblical scene...</div>
+            <div style="width: 100%; height: 6px; background: #fef3c7; border-radius: 4px; overflow: hidden;">
+              <div id="bible-video-progress" style="width: 0%; height: 100%; background: #d97706; transition: width 0.3s ease;"></div>
+            </div>
+          </div>
+
+          <!-- Live Rendering Stage / Final Watchable Video Container -->
+          <div id="bible-video-stage-wrap" style="display: none; background: #0f172a; border-radius: 12px; overflow: hidden; border: 1px solid #1e293b;">
+            <canvas id="bible-story-canvas" width="640" height="360" style="width: 100%; height: auto; display: block;"></canvas>
+            <video id="bible-generated-player" controls playsinline style="display: none; width: 100%; max-height: 320px; background: #000;"></video>
+
+            <!-- Action Bar: Replay Voice & Delete Video -->
+            <div style="background: #1e293b; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+              <span id="bible-video-cast-label" style="font-size: 11.5px; color: #cbd5e1; font-weight: 700;">Cast: Biblical Narrator</span>
+              <div style="display: flex; gap: 6px;">
+                <button type="button" id="btn-narrate-bible-video" onclick="narrateCurrentBibleVideo()" style="background: #0866ff; color: #fff; border: none; border-radius: 10px; padding: 5px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer;">🔊 Play Voice</button>
+                <button type="button" onclick="deleteBibleStoryVideo()" style="background: #dc2626; color: #fff; border: none; border-radius: 10px; padding: 5px 10px; font-size: 11.5px; font-weight: 800; cursor: pointer;">🗑️ Delete Video</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
 
 
         {% for post in posts %}
@@ -3647,5 +3687,347 @@ function renderStorySlide() {
 </script>
 {% endif %}
 
+<script>
+  (function() {
+    let currentVideoBlobUrl = null;
+    let currentVideoScriptText = '';
+    let activeRenderCancel = false;
+
+    function detectBiblicalCast(reference, fullText) {
+      const combined = (reference + ' ' + fullText).toLowerCase();
+      const cast = [];
+
+      if (/\b(jesus|christ|messiah|saviour|son of man|lamb of god)\b/.test(combined)) {
+        cast.push({ role: 'jesus', name: 'Jesus Christ', robe: '#ffffff', sash: '#dc2626', halo: true });
+      }
+      if (/\b(angel|gabriel|michael|cherub|seraph|heavenly host)\b/.test(combined)) {
+        cast.push({ role: 'angel', name: 'Angel of the Lord', robe: '#f8fafc', sash: '#fbbf24', wings: true, halo: true });
+      }
+      if (/\b(david|solomon|king|pharaoh|nebuchadnezzar|saul|herod|throne)\b/.test(combined)) {
+        cast.push({ role: 'king', name: 'Biblical King', robe: '#6d28d9', sash: '#f59e0b', crown: true, beard: true });
+      }
+      if (/\b(moses|abraham|elijah|elisha|daniel|isaiah|jeremiah|paul|peter|prophet|shepherd)\b/.test(combined)) {
+        cast.push({ role: 'prophet', name: 'Prophet / Patriarch', robe: '#92400e', sash: '#d97706', staff: true, beard: true });
+      }
+      if (!cast.length) {
+        cast.push({ role: 'elder', name: 'Scripture Narrator', robe: '#1d4ed8', sash: '#fbbf24', staff: true, beard: true });
+      }
+      return cast.slice(0, 2); // Show up to 2 main characters in scene
+    }
+
+    function drawBiblicalAvatar(ctx, x, y, scale, character, frameTick, isSpeaking) {
+      ctx.save();
+      ctx.translate(x, y + Math.sin(frameTick * 0.08) * 3);
+      ctx.scale(scale, scale);
+
+      // Radiant Halo for Jesus or Angels
+      if (character.halo) {
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(0, -68, 22, 7, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Animated Angel Wings
+      if (character.wings) {
+        const flap = Math.sin(frameTick * 0.15) * 8;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+        ctx.beginPath();
+        ctx.moveTo(-12, -15);
+        ctx.quadraticCurveTo(-65, -55 + flap, -48, 15);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(12, -15);
+        ctx.quadraticCurveTo(65, -55 + flap, 48, 15);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Flowing Robe
+      ctx.fillStyle = character.robe;
+      ctx.beginPath();
+      ctx.moveTo(-22, -25);
+      ctx.lineTo(22, -25);
+      ctx.lineTo(32, 65);
+      ctx.lineTo(-32, 65);
+      ctx.closePath();
+      ctx.fill();
+
+      // Royal / Prophetic Sash
+      ctx.fillStyle = character.sash;
+      ctx.beginPath();
+      ctx.moveTo(-18, -24);
+      ctx.lineTo(-6, -24);
+      ctx.lineTo(24, 65);
+      ctx.lineTo(12, 65);
+      ctx.closePath();
+      ctx.fill();
+
+      // Head
+      ctx.fillStyle = '#e0a96d';
+      ctx.beginPath();
+      ctx.arc(0, -42, 16, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Hair & Beard
+      ctx.fillStyle = '#292524';
+      ctx.beginPath();
+      ctx.arc(0, -45, 17, Math.PI, Math.PI * 2);
+      ctx.fill();
+      if (character.beard) {
+        ctx.beginPath();
+        ctx.arc(0, -36, 15, 0, Math.PI);
+        ctx.fill();
+      }
+
+      // Golden Crown for Kings
+      if (character.crown) {
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.moveTo(-14, -55);
+        ctx.lineTo(-10, -68);
+        ctx.lineTo(-3, -59);
+        ctx.lineTo(0, -70);
+        ctx.lineTo(3, -59);
+        ctx.lineTo(10, -68);
+        ctx.lineTo(14, -55);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Eyes (with periodic blink)
+      const blink = (frameTick % 90) < 4;
+      ctx.fillStyle = '#1c1917';
+      if (blink) {
+        ctx.fillRect(-8, -44, 5, 1.5);
+        ctx.fillRect(3, -44, 5, 1.5);
+      } else {
+        ctx.beginPath();
+        ctx.arc(-5.5, -44, 2, 0, Math.PI * 2);
+        ctx.arc(5.5, -44, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Animated Speaking Mouth
+      ctx.fillStyle = '#7f1d1d';
+      const mouthOpen = isSpeaking ? Math.abs(Math.sin(frameTick * 0.45)) * 4 + 1 : 1;
+      ctx.beginPath();
+      ctx.ellipse(0, -34, 4, mouthOpen, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Shepherd / Prophet Staff
+      if (character.staff) {
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(32, -55);
+        ctx.lineTo(36, 65);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
+      const words = text.split(' ');
+      let line = '';
+      let currentY = y;
+      for (let n = 0; n < words.length; n++) {
+        const testLine = line + words[n] + ' ';
+        if (ctx.measureText(testLine).width > maxWidth && n > 0) {
+          ctx.fillText(line.trim(), x, currentY);
+          line = words[n] + ' ';
+          currentY += lineHeight;
+        } else {
+          line = testLine;
+        }
+      }
+      ctx.fillText(line.trim(), x, currentY);
+    }
+
+    window.generateBibleStoryVideo = async function() {
+      const chapterInput = document.getElementById('bible-video-chapter');
+      const query = (chapterInput?.value || '').trim();
+      if (!query) return;
+
+      window.deleteBibleStoryVideo(true);
+      activeRenderCancel = false;
+
+      const statusBox = document.getElementById('bible-video-status');
+      const statusText = document.getElementById('bible-video-status-text');
+      const progressBar = document.getElementById('bible-video-progress');
+      const stageWrap = document.getElementById('bible-video-stage-wrap');
+      const canvas = document.getElementById('bible-story-canvas');
+      const player = document.getElementById('bible-generated-player');
+      const genBtn = document.getElementById('btn-gen-bible-video');
+
+      genBtn.disabled = true;
+      statusBox.style.display = 'block';
+      statusText.innerText = `Fetching ${query} (KJV)...`;
+      progressBar.style.width = '15%';
+
+      try {
+        const apiUrl = ['https:', '', ['bible-api', 'com'].join('.'), encodeURIComponent(query) + '?translation=kjv'].join('/');
+        const res = await fetch(apiUrl);
+        const data = await res.json();
+
+        if (!data || !data.verses || !data.verses.length) {
+          statusText.innerText = '❌ Chapter not found. Try e.g. "Psalm 23", "Genesis 1", or "Daniel 6".';
+          genBtn.disabled = false;
+          return;
+        }
+
+        // Limit to first 6 verses so real-time video generation completes quickly (~15 seconds)
+        const verses = data.verses.slice(0, 6);
+        const fullText = verses.map(v => v.text).join(' ');
+        currentVideoScriptText = `${data.reference}. ` + verses.map(v => v.text.replace(/\s+/g, ' ').trim()).join(' ');
+
+        const cast = detectBiblicalCast(data.reference, fullText);
+        document.getElementById('bible-video-cast-label').innerText = 'Cast: ' + cast.map(c => c.name).join(' & ');
+
+        stageWrap.style.display = 'block';
+        canvas.style.display = 'block';
+        player.style.display = 'none';
+
+        // Setup real-time Canvas video recording
+        const stream = canvas.captureStream(24);
+        const chunks = [];
+        let recorder = null;
+        if (typeof MediaRecorder !== 'undefined') {
+          const opts = MediaRecorder.isTypeSupported('video/webm;codecs=vp8') ? { mimeType: 'video/webm;codecs=vp8' } : {};
+          recorder = new MediaRecorder(stream, opts);
+          recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+          recorder.start(200);
+        }
+
+        // Start voice narration simultaneously while rendering
+        window.narrateCurrentBibleVideo();
+
+        const ctx = canvas.getContext('2d');
+        const framesPerVerse = 65; // ~2.7 seconds per verse at 24fps
+        const totalFrames = verses.length * framesPerVerse;
+        let frame = 0;
+
+        function renderStep() {
+          if (activeRenderCancel) {
+            if (recorder && recorder.state !== 'inactive') recorder.stop();
+            return;
+          }
+
+          const verseIdx = Math.min(verses.length - 1, Math.floor(frame / framesPerVerse));
+          const activeVerse = verses[verseIdx];
+
+          // 1. Biblical Sky & Starry Horizon Backdrop
+          const sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
+          sky.addColorStop(0, '#0f172a');
+          sky.addColorStop(0.65, '#312e81');
+          sky.addColorStop(1, '#78350f');
+          ctx.fillStyle = sky;
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          // Glowing Heavenly Light Rays
+          const glow = ctx.createRadialGradient(320, 90, 10, 320, 90, 220);
+          glow.addColorStop(0, 'rgba(253, 224, 71, 0.35)');
+          glow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+          ctx.fillStyle = glow;
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          // Desert / Hills Foreground
+          ctx.fillStyle = '#451a03';
+          ctx.beginPath();
+          ctx.ellipse(320, 360, 420, 95, 0, Math.PI, Math.PI * 2);
+          ctx.fill();
+
+          // 2. Draw Animated Biblical Avatars
+          if (cast.length === 1) {
+            drawBiblicalAvatar(ctx, 320, 185, 1.35, cast[0], frame, true);
+          } else {
+            drawBiblicalAvatar(ctx, 225, 185, 1.25, cast[0], frame, frame % 40 < 20);
+            drawBiblicalAvatar(ctx, 415, 185, 1.25, cast[1], frame + 15, frame % 40 >= 20);
+          }
+
+          // 3. Top Title Banner
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+          ctx.fillRect(0, 0, canvas.width, 36);
+          ctx.fillStyle = '#fbbf24';
+          ctx.font = 'bold 15px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`📖 ${data.reference} (KJV) — Verse ${activeVerse.verse}`, 320, 23);
+
+          // 4. Bottom Scripture Subtitle Box
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
+          ctx.fillRect(20, 258, 600, 88);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '14px Georgia, serif';
+          const cleanLine = ${activeVerse.verse}. ${activeVerse.text.replace(/\s+/g, ' ').trim()};
+          wrapCanvasText(ctx, cleanLine, 320, 282, 570, 20);
+          frame++;
+          const pct = Math.min(100, Math.round((frame / totalFrames) * 100));
+          progressBar.style.width = pct + '%';
+          statusText.innerText = 🎬 Generating animated scene (${pct}%)...;
+          if (frame < totalFrames) {
+          setTimeout(renderStep, 42);
+          } else {
+          // Finish & compile watchable video file
+          if (recorder && recorder.state !== 'inactive') {
+          recorder.onstop = () => {
+          const blob = new Blob(chunks, { type: 'video/webm' });
+          currentVideoBlobUrl = URL.createObjectURL(blob);
+          player.src = currentVideoBlobUrl;
+          canvas.style.display = 'none';
+          player.style.display = 'block';
+          statusText.innerText = ✅ Video ready! Watch below or click Delete Video when finished.;
+          genBtn.disabled = false;
+          };
+          recorder.stop();
+          } else {
+          statusText.innerText = ✅ Scene complete! Tap Delete Video to clear.;
+          genBtn.disabled = false;
+          }
+          }
+          }
+          renderStep();
+          } catch (err) {
+          statusText.innerText = '❌ Error generating video. Check connection and try again.';
+          genBtn.disabled = false;
+          }
+          };
+          window.narrateCurrentBibleVideo = function() {
+          if (!currentVideoScriptText) return;
+          if (typeof window.stopVoiceReading === 'function') window.stopVoiceReading();
+          if ('speechSynthesis' in window) {
+          const utter = new SpeechSynthesisUtterance(currentVideoScriptText);
+          utter.lang = window.selectedLang || 'en';
+          utter.rate = 0.95;
+          window.speechSynthesis.speak(utter);
+          }
+          };
+          window.deleteBibleStoryVideo = function(keepInput = false) {
+          activeRenderCancel = true;
+          if (typeof window.stopVoiceReading === 'function') window.stopVoiceReading();
+          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+          const player = document.getElementById('bible-generated-player');
+          if (player) {
+          player.pause();
+          player.removeAttribute('src');
+          player.load();
+          }
+          if (currentVideoBlobUrl) {
+          URL.revokeObjectURL(currentVideoBlobUrl);
+          currentVideoBlobUrl = null;
+          }
+          currentVideoScriptText = '';
+          document.getElementById('bible-video-stage-wrap').style.display = 'none';
+          document.getElementById('bible-video-status').style.display = 'none';
+          document.getElementById('btn-gen-bible-video').disabled = false;
+          if (!keepInput) {
+          document.getElementById('bible-video-chapter').value = '';
+          }
+          };
+          })();
+</script>
 </body>
 </html>
