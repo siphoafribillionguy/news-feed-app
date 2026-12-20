@@ -1130,28 +1130,39 @@ def api_save_live_clip():
         if not media_url:
             return jsonify({'error': 'Storage rejected video format. Try Chrome/Edge.'}), 500
 
+        # Convert Cloudinary .webm URL to universal .mp4 so <video> tags recognize it
+        if 'cloudinary.com' in media_url and media_url.lower().endswith('.webm'):
+            media_url = media_url[:-5] + '.mp4'
+
         post = Post(content=caption, user_id=current_user.id)
-        if hasattr(post, 'image_url'):
-            post.image_url = media_url
-        elif hasattr(post, 'video_url'):
-            post.video_url = media_url
+        for col in ('image_url', 'video_url', 'media_url', 'file_url'):
+            if hasattr(post, col):
+                setattr(post, col, media_url)
+        if hasattr(post, 'media_type'):
+            post.media_type = 'video'
 
         db.session.add(post)
         db.session.flush()
 
-        # If your app stores post attachments in a PostMedia table, attach it there too
-        if 'PostMedia' in globals():
-            media_obj = PostMedia(post_id=post.id)
-            for col in ('url', 'media_url', 'file_url', 'image_url'):
-                if hasattr(media_obj, col):
-                    setattr(media_obj, col, media_url)
-                    break
-            if hasattr(media_obj, 'media_type'):
-                media_obj.media_type = 'video'
-            db.session.add(media_obj)
+        # Automatically detect any child media relationship on Post (e.g. post.media)
+        for rel in Post.__mapper__.relationships:
+            target_cls = rel.mapper.class_
+            if any(hasattr(target_cls, c) for c in ('url', 'media_url', 'file_url', 'image_url', 'filename')):
+                fk_cols = [c.name for c in rel.local_remote_pairs[0]]
+                fk_name = rel.local_remote_pairs[0][1].name
+                media_item = target_cls(**{fk_name: post.id})
+                for col in ('url', 'media_url', 'file_url', 'image_url', 'filename'):
+                    if hasattr(media_item, col):
+                        setattr(media_item, col, media_url)
+                        break
+                if hasattr(media_item, 'media_type'):
+                    media_item.media_type = 'video'
+                db.session.add(media_item)
+                break
 
         db.session.commit()
 
+        
 
         try:
             all_ids = [u.id for u in User.query.filter(User.id != current_user.id).all()]
