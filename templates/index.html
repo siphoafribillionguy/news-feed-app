@@ -4972,253 +4972,187 @@ function renderStorySlide() {
 </script>-->
 <script>
   (function() {
-    let movieSessionId = 0;
-    let movieTimer = null;
-    let filmAudioCtx = null;
-    let movieVoiceOn = true;
-    let moviePaused = false;
-    let savedMovieData = null;
+    let mid = 0, tmr = null, actx = null, von = true, psd = false, mov = null;
 
-    function startAmbientScore() {
-      stopAmbientScore();
+    function scoreOn() {
+      scoreOff();
       try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        filmAudioCtx = new AudioCtx();
-        const gain = filmAudioCtx.createGain();
-        gain.gain.setValueAtTime(0.001, filmAudioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.055, filmAudioCtx.currentTime + 1.5);
-        gain.connect(filmAudioCtx.destination);
-        [146.83, 220.00, 293.66, 349.23].forEach((freq, i) => {
-          const osc = filmAudioCtx.createOscillator();
-          osc.type = i % 2 === 0 ? 'sine' : 'triangle';
-          osc.frequency.setValueAtTime(freq, filmAudioCtx.currentTime);
-          osc.connect(gain);
-          osc.start();
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        actx = new AC();
+        const g = actx.createGain();
+        g.gain.setValueAtTime(0.04, actx.currentTime);
+        g.connect(actx.destination);
+        [146.83, 220.00, 293.66].forEach((f, i) => {
+          const o = actx.createOscillator();
+          o.type = i ? 'triangle' : 'sine';
+          o.frequency.value = f;
+          o.connect(g);
+          o.start();
         });
       } catch (e) {}
     }
 
-    function stopAmbientScore() {
-      if (filmAudioCtx) {
-        try { filmAudioCtx.close(); } catch (e) {}
-        filmAudioCtx = null;
-      }
+    function scoreOff() {
+      if (actx) { try { actx.close(); } catch (e) {} actx = null; }
     }
 
     window.toggleBibleMovieVoice = function() {
-      movieVoiceOn = !movieVoiceOn;
-      const btn = document.getElementById('btn-narrate-bible-video');
-      if (btn) btn.style.background = movieVoiceOn ? '#0866ff' : '#64748b';
-      if (!movieVoiceOn && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      von = !von;
+      const b = document.getElementById('btn-narrate-bible-video');
+      if (b) b.style.background = von ? '#0866ff' : '#64748b';
+      if (!von && 'speechSynthesis' in window) window.speechSynthesis.cancel();
     };
 
     window.toggleBibleMoviePause = function() {
-      if (!savedMovieData) return;
-      moviePaused = !moviePaused;
-      if ('speechSynthesis' in window) {
-        moviePaused ? window.speechSynthesis.pause() : window.speechSynthesis.resume();
-      }
+      if (!mov) return;
+      psd = !psd;
+      if ('speechSynthesis' in window) psd ? window.speechSynthesis.pause() : window.speechSynthesis.resume();
     };
 
     window.replayBibleStoryMovie = function() {
-      if (savedMovieData) playChapterOnCanvas(savedMovieData);
+      if (mov) runMovie(mov);
     };
 
-    window.deleteBibleStoryVideo = function(keepInput = false) {
-      clearTimeout(movieTimer);
-      movieSessionId++;
-      savedMovieData = null;
-      moviePaused = false;
-      stopAmbientScore();
-      if (typeof window.stopVoiceReading === 'function') window.stopVoiceReading();
+    window.deleteBibleStoryVideo = function(keep) {
+      clearTimeout(tmr); mid++; mov = null; psd = false; scoreOff();
+      if (window.stopVoiceReading) window.stopVoiceReading();
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-
-      const canvas = document.getElementById('bible-story-canvas');
-      if (canvas) canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
-
+      const c = document.getElementById('bible-story-canvas');
+      if (c) c.getContext('2d').clearRect(0, 0, c.width, c.height);
       document.getElementById('bible-video-stage-wrap').style.display = 'none';
       document.getElementById('bible-video-status').style.display = 'none';
       document.getElementById('btn-gen-bible-video').disabled = false;
-      if (!keepInput) document.getElementById('bible-video-chapter').value = '';
+      if (!keep) document.getElementById('bible-video-chapter').value = '';
     };
 
     window.generateBibleStoryVideo = async function() {
-      const query = (document.getElementById('bible-video-chapter')?.value || '').trim();
-      if (!query) return;
-
+      const q = (document.getElementById('bible-video-chapter')?.value || '').trim();
+      if (!q) return;
       window.deleteBibleStoryVideo(true);
-      const statusBox = document.getElementById('bible-video-status');
-      const statusText = document.getElementById('bible-video-status-text');
-      const progressBar = document.getElementById('bible-video-progress');
-      const genBtn = document.getElementById('btn-gen-bible-video');
 
-      genBtn.disabled = true;
-      statusBox.style.display = 'block';
-      statusText.innerText = `Fetching full chapter: ${query} (KJV)...`;
-      progressBar.style.width = '15%';
+      const sBox = document.getElementById('bible-video-status');
+      const sTxt = document.getElementById('bible-video-status-text');
+      const pBar = document.getElementById('bible-video-progress');
+      const btn = document.getElementById('btn-gen-bible-video');
+
+      btn.disabled = true;
+      sBox.style.display = 'block';
+      sTxt.innerText = 'Loading ' + q + ' (KJV)...';
+      pBar.style.width = '15%';
 
       try {
-        const apiUrl = ['https:', '', ['bible-api', 'com'].join('.'), encodeURIComponent(query) + '?translation=kjv'].join('/');
-        const res = await fetch(apiUrl);
-        const data = await res.json();
-
+        const url = ['https:', '', ['bible-api', 'com'].join('.'), encodeURIComponent(q) + '?translation=kjv'].join('/');
+        const data = await (await fetch(url)).json();
         if (!data || !data.verses || !data.verses.length) {
-          statusText.innerText = 'Chapter not found. Try e.g. "Psalm 23", "Daniel 6", or "Luke 2".';
-          genBtn.disabled = false;
+          sTxt.innerText = 'Chapter not found. Try Psalm 23, Daniel 6, or Luke 2.';
+          btn.disabled = false;
           return;
         }
+        const full = data.verses.map(v => v.text).join(' ');
+        const scene = window.detectBiblicalScene ? window.detectBiblicalScene(data.reference, full) : 'desert';
+        const cast = window.detectBiblicalCast ? window.detectBiblicalCast(data.reference, full) : [{ name: 'Narrator', robe: '#1e3a8a', sash: '#eab308', staff: true, beard: true }];
 
-        const fullText = data.verses.map(v => v.text).join(' ');
-        const sceneType = window.detectBiblicalScene(data.reference, fullText);
-        const cast = window.detectBiblicalCast(data.reference, fullText);
-
-        savedMovieData = { reference: data.reference, verses: data.verses, sceneType, cast };
+        mov = { ref: data.reference, verses: data.verses, scene, cast };
         document.getElementById('bible-video-cast-label').innerText = 'Starring: ' + cast.map(c => c.name).join(' & ');
-        genBtn.disabled = false;
-        playChapterOnCanvas(savedMovieData);
-      } catch (err) {
-        statusText.innerText = 'Error loading chapter. Check your internet connection.';
-        genBtn.disabled = false;
+        btn.disabled = false;
+        runMovie(mov);
+      } catch (e) {
+        sTxt.innerText = 'Network error loading chapter.';
+        btn.disabled = false;
       }
     };
 
-    function playChapterOnCanvas(movie) {
-      clearTimeout(movieTimer);
-      movieSessionId++;
-      const session = movieSessionId;
-      moviePaused = false;
-
-      if (typeof window.stopVoiceReading === 'function') window.stopVoiceReading();
+    function runMovie(m) {
+      clearTimeout(tmr);
+      const id = ++mid;
+      psd = false;
+      if (window.stopVoiceReading) window.stopVoiceReading();
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
 
-      const stageWrap = document.getElementById('bible-video-stage-wrap');
-      const canvas = document.getElementById('bible-story-canvas');
-      const statusBox = document.getElementById('bible-video-status');
-      const statusText = document.getElementById('bible-video-status-text');
-      const progressBar = document.getElementById('bible-video-progress');
+      const wrap = document.getElementById('bible-video-stage-wrap');
+      const c = document.getElementById('bible-story-canvas');
+      const sTxt = document.getElementById('bible-video-status-text');
+      const pBar = document.getElementById('bible-video-progress');
+      wrap.style.display = 'block';
+      c.style.display = 'block';
+      scoreOn();
 
-      stageWrap.style.display = 'block';
-      canvas.style.display = 'block';
-      statusBox.style.display = 'block';
-      startAmbientScore();
+      const ctx = c.getContext('2d'), w = c.width, h = c.height, vs = m.verses;
+      let ph = 'intro', gf = 0, lf = 0, vi = 0, done = false, minF = 70;
 
-      const ctx = canvas.getContext('2d');
-      const w = canvas.width, h = canvas.height, verses = movie.verses;
-      let phase = 'intro', globalFrame = 0, localFrame = 0, verseIdx = 0;
-      let verseSpeechDone = false, minFramesForVerse = 70;
-
-      function startVerseNarration(idx) {
-        verseSpeechDone = false;
-        const cleanVerse = verses[idx].text.replace(/\s+/g, ' ').trim();
-        minFramesForVerse = Math.max(65, Math.ceil(cleanVerse.length * 1.35));
-
-        if (!movieVoiceOn || !('speechSynthesis' in window)) {
-          verseSpeechDone = true;
-          return;
-        }
+      function speak(i) {
+        done = false;
+        const t = vs[i].text.replace(/\s+/g, ' ').trim();
+        minF = Math.max(60, Math.ceil(t.length * 1.3));
+        if (!von || !('speechSynthesis' in window)) { done = true; return; }
         window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(cleanVerse);
-        utter.lang = window.selectedLang || 'en';
-        utter.rate = 0.94;
-        utter.onend = () => { if (session === movieSessionId) verseSpeechDone = true; };
-        utter.onerror = () => { if (session === movieSessionId) verseSpeechDone = true; };
-        window.speechSynthesis.speak(utter);
+        const u = new SpeechSynthesisUtterance(t);
+        u.lang = window.selectedLang || 'en';
+        u.rate = 0.94;
+        u.onend = u.onerror = () => { if (id === mid) done = true; };
+        window.speechSynthesis.speak(u);
       }
 
-      function tick() {
-        if (session !== movieSessionId) return;
-        if (moviePaused) { movieTimer = setTimeout(tick, 100); return; }
+      function step() {
+        if (id !== mid) return;
+        if (psd) { tmr = setTimeout(step, 100); return; }
 
-        if (phase === 'intro') {
-          ctx.fillStyle = '#030712';
-          ctx.fillRect(0, 0, w, h);
-          const alpha = Math.min(1, localFrame / 18);
-          ctx.fillStyle = `rgba(251, 191, 36, ${alpha})`;
-          ctx.font = 'bold 13px system-ui, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText('SA FEED MOTION PICTURES PRESENTS', w / 2, 135);
-          ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
-          ctx.font = 'bold 28px Georgia, serif';
-          ctx.fillText(movie.reference.toUpperCase(), w / 2, 180);
-          ctx.fillStyle = `rgba(148, 163, 184, ${alpha})`;
-          ctx.font = 'italic 13.5px Georgia, serif';
-          ctx.fillText(`Complete Chapter (${verses.length} Verses) • King James Version`, w / 2, 212);
-
-          statusText.innerText = `Opening ${movie.reference} (${verses.length} verses)...`;
-          progressBar.style.width = '5%';
-          if (++localFrame >= 45) {
-            phase = 'verses'; verseIdx = 0; localFrame = 0;
-            startVerseNarration(0);
-          }
-        } else if (phase === 'verses') {
-          const activeVerse = verses[verseIdx];
-          const progressInVerse = Math.min(1, localFrame / minFramesForVerse);
-
+        if (ph === 'intro') {
+          ctx.fillStyle = '#030712'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('SA FEED MOTION PICTURES', w / 2, 140);
+          ctx.fillStyle = '#fff'; ctx.font = 'bold 26px Georgia, serif';
+          ctx.fillText(m.ref.toUpperCase(), w / 2, 180);
+          sTxt.innerText = 'Starting ' + m.ref + ' (' + vs.length + ' verses)...';
+          pBar.style.width = '5%';
+          if (++lf >= 40) { ph = 'v'; vi = 0; lf = 0; speak(0); }
+        } else if (ph === 'v') {
+          const v = vs[vi], pr = Math.min(1, lf / minF);
           ctx.save();
-          const camZoom = 1.0 + progressInVerse * 0.08;
-          const camPanX = Math.sin(verseIdx * 1.7) * 14 * progressInVerse;
-          ctx.translate(w / 2 + camPanX, h / 2);
-          ctx.scale(camZoom, camZoom);
+          ctx.translate(w / 2 + Math.sin(vi) * 12 * pr, h / 2);
+          ctx.scale(1 + pr * 0.07, 1 + pr * 0.07);
           ctx.translate(-w / 2, -h / 2);
-
-          window.drawCinematicBackdrop(ctx, w, h, movie.sceneType, globalFrame);
-          const isTalking = !verseSpeechDone || (localFrame < minFramesForVerse);
-          if (movie.cast.length === 1) {
-            window.drawBiblicalAvatar(ctx, 320, 185, 1.38, movie.cast[0], globalFrame, isTalking);
-          } else {
-            const firstSpeaking = (verseIdx % 2 === 0);
-            window.drawBiblicalAvatar(ctx, 220, 185, 1.28, movie.cast[0], globalFrame, isTalking && firstSpeaking);
-            window.drawBiblicalAvatar(ctx, 420, 185, 1.28, movie.cast[1], globalFrame + 14, isTalking && !firstSpeaking);
+          if (window.drawCinematicBackdrop) window.drawCinematicBackdrop(ctx, w, h, m.scene, gf);
+          const tk = !done || lf < minF;
+          if (window.drawBiblicalAvatar) {
+            if (m.cast.length === 1) window.drawBiblicalAvatar(ctx, 320, 185, 1.35, m.cast[0], gf, tk);
+            else {
+              window.drawBiblicalAvatar(ctx, 220, 185, 1.25, m.cast[0], gf, tk && vi % 2 === 0);
+              window.drawBiblicalAvatar(ctx, 420, 185, 1.25, m.cast[1], gf + 12, tk && vi % 2 === 1);
+            }
           }
           ctx.restore();
 
-          ctx.fillStyle = '#000000';
-          ctx.fillRect(0, 0, w, 34);
-          ctx.fillRect(0, h - 92, w, 92);
+          ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, 32); ctx.fillRect(0, h - 90, w, 90);
+          ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'left';
+          ctx.fillText(m.ref + ' (KJV) • VERSE ' + v.verse + ' OF ' + vs.length, 16, 21);
 
-          ctx.fillStyle = 'rgba(251, 191, 36, 0.95)';
-          ctx.font = 'bold 12px system-ui, sans-serif';
-          ctx.textAlign = 'left';
-          ctx.fillText(`${movie.reference} (KJV) • VERSE ${activeVerse.verse} OF ${verses.length}`, 18, 22);
+          ctx.fillStyle = '#fff'; ctx.font = '14px Georgia, serif'; ctx.textAlign = 'center';
+          const line = v.verse + '. ' + v.text.replace(/\s+/g, ' ').trim();
+          if (window.wrapCanvasText) window.wrapCanvasText(ctx, line, w / 2, h - 62, 595, 20);
 
-          ctx.fillStyle = '#f8fafc';
-          ctx.font = '14px Georgia, serif';
-          ctx.textAlign = 'center';
-          const cleanLine = `${activeVerse.verse}. ${activeVerse.text.replace(/\s+/g, ' ').trim()}`;
-          window.wrapCanvasText(ctx, cleanLine, w / 2, h - 64, 595, 20);
-
-          const pct = Math.min(96, Math.round(((verseIdx + progressInVerse) / verses.length) * 90) + 5);
-          progressBar.style.width = pct + '%';
-          statusText.innerText = `Playing ${movie.reference} — Verse ${activeVerse.verse} of ${verses.length}`;
-
-          if (++localFrame >= minFramesForVerse && verseSpeechDone) {
-            verseIdx++; localFrame = 0;
-            verseIdx < verses.length ? startVerseNarration(verseIdx) : (phase = 'outro');
+          pBar.style.width = Math.min(96, Math.round(((vi + pr) / vs.length) * 90) + 5) + '%';
+          sTxt.innerText = 'Playing ' + m.ref + ' — Verse ' + v.verse + ' of ' + vs.length;
+          if (++lf >= minF && done) {
+            vi++; lf = 0;
+            vi < vs.length ? speak(vi) : (ph = 'end');
           }
-        } else if (phase === 'outro') {
-          ctx.fillStyle = '#030712';
-          ctx.fillRect(0, 0, w, h);
-          ctx.fillStyle = '#fbbf24';
-          ctx.font = 'bold 28px Georgia, serif';
-          ctx.textAlign = 'center';
-          ctx.fillText('AMEN', w / 2, 160);
-          ctx.fillStyle = '#e2e8f0';
-          ctx.font = '14px system-ui, sans-serif';
-          ctx.fillText(Completed ${movie.reference} (${verses.length} Verses), w / 2, 194);
-          ctx.fillStyle = '#94a3b8';
-          ctx.font = '12px system-ui, sans-serif';
-          ctx.fillText('Tap Replay below to watch again, or Delete to close', w / 2, 222);
-          progressBar.style.width = '100%';
-          statusText.innerText = Finished ${movie.reference}. Tap Replay or Delete Video.;
-          if (++localFrame >= 45) { stopAmbientScore(); return; }
-          }
-          globalFrame++;
-          movieTimer = setTimeout(tick, 42);
-          }
-          tick();
-          }
-          })();
+        } else {
+          ctx.fillStyle = '#030712'; ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 28px Georgia, serif'; ctx.textAlign = 'center';
+          ctx.fillText('AMEN', w / 2, 175);
+          pBar.style.width = '100%';
+          sTxt.innerText = 'Finished ' + m.ref + '. Tap Replay or Delete.';
+          if (++lf >= 40) { scoreOff(); return; }
+        }
+        gf++;
+        tmr = setTimeout(step, 42);
+      }
+      step();
+    }
+  })();
 </script>
+
 </body>
 </html>
