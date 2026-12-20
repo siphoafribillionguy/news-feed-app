@@ -2113,6 +2113,10 @@ function renderStorySlide() {
 </script>
 {% if current_user.is_authenticated and current_user.is_admin %}
 <div id="go-live-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 2600; align-items: center; justify-content: center; padding: 16px;">
+  <button type="button" onclick="openExternalScreenShare()" style="width: 100%; margin-top: 8px; background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; padding: 8px; border-radius: 8px; font-weight: 700; font-size: 12.5px; cursor: pointer;">
+    📲 Share Phone Screen (Opens VDO.Ninja)
+  </button>
+
   <div style="background: #ffffff; border-radius: 14px; max-width: 400px; width: 100%; padding: 20px; position: relative; text-align: left;">
     <button type="button" onclick="document.getElementById('go-live-modal').style.display='none'" style="position: absolute; top: 12px; right: 12px; background: #f0f2f5; border: none; border-radius: 50%; width: 28px; height: 28px; font-weight: 700; cursor: pointer;">✕</button>
     <h3 style="margin: 0 0 12px; font-size: 17px; color: #dc2626;">🔴 Start Live Broadcast</h3>
@@ -2249,10 +2253,27 @@ function renderStorySlide() {
   })();
 </script>-->
 <script>
-    const stage = document.getElementById('live-video-stage');
+    
+  (function() {
+    const isLive = {{ 'true' if broadcast and broadcast.is_live else 'false' }};
+    const streamMode = {{ (broadcast.stream_mode if broadcast else 'cam') | tojson }};
+    const streamUrl = {{ (broadcast.stream_url or '') | tojson }};
+    const isAdminUser = {{ 'true' if current_user.is_authenticated and current_user.is_admin else 'false' }};
     const currentUsername = {{ (current_user.username if current_user.is_authenticated else 'Viewer') | tojson }};
     const currentUserId = {{ (current_user.id if current_user.is_authenticated else 0) | tojson }};
+
     let guestOnCam = false;
+    const stage = document.getElementById('live-video-stage');
+
+    window.toggleLiveFullscreen = function() {
+      const card = document.getElementById('live-broadcast-card');
+      const btn = document.getElementById('toggle-live-size-btn');
+      if (!card || !btn) return;
+
+      const isFull = card.classList.toggle('live-fullscreen');
+      btn.innerText = isFull ? '—' : '⛶';
+      btn.title = isFull ? 'Minimize to Feed' : 'Full Screen';
+    };
 
     window.renderLiveVideoStage = function() {
       if (!isLive || !stage) return;
@@ -2262,15 +2283,12 @@ function renderStorySlide() {
         let iframeSrc = '';
 
         if (isAdminUser) {
-          // Admin broadcasts video/audio and sees all co-hosts in the room
           iframeSrc = `${vdoHost}/?room=SAFeedLiveMalawi&push=SAFeedAdminHost&label=Admin&autostart`;
         } else if (guestOnCam) {
-          // Viewer joined as a live video co-host alongside Admin
           const guestStreamId = `SAFeedGuest_${currentUserId}`;
           const safeLabel = encodeURIComponent(currentUsername);
           iframeSrc = `${vdoHost}/?room=SAFeedLiveMalawi&push=${guestStreamId}&label=${safeLabel}&autostart`;
         } else {
-          // Watch-only mode: sees Admin + all active co-hosts in split-screen
           iframeSrc = `${vdoHost}/?room=SAFeedLiveMalawi&scene&autostart`;
         }
 
@@ -2298,6 +2316,82 @@ function renderStorySlide() {
     };
 
     window.renderLiveVideoStage();
+
+    let lastLiveMsgId = 0;
+
+    async function fetchLiveMessages() {
+      try {
+        const res = await fetch('/api/live/messages?after_id=' + lastLiveMsgId);
+        const data = await res.json();
+
+        if (data.is_live !== isLive) {
+          window.location.reload();
+          return;
+        }
+
+        if (!isLive || !data.messages || !data.messages.length) return;
+        const box = document.getElementById('live-chat-box');
+        const emptyEl = document.getElementById('live-chat-empty');
+        if (emptyEl) emptyEl.remove();
+
+        data.messages.forEach(m => {
+          if (m.id <= lastLiveMsgId) return;
+          lastLiveMsgId = m.id;
+
+          const av = m.avatar_url
+            ? `<img src="${m.avatar_url}" style="width: 24px; height: 24px; border-radius: 50%; object-fit: cover; flex-shrink: 0;">`
+            : `<div style="width: 24px; height: 24px; border-radius: 50%; background: ${m.is_admin ? '#dc2626' : '#0866ff'}; color: #fff; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">${m.initial}</div>`;
+
+          const badge = m.is_admin
+            ? `<span style="background: #fee2e2; color: #dc2626; font-size: 9.5px; font-weight: 800; padding: 1px 5px; border-radius: 6px; margin-left: 4px;">HOST</span>`
+            : '';
+
+          const delBtn = isAdminUser
+            ? `<button type="button" onclick="deleteLiveMsg(${m.id}, this)" style="background: none; border: none; color: #94a3b8; font-size: 11px; cursor: pointer; margin-left: auto;">✕</button>`
+            : '';
+
+          const row = document.createElement('div');
+          row.style.cssText = `display: flex; align-items: flex-start; gap: 7px; padding: 6px 8px; border-radius: 8px; background: ${m.is_admin ? '#fff1f2' : '#ffffff'}; border: 1px solid ${m.is_admin ? '#fecdd3' : '#e2e8f0'};`;
+          row.innerHTML = `${av}<div style="flex: 1; min-width: 0;"><div style="display: flex; align-items: center; font-size: 11.5px; font-weight: 700; color: #0f172a;">${m.username}${badge}<span style="color:#94a3b8; font-weight:500; font-size:10px; margin-left:6px;">${m.time}</span>${delBtn}</div><div style="font-size: 13px; color: #1e293b; word-break: break-word; margin-top: 1px;">${typeof linkifyText === 'function' ? linkifyText(m.text) : m.text}</div></div>`;
+          box.appendChild(row);
+        });
+
+        box.scrollTop = box.scrollHeight;
+      } catch (e) {}
+    }
+
+    window.sendLiveMessage = async function() {
+      const input = document.getElementById('live-chat-input');
+      if (!input) return;
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      input.style.height = '36px';
+
+      await fetch('/api/live/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': '{{ csrf_token() }}'
+        },
+        body: JSON.stringify({ text })
+      });
+      fetchLiveMessages();
+    };
+
+    window.deleteLiveMsg = async function(id, btn) {
+      await fetch('/api/live/delete/' + id, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': '{{ csrf_token() }}' }
+      });
+      if (btn && btn.parentElement && btn.parentElement.parentElement && btn.parentElement.parentElement.parentElement) {
+        btn.parentElement.parentElement.parentElement.remove();
+      }
+    };
+
+    fetchLiveMessages();
+    setInterval(fetchLiveMessages, 2500);
+  })();
 
 
 </script>
@@ -2464,6 +2558,10 @@ function renderStorySlide() {
     btn.innerText = isFull ? '—' : '⛶';
     btn.title = isFull ? 'Minimize to Feed' : 'Full Screen';
   }
+  window.openExternalScreenShare = function() {
+    const vdoUrl = ['https:', '', ['vdo', 'ninja'].join('.'), '?room=SAFeedLiveMalawi&push=SAFeedAdminScreen&label=AdminScreen'].join('/');
+    window.open(vdoUrl, '_blank', 'noopener,noreferrer');
+  };
 
 </script>
 {% endif %}
