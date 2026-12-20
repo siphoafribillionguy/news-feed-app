@@ -787,6 +787,33 @@
             </div>
             <div id="feed-map" style="width: 100%; height: 220px; border-radius: 10px; z-index: 1;"></div>
         </div>
+        {% if current_user.is_authenticated and current_user.is_admin %}
+        <div class="card" style="padding: 12px; margin-bottom: 14px; background: #060913; color: #f8fafc; border: 1px solid #1e293b; text-align: left;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
+            <div>
+              <div style="font-size: 14px; font-weight: 800; color: #f8fafc;">🌌 Admin Celestial &amp; Planetary Orbit</div>
+              <div style="font-size: 11px; color: #94a3b8;">Tap any planet or the Sun to inspect celestial data</div>
+            </div>
+            <div style="display: flex; gap: 5px; align-items: center;">
+              <button type="button" id="galaxy-pause-btn" onclick="toggleGalaxyPause()" style="background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 12px; padding: 4px 9px; font-size: 11px; font-weight: 700; cursor: pointer;">⏸ Pause</button>
+              <button type="button" id="galaxy-speed-btn" onclick="cycleGalaxySpeed()" style="background: #1e293b; color: #38bdf8; border: 1px solid #334155; border-radius: 12px; padding: 4px 9px; font-size: 11px; font-weight: 700; cursor: pointer;">1x Speed</button>
+              <button type="button" id="galaxy-labels-btn" onclick="toggleGalaxyLabels()" style="background: #1e293b; color: #a78bfa; border: 1px solid #334155; border-radius: 12px; padding: 4px 9px; font-size: 11px; font-weight: 700; cursor: pointer;">Labels: ON</button>
+            </div>
+          </div>
+
+          <!-- Interactive Deep-Space Canvas -->
+          <div style="position: relative; width: 100%; border-radius: 10px; overflow: hidden; border: 1px solid #1e293b;">
+            <canvas id="admin-galaxy-canvas" style="width: 100%; height: 320px; display: block; cursor: pointer;"></canvas>
+          </div>
+
+          <!-- Selected Celestial Body Info Bar -->
+          <div id="celestial-info-bar" style="margin-top: 8px; background: rgba(30, 41, 59, 0.75); border: 1px solid #334155; border-radius: 8px; padding: 8px 10px; font-size: 12px; color: #e2e8f0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;">
+            <span>☀️ <b>The Sun (G2V Star)</b> — Center of our Solar System • Surface Temp: 5,500°C</span>
+            <span style="color: #38bdf8; font-size: 11px; font-weight: 700;">8 Planets + Asteroid Belt + Comets</span>
+          </div>
+        </div>
+        {% endif %}
+
         <!-- Daily Bible Reflection, Verse Search & Community App Reviews Panel -->
         <div class="card" style="padding: 14px; margin-bottom: 14px; border-top: 3px solid #7c3aed; text-align: left;">
         <!-- Tab Switcher -->
@@ -3381,6 +3408,244 @@ function renderStorySlide() {
       })();
 
 </script>
+{% if current_user.is_authenticated and current_user.is_admin %}
+<script>
+  (function() {
+    const canvas = document.getElementById('admin-galaxy-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    let paused = false;
+    let speedMultiplier = 1;
+    let showLabels = true;
+    let selectedBodyName = 'Sun';
+    let hitTargets = [];
+
+    const bodies = [
+      { name: 'Mercury', r: 3.2, dist: 28, speed: 0.041, color: '#94a3b8', angle: 0.4, info: '☿ <b>Mercury</b> — Closest to Sun • Orbit: 88 Earth days • Temp: 167°C' },
+      { name: 'Venus', r: 4.8, dist: 42, speed: 0.016, color: '#fbbf24', angle: 2.1, info: '♀ <b>Venus</b> — Hottest planet • Orbit: 225 Earth days • Thick CO₂ atmosphere' },
+      { name: 'Earth', r: 5.2, dist: 58, speed: 0.010, color: '#38bdf8', angle: 3.8, hasMoon: true, info: '🌍 <b>Earth</b> — Home world • Orbit: 365.25 days • 1 Moon (Luna)' },
+      { name: 'Mars', r: 4.0, dist: 74, speed: 0.0053, color: '#ef4444', angle: 5.2, info: '♂ <b>Mars</b> — The Red Planet • Orbit: 687 Earth days • 2 Moons (Phobos & Deimos)' },
+      { name: 'Jupiter', r: 9.5, dist: 102, speed: 0.0022, color: '#d97706', angle: 1.1, info: '♃ <b>Jupiter</b> — Gas Giant • Largest planet • 95 known moons' },
+      { name: 'Saturn', r: 8.0, dist: 128, speed: 0.0012, color: '#eab308', angle: 4.5, hasRings: true, info: '♄ <b>Saturn</b> — Ringed Gas Giant • Ice & rock rings • 146 known moons' },
+      { name: 'Uranus', r: 6.2, dist: 150, speed: 0.0007, color: '#22d3ee', angle: 2.7, info: '♅ <b>Uranus</b> — Ice Giant • Rotates on its side • 28 moons' },
+      { name: 'Neptune', r: 6.0, dist: 170, speed: 0.0004, color: '#3b82f6', angle: 0.9, info: '♆ <b>Neptune</b> — Supersonic winds • Furthest major planet • 16 moons' }
+    ];
+
+    // Background stars & asteroid belt particles
+    const stars = Array.from({ length: 130 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      size: Math.random() * 1.5 + 0.3,
+      twinkle: Math.random() * Math.PI * 2
+    }));
+
+    const asteroids = Array.from({ length: 85 }, () => ({
+      angle: Math.random() * Math.PI * 2,
+      distOffset: (Math.random() - 0.5) * 8,
+      size: Math.random() * 1.3 + 0.5,
+      speed: 0.003 + Math.random() * 0.0015
+    }));
+
+    let comet = { x: -50, y: 40, vx: 2.4, vy: 0.9, active: true };
+    let moonAngle = 0;
+
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    window.toggleGalaxyPause = function() {
+      paused = !paused;
+      const btn = document.getElementById('galaxy-pause-btn');
+      if (btn) btn.innerText = paused ? '▶ Play' : '⏸ Pause';
+    };
+
+    window.cycleGalaxySpeed = function() {
+      speedMultiplier = speedMultiplier === 1 ? 3 : (speedMultiplier === 3 ? 6 : 1);
+      const btn = document.getElementById('galaxy-speed-btn');
+      if (btn) btn.innerText = speedMultiplier + 'x Speed';
+    };
+
+    window.toggleGalaxyLabels = function() {
+      showLabels = !showLabels;
+      const btn = document.getElementById('galaxy-labels-btn');
+      if (btn) btn.innerText = showLabels ? 'Labels: ON' : 'Labels: OFF';
+    };
+
+    canvas.addEventListener('click', function(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      const clickY = e.clientY - rect.top;
+
+      for (const item of hitTargets) {
+        const dx = clickX - item.x;
+        const dy = clickY - item.y;
+        if (Math.sqrt(dx * dx + dy * dy) <= item.hitR) {
+          selectedBodyName = item.name;
+          const bar = document.getElementById('celestial-info-bar');
+          if (bar) bar.innerHTML = `<span>${item.info}</span>`;
+          break;
+        }
+      }
+    });
+
+    function drawGalaxy() {
+      const w = canvas.getBoundingClientRect().width;
+      const h = canvas.getBoundingClientRect().height;
+      const cx = w / 2;
+      const cy = h / 2;
+      const scale = Math.min(w, h) / 370;
+
+      // Deep space background with subtle Milky Way nebula glow
+      ctx.fillStyle = '#050811';
+      ctx.fillRect(0, 0, w, h);
+
+      const nebula = ctx.createRadialGradient(cx, cy, 10, cx, cy, Math.max(w, h) * 0.6);
+      nebula.addColorStop(0, 'rgba(56, 189, 248, 0.12)');
+      nebula.addColorStop(0.5, 'rgba(124, 58, 237, 0.06)');
+      nebula.addColorStop(1, 'rgba(5, 8, 17, 0)');
+      ctx.fillStyle = nebula;
+      ctx.fillRect(0, 0, w, h);
+
+      // Twinkling stars
+      stars.forEach(s => {
+        if (!paused) s.twinkle += 0.03;
+        const alpha = 0.35 + Math.sin(s.twinkle) * 0.35;
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+        ctx.beginPath();
+        ctx.arc(s.x * w, s.y * h, s.size, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Shooting Comet
+      if (comet.active) {
+        if (!paused) {
+          comet.x += comet.vx * (speedMultiplier * 0.6);
+          comet.y += comet.vy * (speedMultiplier * 0.6);
+        }
+        const grad = ctx.createLinearGradient(comet.x, comet.y, comet.x - 38, comet.y - 14);
+        grad.addColorStop(0, 'rgba(224, 242, 254, 0.95)');
+        grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(comet.x, comet.y);
+        ctx.lineTo(comet.x - 38, comet.y - 14);
+        ctx.stroke();
+
+        if (comet.x > w + 80 || comet.y > h + 80) {
+          comet.x = -40;
+          comet.y = Math.random() * (h * 0.5);
+        }
+      }
+
+      hitTargets = [];
+
+      // Glowing Sun at center
+      const sunR = 14 * scale;
+      const sunGlow = ctx.createRadialGradient(cx, cy, sunR * 0.2, cx, cy, sunR * 2.4);
+      sunGlow.addColorStop(0, '#fef08a');
+      sunGlow.addColorStop(0.45, '#f59e0b');
+      sunGlow.addColorStop(1, 'rgba(245, 158, 11, 0)');
+      ctx.fillStyle = sunGlow;
+      ctx.beginPath();
+      ctx.arc(cx, cy, sunR * 2.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(cx, cy, sunR, 0, Math.PI * 2);
+      ctx.fill();
+
+      hitTargets.push({
+        name: 'Sun',
+        x: cx,
+        y: cy,
+        hitR: sunR + 8,
+        info: '☀️ <b>The Sun (G2V Star)</b> — Center of our Solar System • Surface Temp: 5,500°C'
+      });
+
+      // Asteroid Belt (between Mars & Jupiter)
+      const beltRadius = 88 * scale;
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+      asteroids.forEach(a => {
+        if (!paused) a.angle += a.speed * speedMultiplier;
+        const r = beltRadius + a.distOffset * scale;
+        const ax = cx + Math.cos(a.angle) * r;
+        const ay = cy + Math.sin(a.angle) * r;
+        ctx.fillRect(ax, ay, a.size, a.size);
+      });
+
+      // Orbiting Planets
+      bodies.forEach(b => {
+        if (!paused) b.angle += b.speed * speedMultiplier;
+        const orbitR = b.dist * scale;
+        const px = cx + Math.cos(b.angle) * orbitR;
+        const py = cy + Math.sin(b.angle) * orbitR;
+        const pr = Math.max(2.5, b.r * scale);
+
+        // Orbit path ring
+        ctx.strokeStyle = selectedBodyName === b.name ? 'rgba(56, 189, 248, 0.55)' : 'rgba(148, 163, 184, 0.16)';
+        ctx.lineWidth = selectedBodyName === b.name ? 1.5 : 1;
+        ctx.beginPath();
+        ctx.arc(cx, cy, orbitR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Saturn's Rings
+        if (b.hasRings) {
+          ctx.strokeStyle = 'rgba(253, 224, 71, 0.65)';
+          ctx.lineWidth = 2.2 * scale;
+          ctx.beginPath();
+          ctx.ellipse(px, py, pr * 2.1, pr * 0.75, -0.35, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Planet Sphere
+        ctx.fillStyle = b.color;
+        ctx.beginPath();
+        ctx.arc(px, py, pr, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Earth's Orbiting Moon
+        if (b.hasMoon) {
+          if (!paused) moonAngle += 0.06 * speedMultiplier;
+          const mx = px + Math.cos(moonAngle) * (pr + 5 * scale);
+          const my = py + Math.sin(moonAngle) * (pr + 5 * scale);
+          ctx.fillStyle = '#e2e8f0';
+          ctx.beginPath();
+          ctx.arc(mx, my, 1.6 * scale, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Planet Label
+        if (showLabels) {
+          ctx.fillStyle = selectedBodyName === b.name ? '#38bdf8' : '#cbd5e1';
+          ctx.font = 'bold 10px system-ui, sans-serif';
+          ctx.fillText(b.name, px + pr + 4, py + 3);
+        }
+
+        hitTargets.push({
+          name: b.name,
+          x: px,
+          y: py,
+          hitR: pr + 10,
+          info: b.info
+        });
+      });
+
+      requestAnimationFrame(drawGalaxy);
+    }
+
+    drawGalaxy();
+  })();
+</script>
+{% endif %}
 
 </body>
 </html>
