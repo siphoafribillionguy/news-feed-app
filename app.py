@@ -1130,9 +1130,28 @@ def api_save_live_clip():
         if not media_url:
             return jsonify({'error': 'Storage rejected video format. Try Chrome/Edge.'}), 500
 
-        post = Post(content=caption, media_url=media_url, user_id=current_user.id)
+        post = Post(content=caption, user_id=current_user.id)
+        if hasattr(post, 'image_url'):
+            post.image_url = media_url
+        elif hasattr(post, 'video_url'):
+            post.video_url = media_url
+
         db.session.add(post)
+        db.session.flush()
+
+        # If your app stores post attachments in a PostMedia table, attach it there too
+        if 'PostMedia' in globals():
+            media_obj = PostMedia(post_id=post.id)
+            for col in ('url', 'media_url', 'file_url', 'image_url'):
+                if hasattr(media_obj, col):
+                    setattr(media_obj, col, media_url)
+                    break
+            if hasattr(media_obj, 'media_type'):
+                media_obj.media_type = 'video'
+            db.session.add(media_obj)
+
         db.session.commit()
+
 
         try:
             all_ids = [u.id for u in User.query.filter(User.id != current_user.id).all()]
