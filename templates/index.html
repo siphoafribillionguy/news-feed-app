@@ -3107,7 +3107,7 @@ function renderStorySlide() {
   })();
 </script>-->
 <script>
-<script>
+
   (function() {
     const worldLanguages = [
       { code: 'en', name: 'English' },
@@ -3355,6 +3355,7 @@ function renderStorySlide() {
       else if (/review/i.test(label)) speakAction('Opening community app reviews.');
       else if (/live/i.test(label)) speakAction('Live broadcast action.');
       else if (/story/i.test(label)) speakAction('Opening 24 hour story.');
+
       else if (/donate/i.test(label)) speakAction('Opening support and donation page.');
       else if (/login|log in/i.test(label)) speakAction('Opening sign in page.');
       else if (/logout|log out/i.test(label)) speakAction('Signing out of your account.');
