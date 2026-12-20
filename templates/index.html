@@ -267,6 +267,64 @@
         margin-right: auto !important;
         }
 
+        /* Whole-Screen Live Broadcast Mode (Mobile & Web) */
+        #live-broadcast-card.live-fullscreen {
+          position: fixed !important;
+          inset: 0 !important;
+          width: 100vw !important;
+          height: 100vh !important;
+          height: 100dvh !important;
+          max-width: none !important;
+          margin: 0 !important;
+          border-radius: 0 !important;
+          border: none !important;
+          z-index: 2450 !important;
+          background: #000000 !important;
+          display: flex !important;
+          flex-direction: column !important;
+          justify-content: space-between !important;
+        }
+
+        #live-broadcast-card.live-fullscreen #live-video-stage {
+          position: absolute !important;
+          inset: 0 !important;
+          width: 100% !important;
+          height: 100% !important;
+          z-index: 1 !important;
+        }
+
+        #live-broadcast-card.live-fullscreen #live-video-stage iframe {
+          width: 100% !important;
+          height: 100% !important;
+        }
+
+        #live-broadcast-card.live-fullscreen .live-top-bar {
+          position: relative !important;
+          z-index: 3 !important;
+          background: linear-gradient(to bottom, rgba(0, 0, 0, 0.8), transparent) !important;
+          padding: 14px 16px !important;
+        }
+
+        #live-broadcast-card.live-fullscreen .live-bottom-chat {
+          position: relative !important;
+          z-index: 3 !important;
+          background: linear-gradient(to top, rgba(0, 0, 0, 0.9) 65%, transparent) !important;
+          padding: 14px 16px 18px !important;
+          max-width: 680px !important;
+          width: 100% !important;
+          margin: 0 auto !important;
+        }
+
+        #live-broadcast-card.live-fullscreen #live-chat-box {
+          max-height: 30vh !important;
+          background: rgba(15, 23, 42, 0.45) !important;
+          backdrop-filter: blur(6px);
+          border: 1px solid rgba(255, 255, 255, 0.15) !important;
+        }
+
+        #live-broadcast-card.live-fullscreen .live-chat-label {
+          color: #f8fafc !important;
+        }
 
     </style>
     
@@ -555,56 +613,61 @@
             </div>
         </div>
         {% endif %}
+
         {% if broadcast and broadcast.is_live %}
-        <div id="live-broadcast-card" class="card" style="padding: 0; margin-bottom: 14px; border: 2px solid #ef4444; overflow: hidden; text-align: left;">
-        <!-- Live Header -->
-        <div style="background: linear-gradient(90deg, #dc2626, #991b1b); color: #ffffff; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+        <div id="live-broadcast-card" class="card live-fullscreen" style="padding: 0; margin-bottom: 14px; border: 2px solid #ef4444; overflow: hidden; text-align: left;">
+          <!-- Top Floating Header -->
+          <div class="live-top-bar" style="background: linear-gradient(90deg, #dc2626, #991b1b); color: #ffffff; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
             <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
-            <span style="background: #ffffff; color: #dc2626; font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 10px; letter-spacing: 0.5px; flex-shrink: 0;">● LIVE</span>
-            <span style="font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ broadcast.title }}</span>
+              <span style="background: #ef4444; color: #ffffff; font-size: 10px; font-weight: 900; padding: 3px 8px; border-radius: 10px; letter-spacing: 0.5px; flex-shrink: 0; box-shadow: 0 2px 6px rgba(0,0,0,0.4);">● LIVE</span>
+              <span style="font-size: 14.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 4px rgba(0,0,0,0.7);">{{ broadcast.title }}</span>
             </div>
-            {% if current_user.is_authenticated and current_user.is_admin %}
+
             <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
-              <button type="button" onclick="openClipRecorder()" style="background: #ffffff; color: #dc2626; border: none; border-radius: 12px; padding: 4px 10px; font-size: 11px; font-weight: 800; cursor: pointer;">⏺ Save 30s Clip</button>
-              <form action="{{ url_for('toggle_live_broadcast') }}" method="POST" style="margin: 0;">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <input type="hidden" name="action" value="stop">
-                <button type="submit" onclick="return confirm('End live broadcast for all users?')" style="background: rgba(0,0,0,0.4); color: #fff; border: 1px solid rgba(255,255,255,0.4); border-radius: 12px; padding: 4px 10px; font-size: 11px; font-weight: 700; cursor: pointer;">End Live</button>
-              </form>
+              {% if current_user.is_authenticated and current_user.is_admin %}
+                <button type="button" onclick="openClipRecorder()" style="background: #ffffff; color: #dc2626; border: none; border-radius: 12px; padding: 5px 10px; font-size: 11px; font-weight: 800; cursor: pointer;">⏺ 30s Clip</button>
+                <form action="{{ url_for('toggle_live_broadcast') }}" method="POST" style="margin: 0;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="action" value="stop">
+                  <button type="submit" onclick="return confirm('End live broadcast for all users?')" style="background: rgba(220,38,38,0.85); color: #fff; border: 1px solid rgba(255,255,255,0.4); border-radius: 12px; padding: 5px 10px; font-size: 11px; font-weight: 700; cursor: pointer;">End</button>
+                </form>
+              {% endif %}
+
+              <!-- Toggle Whole-Screen vs Mini Feed Card -->
+              <button type="button" id="toggle-live-size-btn" onclick="toggleLiveFullscreen()" title="Minimize to Feed" style="width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,0.2); color: #ffffff; border: 1px solid rgba(255,255,255,0.35); font-size: 14px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;">—</button>
             </div>
-            {% endif %}
+          </div>
 
-        </div>
+          <!-- Full-Screen Video / Audio Stage -->
+          <div id="live-video-stage" style="background: #000000; width: 100%; height: 270px; position: relative;"></div>
 
-        <!-- Live Video / Audio Stage -->
-        <div id="live-video-stage" style="background: #0f172a; width: 100%; position: relative;"></div>
-
-        <!-- Live Interactive Chat Area -->
-        <div style="padding: 12px;">
-            <div style="font-size: 12px; font-weight: 800; color: #475569; margin-bottom: 8px; display: flex; justify-content: space-between;">
-            <span>💬 Live Broadcast Chat</span>
-            <span style="color: #16a34a; font-size: 11px;">● Real-time</span>
+          <!-- Bottom Floating Live Interactive Chat -->
+          <div class="live-bottom-chat" style="padding: 12px;">
+            <div class="live-chat-label" style="font-size: 12px; font-weight: 800; color: #475569; margin-bottom: 6px; display: flex; justify-content: space-between;">
+              <span>💬 Live Broadcast Chat</span>
+              <span style="color: #4ade80; font-size: 11px;">● Real-time</span>
             </div>
 
-            <div id="live-chat-box" style="max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; padding: 8px; background: #f8fafc; border: 1px solid #e4e6eb; border-radius: 10px; margin-bottom: 8px;">
-            <div id="live-chat-empty" style="text-align: center; color: #64748b; font-size: 12.5px; padding: 14px;">Welcome to the live broadcast! Say hello to Admin below.</div>
+            <div id="live-chat-box" style="max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; padding: 8px; background: #f8fafc; border: 1px solid #e4e6eb; border-radius: 10px; margin-bottom: 8px;">
+              <div id="live-chat-empty" style="text-align: center; color: #cbd5e1; font-size: 12.5px; padding: 10px;">Welcome to the live broadcast! Say hello to Admin below.</div>
             </div>
 
             {% if current_user.is_authenticated %}
             <div style="display: flex; gap: 6px; align-items: flex-end;">
-            <textarea id="live-chat-input" rows="1" onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); sendLiveMessage(); }" placeholder="Talk with Admin in live broadcast..." style="flex: 1; min-height: 36px; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 18px; font-size: 13px; font-family: inherit; resize: none; overflow-y: hidden; line-height: 1.4; box-sizing: border-box;"></textarea>
-            <button type="button" onclick="sendLiveMessage()" title="Send Live Message" style="width: 34px; height: 34px; border-radius: 50%; background: #dc2626; color: #ffffff; border: none; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer;">
+              <textarea id="live-chat-input" rows="1" onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); sendLiveMessage(); }" placeholder="Talk with Admin in live broadcast..." style="flex: 1; min-height: 36px; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 18px; font-size: 13px; font-family: inherit; resize: none; overflow-y: hidden; line-height: 1.4; box-sizing: border-box;"></textarea>
+              <button type="button" onclick="sendLiveMessage()" title="Send Live Message" style="width: 36px; height: 36px; border-radius: 50%; background: #dc2626; color: #ffffff; border: none; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer;">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-            </button>
+              </button>
             </div>
             {% else %}
-            <div style="text-align: center; font-size: 12.5px; color: #65676b;">
-            <a href="{{ url_for('login') }}" style="color: #dc2626; font-weight: 700; text-decoration: none;">Log in</a> to talk with Admin in the live broadcast.
+            <div style="text-align: center; font-size: 12.5px; color: #f8fafc;">
+              <a href="{{ url_for('login') }}" style="color: #60a5fa; font-weight: 800; text-decoration: none;">Log in</a> to talk with Admin in the live broadcast.
             </div>
             {% endif %}
-        </div>
+          </div>
         </div>
         {% endif %}
+
 
         {% if stories or (current_user.is_authenticated and current_user.is_admin) %}
         <div class="card" style="padding: 12px; margin-bottom: 14px; overflow-x: auto;">
@@ -2332,6 +2395,16 @@ function renderStorySlide() {
       document.getElementById('btn-stop-clip').disabled = false;
     }
   }
+  function toggleLiveFullscreen() {
+  const card = document.getElementById('live-broadcast-card');
+  const btn = document.getElementById('toggle-live-size-btn');
+  if (!card || !btn) return;
+
+  const isFull = card.classList.toggle('live-fullscreen');
+  btn.innerText = isFull ? '—' : '⛶';
+  btn.title = isFull ? 'Minimize to Feed' : 'Full Screen';
+}
+
 </script>
 {% endif %}
 
