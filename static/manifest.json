@@ -2,7 +2,7 @@
   "name": "SA Feed",
   "short_name": "SA Feed",
   "description": "Latest news feed and updates",
-  "start_url": "/login",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",
