@@ -992,7 +992,7 @@ def assetlinks():
       "target": {
         "namespace": "android_app",
         "package_name": "com.onrender.news_feed_app_v7lm.twa",
-        "sha256_cert_fingerprints": ["C5:2D:74:23:D2:A3:33:E3:40:85:F4:43:07:29:D8:78:5D:F4:E5:C6:74:49:15:BB:32:94:FF:1C:C1:36:5A:20"]
+        "sha256_cert_fingerprints": ["8E:AB:C0:99:AB:D8:DA:F3:94:01:E8:AA:95:86:64:F5:B3:32:0D:71:C1:D6:BD:00:D7:71:6D:B4:5E:3E:99:85"]
       }
     }
     ]
