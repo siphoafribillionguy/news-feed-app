@@ -942,18 +942,37 @@
 
         <!-- Real-Time Bible Story Avatar Video Generator -->
         <div class="card" style="padding: 14px; margin-bottom: 14px; border-top: 3px solid #d97706; text-align: left;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-            <div>
-              <div style="font-size: 14.5px; font-weight: 800; color: #050505;">🎬 Bible Story Avatar Video Studio</div>
-              <div style="font-size: 11.5px; color: #65676b;">Type any Bible chapter to generate an animated avatar video</div>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <div style="width: 32px; height: 32px; border-radius: 50%; background: #fef3c7; color: #d97706; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/>
+                  <line x1="7" y1="2" x2="7" y2="22"/>
+                  <line x1="17" y1="2" x2="17" y2="22"/>
+                  <line x1="2" y1="12" x2="22" y2="12"/>
+                  <line x1="2" y1="7" x2="7" y2="7"/>
+                  <line x1="2" y1="17" x2="7" y2="17"/>
+                  <line x1="17" y1="17" x2="22" y2="17"/>
+                  <line x1="17" y1="7" x2="22" y2="7"/>
+                </svg>
+              </div>
+              <div>
+                <div style="font-size: 14.5px; font-weight: 800; color: #050505;">Bible Story Video Studio</div>
+                <div style="font-size: 11.5px; color: #65676b;">Type any chapter to generate an animated movie</div>
+              </div>
             </div>
-            <span style="background: #fef3c7; color: #b45309; font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 10px;">KJV Studio</span>
+            <span style="background: #fef3c7; color: #b45309; font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 10px;">KJV</span>
           </div>
 
-          <!-- Chapter Input & Generate Button -->
+          <!-- Chapter Input & Generate Icon Button -->
           <div style="display: flex; gap: 6px; align-items: center; margin-bottom: 10px;">
             <input type="text" id="bible-video-chapter" onkeydown="if(event.key==='Enter') generateBibleStoryVideo()" placeholder="Enter chapter (e.g. Psalm 23, Daniel 6, Luke 2)..." style="flex: 1; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 18px; font-size: 13px;">
-            <button type="button" id="btn-gen-bible-video" onclick="generateBibleStoryVideo()" style="background: #d97706; color: #ffffff; border: none; border-radius: 18px; padding: 8px 14px; font-size: 12.5px; font-weight: 800; cursor: pointer; flex-shrink: 0;">🎬 Generate</button>
+            <button type="button" id="btn-gen-bible-video" onclick="generateBibleStoryVideo()" title="Generate Bible Movie" aria-label="Generate Bible Movie" style="width: 36px; height: 36px; border-radius: 50%; background: #d97706; color: #ffffff; border: none; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="23 7 16 12 23 17 23 7"/>
+                <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+              </svg>
+            </button>
           </div>
 
           <!-- Real-Time Rendering Progress -->
@@ -965,20 +984,44 @@
           </div>
 
           <!-- Live Rendering Stage / Final Watchable Video Container -->
-          <div id="bible-video-stage-wrap" style="display: none; background: #0f172a; border-radius: 12px; overflow: hidden; border: 1px solid #1e293b;">
-            <canvas id="bible-story-canvas" width="640" height="360" style="width: 100%; height: auto; display: block;"></canvas>
-            <video id="bible-generated-player" controls playsinline style="display: none; width: 100%; max-height: 320px; background: #000;"></video>
+            <!-- Live Canvas Movie Stage -->
+            <div id="bible-video-stage-wrap" style="display: none; background: #0f172a; border-radius: 12px; overflow: hidden; border: 1px solid #1e293b;">
+              <canvas id="bible-story-canvas" width="640" height="360" onclick="toggleBibleMoviePause()" title="Tap screen to Pause/Resume" style="width: 100%; height: auto; display: block; cursor: pointer;"></canvas>
 
-            <!-- Action Bar: Replay Voice & Delete Video -->
-            <div style="background: #1e293b; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
-              <span id="bible-video-cast-label" style="font-size: 11.5px; color: #cbd5e1; font-weight: 700;">Cast: Biblical Narrator</span>
-              <div style="display: flex; gap: 6px;">
-                <button type="button" id="btn-narrate-bible-video" onclick="narrateCurrentBibleVideo()" style="background: #0866ff; color: #fff; border: none; border-radius: 10px; padding: 5px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer;">🔊 Play Voice</button>
-                <button type="button" onclick="deleteBibleStoryVideo()" style="background: #dc2626; color: #fff; border: none; border-radius: 10px; padding: 5px 10px; font-size: 11.5px; font-weight: 800; cursor: pointer;">🗑️ Delete Video</button>
+              <!-- Action Bar: Replay Movie, Voice Toggle & Delete -->
+              <div style="background: #1e293b; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                <span id="bible-video-cast-label" style="font-size: 11.5px; color: #cbd5e1; font-weight: 700;">Starring: Biblical Cast</span>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                  <!-- Replay Whole Chapter Icon -->
+                  <button type="button" onclick="replayBibleStoryMovie()" title="Replay Movie" aria-label="Replay Movie" style="width: 30px; height: 30px; border-radius: 50%; background: #16a34a; color: #ffffff; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="1 4 1 10 7 10"/>
+                      <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+                    </svg>
+                  </button>
+
+                  <!-- Toggle Voice Narration Icon -->
+                  <button type="button" id="btn-narrate-bible-video" onclick="toggleBibleMovieVoice()" title="Mute / Unmute Voice" aria-label="Toggle Voice" style="width: 30px; height: 30px; border-radius: 50%; background: #0866ff; color: #ffffff; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                    </svg>
+                  </button>
+
+                  <!-- Delete Video Trash Icon -->
+                  <button type="button" onclick="deleteBibleStoryVideo()" title="Delete Video" aria-label="Delete Video" style="width: 30px; height: 30px; border-radius: 50%; background: #dc2626; color: #ffffff; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="3 6 5 6 21 6"/>
+                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                    </svg>
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
+
         </div>
+
 
 
 
@@ -4660,7 +4703,7 @@ function renderStorySlide() {
     ctx.fillText(line.trim(), x, currentY);
   };
 </script>
-<script>
+<!--<script>
   (function() {
     let currentVideoBlobUrl = null;
     let currentVideoScriptText = '';
@@ -4926,6 +4969,306 @@ function renderStorySlide() {
       }
       };
       })();
+</script>-->
+<script>
+  (function() {
+    let movieSessionId = 0;
+    let movieTimer = null;
+    let filmAudioCtx = null;
+    let movieVoiceOn = true;
+    let moviePaused = false;
+    let savedMovieData = null;
+
+    function startAmbientScore() {
+      stopAmbientScore();
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        filmAudioCtx = new AudioCtx();
+        const gain = filmAudioCtx.createGain();
+        gain.gain.setValueAtTime(0.001, filmAudioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.055, filmAudioCtx.currentTime + 1.5);
+        gain.connect(filmAudioCtx.destination);
+
+        [146.83, 220.00, 293.66, 349.23].forEach((freq, i) => {
+          const osc = filmAudioCtx.createOscillator();
+          osc.type = i % 2 === 0 ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(freq, filmAudioCtx.currentTime);
+          osc.connect(gain);
+          osc.start();
+        });
+      } catch (e) {}
+    }
+
+    function stopAmbientScore() {
+      if (filmAudioCtx) {
+        try { filmAudioCtx.close(); } catch (e) {}
+        filmAudioCtx = null;
+      }
+    }
+
+    window.toggleBibleMovieVoice = function() {
+      movieVoiceOn = !movieVoiceOn;
+      const btn = document.getElementById('btn-narrate-bible-video');
+      if (btn) btn.style.background = movieVoiceOn ? '#0866ff' : '#64748b';
+      if (!movieVoiceOn && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+
+    window.toggleBibleMoviePause = function() {
+      if (!savedMovieData) return;
+      moviePaused = !moviePaused;
+      if ('speechSynthesis' in window) {
+        if (moviePaused) window.speechSynthesis.pause();
+        else window.speechSynthesis.resume();
+      }
+    };
+
+    window.replayBibleStoryMovie = function() {
+      if (!savedMovieData) return;
+      playChapterOnCanvas(savedMovieData);
+    };
+
+    window.generateBibleStoryVideo = async function() {
+      const chapterInput = document.getElementById('bible-video-chapter');
+      const query = (chapterInput?.value || '').trim();
+      if (!query) return;
+
+      window.deleteBibleStoryVideo(true);
+
+      const statusBox = document.getElementById('bible-video-status');
+      const statusText = document.getElementById('bible-video-status-text');
+      const progressBar = document.getElementById('bible-video-progress');
+      const genBtn = document.getElementById('btn-gen-bible-video');
+
+      genBtn.disabled = true;
+      statusBox.style.display = 'block';
+      statusText.innerText = `Fetching full chapter: ${query} (KJV)...`;
+      progressBar.style.width = '15%';
+
+      try {
+        const apiUrl = ['https:', '', ['bible-api', 'com'].join('.'), encodeURIComponent(query) + '?translation=kjv'].join('/');
+        const res = await fetch(apiUrl);
+        const data = await res.json();
+
+        if (!data || !data.verses || !data.verses.length) {
+          statusText.innerText = 'Chapter not found. Try e.g. "Psalm 23", "Daniel 6", or "Luke 2".';
+          genBtn.disabled = false;
+          return;
+        }
+
+        // Use ALL verses in the chapter so nothing is ever cut off
+        const allVerses = data.verses;
+        const fullText = allVerses.map(v => v.text).join(' ');
+        const sceneType = window.detectBiblicalScene(data.reference, fullText);
+        const cast = window.detectBiblicalCast(data.reference, fullText);
+
+        savedMovieData = {
+          reference: data.reference,
+          verses: allVerses,
+          sceneType: sceneType,
+          cast: cast
+        };
+
+        document.getElementById('bible-video-cast-label').innerText = 'Starring: ' + cast.map(c => c.name).join(' & ');
+        genBtn.disabled = false;
+        playChapterOnCanvas(savedMovieData);
+      } catch (err) {
+        statusText.innerText = 'Error loading chapter. Check your internet connection.';
+        genBtn.disabled = false;
+      }
+    };
+
+    function playChapterOnCanvas(movie) {
+      clearTimeout(movieTimer);
+      movieSessionId++;
+      const session = movieSessionId;
+      moviePaused = false;
+
+      if (typeof window.stopVoiceReading === 'function') window.stopVoiceReading();
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+      const stageWrap = document.getElementById('bible-video-stage-wrap');
+      const canvas = document.getElementById('bible-story-canvas');
+      const statusBox = document.getElementById('bible-video-status');
+      const statusText = document.getElementById('bible-video-status-text');
+      const progressBar = document.getElementById('bible-video-progress');
+
+      stageWrap.style.display = 'block';
+      canvas.style.display = 'block';
+      statusBox.style.display = 'block';
+
+      startAmbientScore();
+
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      const verses = movie.verses;
+
+      let phase = 'intro'; // 'intro' -> 'verses' -> 'outro' -> 'done'
+      let globalFrame = 0;
+      let localFrame = 0;
+      let verseIdx = 0;
+      let verseSpeechDone = false;
+      let minFramesForVerse = 70;
+
+      function startVerseNarration(idx) {
+        verseSpeechDone = false;
+        const cleanVerse = verses[idx].text.replace(/\s+/g, ' ').trim();
+        // Ensure enough visual reading time even if speech is muted
+        minFramesForVerse = Math.max(65, Math.ceil(cleanVerse.length * 1.35));
+
+        if (!movieVoiceOn || !('speechSynthesis' in window)) {
+          verseSpeechDone = true;
+          return;
+        }
+
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(cleanVerse);
+        utter.lang = window.selectedLang || 'en';
+        utter.rate = 0.94;
+        utter.onend = () => { if (session === movieSessionId) verseSpeechDone = true; };
+        utter.onerror = () => { if (session === movieSessionId) verseSpeechDone = true; };
+        window.speechSynthesis.speak(utter);
+      }
+
+      function tick() {
+        if (session !== movieSessionId) return;
+
+        if (moviePaused) {
+          movieTimer = setTimeout(tick, 100);
+          return;
+        }
+
+        if (phase === 'intro') {
+          ctx.fillStyle = '#030712';
+          ctx.fillRect(0, 0, w, h);
+          const alpha = Math.min(1, localFrame / 18);
+          ctx.fillStyle = `rgba(251, 191, 36, ${alpha})`;
+          ctx.font = 'bold 13px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('SA FEED MOTION PICTURES PRESENTS', w / 2, 135);
+
+          ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+          ctx.font = 'bold 28px Georgia, serif';
+          ctx.fillText(movie.reference.toUpperCase(), w / 2, 180);
+
+          ctx.fillStyle = `rgba(148, 163, 184, ${alpha})`;
+          ctx.font = 'italic 13.5px Georgia, serif';
+          ctx.fillText(`Complete Chapter (${verses.length} Verses) • King James Version`, w / 2, 212);
+
+          statusText.innerText = `Opening ${movie.reference} (${verses.length} verses)...`;
+          progressBar.style.width = '5%';
+
+          localFrame++;
+          if (localFrame >= 45) {
+            phase = 'verses';
+            verseIdx = 0;
+            localFrame = 0;
+            startVerseNarration(0);
+          }
+        } else if (phase === 'verses') {
+          const activeVerse = verses[verseIdx];
+          const progressInVerse = Math.min(1, localFrame / minFramesForVerse);
+
+          ctx.save();
+          const camZoom = 1.0 + progressInVerse * 0.08;
+          const camPanX = Math.sin(verseIdx * 1.7) * 14 * progressInVerse;
+          ctx.translate(w / 2 + camPanX, h / 2);
+          ctx.scale(camZoom, camZoom);
+          ctx.translate(-w / 2, -h / 2);
+
+          window.drawCinematicBackdrop(ctx, w, h, movie.sceneType, globalFrame);
+
+          const isTalking = !verseSpeechDone || (localFrame < minFramesForVerse);
+          if (movie.cast.length === 1) {
+            window.drawBiblicalAvatar(ctx, 320, 185, 1.38, movie.cast[0], globalFrame, isTalking);
+          } else {
+            const firstSpeaking = (verseIdx % 2 === 0);
+            window.drawBiblicalAvatar(ctx, 220, 185, 1.28, movie.cast[0], globalFrame, isTalking && firstSpeaking);
+            window.drawBiblicalAvatar(ctx, 420, 185, 1.28, movie.cast[1], globalFrame + 14, isTalking && !firstSpeaking);
+          }
+          ctx.restore();
+
+          // Widescreen Letterbox Bars
+          ctx.fillStyle = '#000000';
+          ctx.fillRect(0, 0, w, 34);
+          ctx.fillRect(0, h - 92, w, 92);
+
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.95)';
+          ctx.font = 'bold 12px system-ui, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText(`${movie.reference} (KJV) • VERSE ${activeVerse.verse} OF ${verses.length}`, 18, 22);
+
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = '14px Georgia, serif';
+          ctx.textAlign = 'center';
+          const cleanLine = `${activeVerse.verse}. ${activeVerse.text.replace(/\s+/g, ' ').trim()}`;
+          window.wrapCanvasText(ctx, cleanLine, w / 2, h - 64, 595, 20);
+
+          const pct = Math.min(96, Math.round(((verseIdx + progressInVerse) / verses.length) * 90) + 5);
+          progressBar.style.width = pct + '%';
+          statusText.innerText = `Playing ${movie.reference} — Verse ${activeVerse.verse} of ${verses.length}`;
+
+          localFrame++;
+          // Advance to next verse only after BOTH minimum reading time and speech finish
+          if (localFrame >= minFramesForVerse && verseSpeechDone) {
+            verseIdx++;
+            localFrame = 0;
+            if (verseIdx < verses.length) {
+              startVerseNarration(verseIdx);
+            } else {
+              phase = 'outro';
+            }
+          }
+        } else if (phase === 'outro') {
+          ctx.fillStyle = '#030712';
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = '#fbbf24';
+          ctx.font = 'bold 28px Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('AMEN', w / 2, 160);
+          ctx.fillStyle = '#e2e8f0';
+          ctx.font = '14px system-ui, sans-serif';
+          ctx.fillText(Completed ${movie.reference} (${verses.length} Verses), w / 2, 194);
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '12px system-ui, sans-serif';
+          ctx.fillText('Tap Replay below to watch again, or Delete to close', w / 2, 222);
+          progressBar.style.width = '100%';
+          statusText.innerText = Finished ${movie.reference}. Tap Replay or Delete Video.;
+          localFrame++;
+          if (localFrame >= 45) {
+          stopAmbientScore();
+          return; // Stop loop cleanly on the final AMEN screen
+          }
+          }
+          globalFrame++;
+          movieTimer = setTimeout(tick, 42);
+          }
+          tick();
+          }
+          window.deleteBibleStoryVideo = function(keepInput = false) {
+          clearTimeout(movieTimer);
+          movieSessionId++;
+          savedMovieData = null;
+          moviePaused = false;
+          stopAmbientScore();
+          if (typeof window.stopVoiceReading === 'function') window.stopVoiceReading();
+          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+          const canvas = document.getElementById('bible-story-canvas');
+          if (canvas) {
+          const ctx = canvas.getContext('2d');
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          }
+          document.getElementById('bible-video-stage-wrap').style.display = 'none';
+          document.getElementById('bible-video-status').style.display = 'none';
+          document.getElementById('btn-gen-bible-video').disabled = false;
+          if (!keepInput) {
+          document.getElementById('bible-video-chapter').value = '';
+          }
+          };
+          })();
 </script>
 </body>
 </html>
