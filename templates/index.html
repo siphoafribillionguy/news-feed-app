@@ -2517,37 +2517,57 @@ function renderStorySlide() {
   }
 
   async function uploadRecordedClip() {
-    const mime = (clipRecorder && clipRecorder.mimeType) || 'video/webm';
-    const ext = mime.includes('mp4') ? 'mp4' : 'webm';
-    const blob = new Blob(clipChunks, { type: mime });
-    const caption = document.getElementById('clip-caption-input').value.trim();
+  const statusEl = document.getElementById('clip-status-msg');
+  if (!clipChunks.length) {
+    statusEl.innerText = '❌ No video recorded. Let it record for at least 2 seconds.';
+    document.getElementById('btn-stop-clip').disabled = false;
+    return;
+  }
 
-    const formData = new FormData();
-    formData.append('video_clip', blob, `live-clip.${ext}`);
-    formData.append('caption', caption);
+  const mime = (clipRecorder && clipRecorder.mimeType) || 'video/webm';
+  const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+  const blob = new Blob(clipChunks, { type: mime });
+  const caption = document.getElementById('clip-caption-input').value.trim();
 
+  const formData = new FormData();
+  formData.append('video_clip', blob, `live-clip.${ext}`);
+  formData.append('caption', caption);
+
+  try {
+    const res = await fetch('/api/live/save-clip', {
+      method: 'POST',
+      headers: { 'X-CSRFToken': '{{ csrf_token() }}' },
+      body: formData
+    });
+
+    const rawText = await res.text();
+    let data = {};
     try {
-      const res = await fetch('/api/live/save-clip', {
-        method: 'POST',
-        headers: { 'X-CSRFToken': '{{ csrf_token() }}' },
-        body: formData
-      });
-      const data = await res.json();
-      if (data.status === 'ok') {
-        document.getElementById('clip-status-msg').innerText = `✅ Saved (${data.size_mb} MB) & posted to feed!`;
-        setTimeout(() => {
-          closeClipRecorder();
-          window.location.reload();
-        }, 1100);
-      } else {
-        document.getElementById('clip-status-msg').innerText = '❌ ' + (data.error || 'Upload failed');
-        document.getElementById('btn-stop-clip').disabled = false;
-      }
-    } catch (e) {
-      document.getElementById('clip-status-msg').innerText = '❌ Network error while uploading clip.';
+      data = JSON.parse(rawText);
+    } catch (parseErr) {
+      statusEl.innerText = `❌ Upload failed (HTTP ${res.status}). Check Render logs.`;
+      document.getElementById('btn-stop-clip').disabled = false;
+      return;
+    }
+
+    if (res.ok && data.status === 'ok') {
+      statusEl.innerText = `✅ Saved (${data.size_mb} MB) & posted to feed!`;
+      setTimeout(() => {
+        closeClipRecorder();
+        window.location.reload();
+      }, 1100);
+    } else {
+      statusEl.innerText = '❌ ' + (data.error || `Error ${res.status}`);
       document.getElementById('btn-stop-clip').disabled = false;
     }
+  } catch (e) {
+    statusEl.innerText = '❌ Connection interrupted during upload: ' + (e.message || 'Check data connection');
+    document.getElementById('btn-stop-clip').disabled = false;
   }
+}
+
+
+
   function toggleLiveFullscreen() {
     const card = document.getElementById('live-broadcast-card');
     const btn = document.getElementById('toggle-live-size-btn');
