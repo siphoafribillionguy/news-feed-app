@@ -246,6 +246,14 @@ class BroadcastMessage(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     user = db.relationship('User')
 
+class BroadcastGuest(db.Model):
+    __tablename__ = 'broadcast_guests'
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), unique=True, nullable=False)
+    status = db.Column(db.String(20), default='pending')  # 'pending', 'approved', 'rejected', 'removed'
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    user = db.relationship('User')
+
 from sqlalchemy import text
 
 with app.app_context():
@@ -1040,6 +1048,7 @@ def toggle_live_broadcast():
         broadcast.started_at = datetime.utcnow()
         if request.form.get('clear_chat') == '1':
             BroadcastMessage.query.delete()
+            BroadcastGuest.query.delete()
         db.session.commit()
 
         # Notify all push subscribers that Admin is LIVE
@@ -1075,9 +1084,36 @@ def api_live_messages():
     after_id = request.args.get('after_id', 0, type=int)
     msgs = BroadcastMessage.query.filter(BroadcastMessage.id > after_id).order_by(BroadcastMessage.id.asc()).limit(50).all()
 
+    my_status = 'none'
+    if current_user.is_authenticated:
+        if current_user.is_admin:
+            my_status = 'approved'
+        else:
+            g = BroadcastGuest.query.filter_by(user_id=current_user.id).first()
+            if g:
+                my_status = g.status
+
+    guests_data = []
+    if current_user.is_authenticated and current_user.is_admin:
+        active_guests = BroadcastGuest.query.filter(
+            BroadcastGuest.status.in_(['pending', 'approved'])
+        ).order_by(BroadcastGuest.created_at.asc()).all()
+        guests_data = [
+            {
+                'id': g.id,
+                'username': g.user.username if g.user else 'User',
+                'initial': (g.user.username[0].upper() if g.user else 'U'),
+                'avatar_url': (g.user.avatar_url or '') if g.user else '',
+                'status': g.status
+            }
+            for g in active_guests
+        ]
+
     return jsonify({
         'is_live': broadcast.is_live if broadcast else False,
         'title': broadcast.title if broadcast else 'SA Feed Live Broadcast',
+        'my_guest_status': my_status,
+        'guests': guests_data,
         'messages': [
             {
                 'id': m.id,
@@ -1150,6 +1186,52 @@ def api_save_live_clip():
     except Exception as e:
         db.session.rollback()
         return jsonify({'error': f'Server error: {str(e)}'}), 500
+
+@app.route('/api/live/request-join', methods=['POST'])
+@login_required
+def api_request_live_join():
+    if current_user.is_admin:
+        return jsonify({'status': 'approved'})
+
+    data = request.get_json() or {}
+    action = data.get('action', 'request')  # 'request' or 'leave'
+    guest = BroadcastGuest.query.filter_by(user_id=current_user.id).first()
+
+    if action == 'leave':
+        if guest:
+            db.session.delete(guest)
+            db.session.commit()
+        return jsonify({'status': 'none'})
+
+    if not guest:
+        guest = BroadcastGuest(user_id=current_user.id, status='pending')
+        db.session.add(guest)
+    else:
+        guest.status = 'pending'
+        guest.created_at = datetime.utcnow()
+
+    db.session.commit()
+    return jsonify({'status': guest.status})
+
+
+@app.route('/api/live/guest/<int:guest_id>/<action>', methods=['POST'])
+@login_required
+def api_manage_live_guest(guest_id, action):
+    if not current_user.is_admin:
+        abort(403)
+
+    guest = BroadcastGuest.query.get_or_404(guest_id)
+    if action == 'approve':
+        guest.status = 'approved'
+    elif action == 'reject':
+        guest.status = 'rejected'
+    elif action == 'remove':
+        guest.status = 'removed'
+    else:
+        return jsonify({'error': 'Invalid action'}), 400
+
+    db.session.commit()
+    return jsonify({'status': 'ok'})
 
 
 if __name__ == '__main__':
