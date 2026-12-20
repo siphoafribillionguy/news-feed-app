@@ -564,12 +564,16 @@
             <span style="font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ broadcast.title }}</span>
             </div>
             {% if current_user.is_authenticated and current_user.is_admin %}
-            <form action="{{ url_for('toggle_live_broadcast') }}" method="POST" style="margin: 0; flex-shrink: 0;">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <input type="hidden" name="action" value="stop">
-            <button type="submit" onclick="return confirm('End live broadcast for all users?')" style="background: rgba(0,0,0,0.4); color: #fff; border: 1px solid rgba(255,255,255,0.4); border-radius: 12px; padding: 4px 10px; font-size: 11px; font-weight: 700; cursor: pointer;">End Live</button>
-            </form>
+            <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+              <button type="button" onclick="openClipRecorder()" style="background: #ffffff; color: #dc2626; border: none; border-radius: 12px; padding: 4px 10px; font-size: 11px; font-weight: 800; cursor: pointer;">⏺ Save 30s Clip</button>
+              <form action="{{ url_for('toggle_live_broadcast') }}" method="POST" style="margin: 0;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="stop">
+                <button type="submit" onclick="return confirm('End live broadcast for all users?')" style="background: rgba(0,0,0,0.4); color: #fff; border: 1px solid rgba(255,255,255,0.4); border-radius: 12px; padding: 4px 10px; font-size: 11px; font-weight: 700; cursor: pointer;">End Live</button>
+              </form>
+            </div>
             {% endif %}
+
         </div>
 
         <!-- Live Video / Audio Stage -->
@@ -2174,6 +2178,162 @@ function renderStorySlide() {
     setInterval(fetchLiveMessages, 2500);
   })();
 </script>
+{% if current_user.is_authenticated and current_user.is_admin %}
+<div id="clip-recorder-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 2700; align-items: center; justify-content: center; padding: 16px;">
+  <div style="background: #ffffff; border-radius: 14px; max-width: 390px; width: 100%; padding: 18px; position: relative; text-align: left;">
+    <button type="button" onclick="closeClipRecorder()" style="position: absolute; top: 12px; right: 12px; background: #f0f2f5; border: none; border-radius: 50%; width: 28px; height: 28px; font-weight: 700; cursor: pointer;">✕</button>
+    <h3 style="margin: 0 0 4px; font-size: 16px; color: #050505;">🎬 Save Live Highlight Clip</h3>
+    <div style="font-size: 11.5px; color: #16a34a; font-weight: 700; margin-bottom: 10px;">Data-Saver Mode: 360p • Auto-stops at 30s (~1.5 MB max)</div>
+
+    <video id="clip-preview-video" autoplay muted playsinline style="width: 100%; height: 190px; background: #0f172a; border-radius: 10px; object-fit: cover; display: block; margin-bottom: 8px;"></video>
+
+    <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; color: #475569; margin-bottom: 8px;">
+      <span id="clip-timer-text">⏱️ 00:30 remaining</span>
+      <span id="clip-size-text">📦 0.00 MB / 3.0 MB</span>
+    </div>
+
+    <input type="text" id="clip-caption-input" value="🔴 Live Replay: {{ broadcast.title if broadcast else 'SA Feed Live' }}" placeholder="Clip caption for feed..." style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; margin-bottom: 10px; box-sizing: border-box;">
+
+    <div style="display: flex; gap: 8px;">
+      <button type="button" id="btn-start-clip" onclick="startClipRecording()" style="flex: 1; background: #dc2626; color: #fff; border: none; padding: 9px; border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer;">⏺ Start Recording</button>
+      <button type="button" id="btn-stop-clip" onclick="stopAndPostClip()" style="display: none; flex: 1; background: #16a34a; color: #fff; border: none; padding: 9px; border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer;">✅ Stop &amp; Post</button>
+    </div>
+    <div id="clip-status-msg" style="margin-top: 8px; font-size: 12px; font-weight: 700; color: #0866ff; text-align: center;"></div>
+  </div>
+</div>
+{% endif %}
+{% if current_user.is_authenticated and current_user.is_admin %}
+<script>
+  let clipStream = null;
+  let clipRecorder = null;
+  let clipChunks = [];
+  let clipBytes = 0;
+  let clipSecondsLeft = 30;
+  let clipInterval = null;
+
+  async function openClipRecorder() {
+    const modal = document.getElementById('clip-recorder-modal');
+    if (!modal) return;
+    modal.style.display = 'flex';
+    document.getElementById('clip-status-msg').innerText = '';
+    document.getElementById('btn-start-clip').style.display = 'block';
+    document.getElementById('btn-stop-clip').style.display = 'none';
+
+    try {
+      // Request low-bandwidth 360p stream to maintain small MB size
+      clipStream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 24 } },
+        audio: true
+      });
+      document.getElementById('clip-preview-video').srcObject = clipStream;
+    } catch (err) {
+      document.getElementById('clip-status-msg').innerText = 'Camera/Mic busy or permission denied. Pause live camera or allow access.';
+    }
+  }
+
+  function closeClipRecorder() {
+    clearInterval(clipInterval);
+    if (clipRecorder && clipRecorder.state !== 'inactive') {
+      clipRecorder.onstop = null;
+      clipRecorder.stop();
+    }
+    if (clipStream) {
+      clipStream.getTracks().forEach(t => t.stop());
+      clipStream = null;
+    }
+    document.getElementById('clip-recorder-modal').style.display = 'none';
+  }
+
+  function startClipRecording() {
+    if (!clipStream) return;
+    clipChunks = [];
+    clipBytes = 0;
+    clipSecondsLeft = 30;
+
+    // 400 kbps video + 64 kbps audio keeps 30 seconds around 1.6 MB
+    const options = { videoBitsPerSecond: 400000, audioBitsPerSecond: 64000 };
+    if (MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')) {
+      options.mimeType = 'video/webm;codecs=vp8,opus';
+    } else if (MediaRecorder.isTypeSupported('video/mp4')) {
+      options.mimeType = 'video/mp4';
+    }
+
+    clipRecorder = new MediaRecorder(clipStream, options);
+
+    clipRecorder.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) {
+        clipChunks.push(e.data);
+        clipBytes += e.data.size;
+        const mb = (clipBytes / (1024 * 1024)).toFixed(2);
+        document.getElementById('clip-size-text').innerText = `📦 ${mb} MB / 3.0 MB`;
+
+        // Hard safety stop at 3.0 MB
+        if (clipBytes >= 3.0 * 1024 * 1024) {
+          stopAndPostClip();
+        }
+      }
+    };
+
+    clipRecorder.onstop = uploadRecordedClip;
+    clipRecorder.start(1000);
+
+    document.getElementById('btn-start-clip').style.display = 'none';
+    document.getElementById('btn-stop-clip').style.display = 'block';
+    document.getElementById('clip-status-msg').innerText = '🔴 Recording highlight clip...';
+
+    clipInterval = setInterval(() => {
+      clipSecondsLeft--;
+      const sec = String(Math.max(0, clipSecondsLeft)).padStart(2, '0');
+      document.getElementById('clip-timer-text').innerText = `⏱️ 00:${sec} remaining`;
+      if (clipSecondsLeft <= 0) {
+        stopAndPostClip();
+      }
+    }, 1000);
+  }
+
+  function stopAndPostClip() {
+    clearInterval(clipInterval);
+    document.getElementById('btn-stop-clip').disabled = true;
+    document.getElementById('clip-status-msg').innerText = '⏳ Compressing & posting clip to feed...';
+    if (clipRecorder && clipRecorder.state !== 'inactive') {
+      clipRecorder.stop();
+    }
+  }
+
+  async function uploadRecordedClip() {
+    const mime = (clipRecorder && clipRecorder.mimeType) || 'video/webm';
+    const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+    const blob = new Blob(clipChunks, { type: mime });
+    const caption = document.getElementById('clip-caption-input').value.trim();
+
+    const formData = new FormData();
+    formData.append('video_clip', blob, `live-clip.${ext}`);
+    formData.append('caption', caption);
+
+    try {
+      const res = await fetch('/api/live/save-clip', {
+        method: 'POST',
+        headers: { 'X-CSRFToken': '{{ csrf_token() }}' },
+        body: formData
+      });
+      const data = await res.json();
+      if (data.status === 'ok') {
+        document.getElementById('clip-status-msg').innerText = `✅ Saved (${data.size_mb} MB) & posted to feed!`;
+        setTimeout(() => {
+          closeClipRecorder();
+          window.location.reload();
+        }, 1100);
+      } else {
+        document.getElementById('clip-status-msg').innerText = '❌ ' + (data.error || 'Upload failed');
+        document.getElementById('btn-stop-clip').disabled = false;
+      }
+    } catch (e) {
+      document.getElementById('clip-status-msg').innerText = '❌ Network error while uploading clip.';
+      document.getElementById('btn-stop-clip').disabled = false;
+    }
+  }
+</script>
+{% endif %}
 
 </body>
 </html>

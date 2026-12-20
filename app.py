@@ -1102,6 +1102,44 @@ def api_delete_live_message(msg_id):
     db.session.commit()
     return jsonify({'status': 'ok'})
 
+@app.route('/api/live/save-clip', methods=['POST'])
+@login_required
+def api_save_live_clip():
+    if not current_user.is_admin:
+        abort(403)
+
+    file = request.files.get('video_clip')
+    if not file or file.filename == '':
+        return jsonify({'error': 'No video clip received'}), 400
+
+    # Enforce strict 5 MB data-saver cap so long/heavy videos are blocked
+    file.seek(0, os.SEEK_END)
+    size_mb = file.tell() / (1024 * 1024)
+    file.seek(0)
+    if size_mb > 5.0:
+        return jsonify({'error': f'Clip too large ({size_mb:.1f} MB). Keep clips under 5 MB.'}), 400
+
+    broadcast = BroadcastSession.query.first()
+    default_title = f"🔴 Live Replay Clip: {broadcast.title}" if broadcast else "🔴 Live Broadcast Replay Clip"
+    caption = request.form.get('caption', '').strip() or default_title
+
+    media_url = save_media(file)
+    if not media_url:
+        return jsonify({'error': 'Failed to save video clip'}), 500
+
+    post = Post(content=caption, media_url=media_url, user_id=current_user.id)
+    db.session.add(post)
+    db.session.commit()
+
+    try:
+        all_ids = [u.id for u in User.query.filter(User.id != current_user.id).all()]
+        if all_ids:
+            send_push_notification(all_ids, "🎬 Live Replay Posted", caption[:60])
+    except Exception:
+        pass
+
+    return jsonify({'status': 'ok', 'size_mb': round(size_mb, 2)})
+
 
 if __name__ == '__main__':
     from waitress import serve
