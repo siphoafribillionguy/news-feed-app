@@ -574,9 +574,17 @@
         <a href="{{ url_for('logout') }}" class="icon-tap" title="Logout" aria-label="Logout" style="color: #e41e3f;">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
         </a>
-        {% if current_user.is_admin %}
-                <a href="{{ url_for('manage_users') }}" class="nav-pill">Users</a>
-            {% endif %}
+        {% if current_user.is_authenticated and current_user.is_admin %}
+          <a href="{{ url_for('admin_users') }}" title="Manage Users" aria-label="Manage Users" style="width: 30px; height: 30px; border-radius: 50%; background: #e7f3ff; color: #0866ff; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+          </a>
+        {% endif %}
+
         </div>
          {% else %}
         <a href="{{ url_for('login') }}" style="padding: 6px 14px; border-radius: 18px; background: #0866ff; color: #fff; text-decoration: none; font-size: 13px; font-weight: 700;">Log In</a>
