@@ -2113,9 +2113,6 @@ function renderStorySlide() {
 </script>
 {% if current_user.is_authenticated and current_user.is_admin %}
 <div id="go-live-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 2600; align-items: center; justify-content: center; padding: 16px;">
-  <button type="button" onclick="openExternalScreenShare()" style="width: 100%; margin-top: 8px; background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; padding: 8px; border-radius: 8px; font-weight: 700; font-size: 12.5px; cursor: pointer;">
-    📲 Share Phone Screen (Opens VDO.Ninja)
-  </button>
 
   <div style="background: #ffffff; border-radius: 14px; max-width: 400px; width: 100%; padding: 20px; position: relative; text-align: left;">
     <button type="button" onclick="document.getElementById('go-live-modal').style.display='none'" style="position: absolute; top: 12px; right: 12px; background: #f0f2f5; border: none; border-radius: 50%; width: 28px; height: 28px; font-weight: 700; cursor: pointer;">✕</button>
@@ -2143,7 +2140,9 @@ function renderStorySlide() {
       <label style="display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: #475569; margin-bottom: 14px; cursor: pointer;">
         <input type="checkbox" name="clear_chat" value="1" checked> Start with a fresh chat room
       </label>
-
+      <button type="button" onclick="openExternalScreenShare()" style="width: 100%; margin-top: 8px; background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; padding: 8px; border-radius: 8px; font-weight: 700; font-size: 12.5px; cursor: pointer;">
+          📲 Share Phone Screen (Opens VDO.Ninja)
+      </button>
       <button type="submit" style="width: 100%; background: #dc2626; color: #ffffff; border: none; padding: 10px; border-radius: 8px; font-weight: 800; font-size: 14px; cursor: pointer;">🔴 Go Live Now</button>
     </form>
   </div>
