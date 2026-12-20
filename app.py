@@ -329,7 +329,7 @@ with app.app_context():
     db.session.commit()
 
 IMAGE_EXTENSIONS = {'png', 'jpg', 'jpeg', 'webp'}
-VIDEO_EXTENSIONS = {'mp4', 'webm', 'mov'}
+VIDEO_EXTENSIONS = {'mp4', 'mov', 'avi', 'mkv', 'webm'}
 
 def allowed_file(filename, allow_video=False):
     if '.' not in filename:
@@ -1128,41 +1128,15 @@ def api_save_live_clip():
 
         media_url = save_media(file)
         if not media_url:
-            return jsonify({'error': 'Storage rejected video format. Try Chrome/Edge.'}), 500
+            return jsonify({'error': 'Failed to upload video clip.'}), 500
 
-        # Convert Cloudinary .webm URL to universal .mp4 so <video> tags recognize it
+        # Convert Cloudinary .webm URL to universal .mp4 so <video> renders cleanly on all devices
         if 'cloudinary.com' in media_url and media_url.lower().endswith('.webm'):
             media_url = media_url[:-5] + '.mp4'
 
-        post = Post(content=caption, user_id=current_user.id)
-        for col in ('image_url', 'video_url', 'media_url', 'file_url'):
-            if hasattr(post, col):
-                setattr(post, col, media_url)
-        if hasattr(post, 'media_type'):
-            post.media_type = 'video'
-
-        db.session.add(post)
-        db.session.flush()
-
-        # Automatically detect any child media relationship on Post (e.g. post.media)
-        for rel in Post.__mapper__.relationships:
-            target_cls = rel.mapper.class_
-            if any(hasattr(target_cls, c) for c in ('url', 'media_url', 'file_url', 'image_url', 'filename')):
-                fk_cols = [c.name for c in rel.local_remote_pairs[0]]
-                fk_name = rel.local_remote_pairs[0][1].name
-                media_item = target_cls(**{fk_name: post.id})
-                for col in ('url', 'media_url', 'file_url', 'image_url', 'filename'):
-                    if hasattr(media_item, col):
-                        setattr(media_item, col, media_url)
-                        break
-                if hasattr(media_item, 'media_type'):
-                    media_item.media_type = 'video'
-                db.session.add(media_item)
-                break
-
+        new_post = Post(content=caption, image_filename=media_url, user_id=current_user.id)
+        db.session.add(new_post)
         db.session.commit()
-
-        
 
         try:
             all_ids = [u.id for u in User.query.filter(User.id != current_user.id).all()]
