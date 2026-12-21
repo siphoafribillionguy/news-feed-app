@@ -991,8 +991,8 @@ def assetlinks():
       "relation": ["delegate_permission/common.handle_all_urls"],
       "target": {
         "namespace": "android_app",
-        "package_name": "com.onrender.news_feed_app_v7lm.twa",
-        "sha256_cert_fingerprints": ["8E:AB:C0:99:AB:D8:DA:F3:94:01:E8:AA:95:86:64:F5:B3:32:0D:71:C1:D6:BD:00:D7:71:6D:B4:5E:3E:99:85"]
+        "package_name": "dev.workers.bncryptospace.safeed.twa",
+        "sha256_cert_fingerprints": ["4B:D6:3A:75:C9:74:A5:3F:C9:FE:D4:61:2B:AE:F3:65:27:BE:38:E2:F2:8C:4B:74:21:FD:AB:AA:12:63:CE:83"]
       }
     }
     ]
@@ -1239,6 +1239,53 @@ if __name__ == '__main__':
     port = int(os.environ.get("PORT", 8080))
     print(f"Production server running on port {port}")
     serve(app, host='0.0.0.0', port=port, threads=8)
+
+
+#cloudflare dashboard
+#https://safeed.bncryptospace.workers.dev/
+# export default {
+#   async fetch(request) {
+#     const url = new URL(request.url);
+#     url.hostname = "https://onrender.com";
+#     const newReq = new Request(url, request);
+#     newReq.headers.set("Host", "https://onrender.com");
+#     return fetch(newReq);
+#   }
+# };
+# export default {
+#   async fetch(request) {
+#     const renderHost = ['news-feed-app-v7lm', 'onrender', 'com'].join('.');
+#     const url = new URL(request.url);
+#     const workerHost = url.host;
+
+#     url.hostname = renderHost;
+
+#     const newHeaders = new Headers(request.headers);
+#     newHeaders.set('Host', renderHost);
+
+#     const modifiedRequest = new Request(url.toString(), {
+#       method: request.method,
+#       headers: newHeaders,
+#       body: request.method !== 'GET' && request.method !== 'HEAD' ? request.body : null,
+#       redirect: 'manual'
+#     });
+
+#     const response = await fetch(modifiedRequest);
+#     const resHeaders = new Headers(response.headers);
+
+#     // Keep Flask redirects (like login/post) on your Cloudflare URL
+#     const location = resHeaders.get('Location');
+#     if (location && location.includes(renderHost)) {
+#       resHeaders.set('Location', location.replace(renderHost, workerHost));
+#     }
+
+#     return new Response(response.body, {
+#       status: response.status,
+#       statusText: response.statusText,
+#       headers: resHeaders
+#     });
+#   }
+# };
 
 # Folder PATH listing
 # Volume serial number is 3AFD-8DBD
