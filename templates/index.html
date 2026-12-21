@@ -2586,29 +2586,47 @@ function renderStorySlide() {
         })();
 </script>
 {% if current_user.is_authenticated and current_user.is_admin %}
-<div id="clip-recorder-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 2700; align-items: center; justify-content: center; padding: 16px;">
-  <div style="background: #ffffff; border-radius: 14px; max-width: 390px; width: 100%; padding: 18px; position: relative; text-align: left;">
-    <button type="button" onclick="closeClipRecorder()" style="position: absolute; top: 12px; right: 12px; background: #f0f2f5; border: none; border-radius: 50%; width: 28px; height: 28px; font-weight: 700; cursor: pointer;">✕</button>
+<div id="clip-recorder-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 2700; align-items: center; justify-content: center; padding: 12px;">
+  <div style="background: #ffffff; border-radius: 14px; max-width: 400px; width: 100%; max-height: 92vh; overflow-y: auto; padding: 16px; position: relative; text-align: left;">
+    <button type="button" onclick="closeClipRecorder()" title="Close" aria-label="Close" style="position: absolute; top: 12px; right: 12px; background: #f0f2f5; border: none; border-radius: 50%; width: 28px; height: 28px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;">✕</button>
     <h3 style="margin: 0 0 4px; font-size: 16px; color: #050505;">🎬 Save Live Highlight Clip</h3>
-    <div style="font-size: 11.5px; color: #16a34a; font-weight: 700; margin-bottom: 10px;">Data-Saver Mode: 360p • Auto-stops at 30s (~1.5 MB max)</div>
+    <div style="font-size: 11.5px; color: #16a34a; font-weight: 700; margin-bottom: 10px;">720p HD • Auto-stops at 30s (~4.8 MB max)</div>
 
-    <video id="clip-preview-video" autoplay muted playsinline style="width: 100%; height: 190px; background: #0f172a; border-radius: 10px; object-fit: cover; display: block; margin-bottom: 8px;"></video>
+    <video id="clip-preview-video" autoplay muted playsinline style="width: 100%; height: auto; min-height: 260px; max-height: 56vh; background: #0f172a; border-radius: 10px; object-fit: contain; display: block; margin-bottom: 10px;"></video>
 
     <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; color: #475569; margin-bottom: 8px;">
       <span id="clip-timer-text">⏱️ 00:30 remaining</span>
-      <span id="clip-size-text">📦 0.00 MB / 3.0 MB</span>
+      <span id="clip-size-text">📦 0.00 MB / 4.8 MB</span>
     </div>
 
-    <input type="text" id="clip-caption-input" value="🔴 Live Replay: {{ broadcast.title if broadcast else 'SA Feed Live' }}" placeholder="Clip caption for feed..." style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; margin-bottom: 10px; box-sizing: border-box;">
+    <input type="text" id="clip-caption-input" value="🔴 Live Replay: {{ broadcast.title if broadcast else 'SA Feed Live' }}" placeholder="Clip caption for feed..." style="width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; margin-bottom: 12px; box-sizing: border-box;">
 
-    <div style="display: flex; gap: 8px;">
-      <button type="button" id="btn-start-clip" onclick="startClipRecording()" style="flex: 1; background: #dc2626; color: #fff; border: none; padding: 9px; border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer;">⏺ Start Recording</button>
-      <button type="button" id="btn-stop-clip" onclick="stopAndPostClip()" style="display: none; flex: 1; background: #16a34a; color: #fff; border: none; padding: 9px; border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer;">✅ Stop &amp; Post</button>
+    <!-- Centered Circular Record & Stop/Post Icon Buttons -->
+    <div style="display: flex; justify-content: center; align-items: center; gap: 14px;">
+      <!-- Start Recording Icon Button -->
+      <button type="button" id="btn-start-clip" onclick="startClipRecording()" title="Start Recording" aria-label="Start Recording" style="width: 46px; height: 46px; border-radius: 50%; background: #dc2626; color: #ffffff; border: 3px solid #fecaca; padding: 0; cursor: pointer; box-shadow: 0 4px 12px rgba(220,38,38,0.35);">
+        <span style="display: flex; align-items: center; justify-content: center; width: 100%; height: 100%;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="12" cy="12" r="7"/>
+          </svg>
+        </span>
+      </button>
+
+      <!-- Stop & Post Clip Icon Button -->
+      <button type="button" id="btn-stop-clip" onclick="stopAndPostClip()" title="Stop & Post Clip" aria-label="Stop and Post Clip" style="display: none; width: 46px; height: 46px; border-radius: 50%; background: #16a34a; color: #ffffff; border: 3px solid #bbf7d0; padding: 0; cursor: pointer; box-shadow: 0 4px 12px rgba(22,163,74,0.35);">
+        <span style="display: flex; align-items: center; justify-content: center; width: 100%; height: 100%;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="4" width="16" height="16" rx="2" fill="currentColor"/>
+          </svg>
+        </span>
+      </button>
     </div>
+
     <div id="clip-status-msg" style="margin-top: 8px; font-size: 12px; font-weight: 700; color: #0866ff; text-align: center;"></div>
   </div>
 </div>
 {% endif %}
+
 {% if current_user.is_authenticated and current_user.is_admin %}
 <script>
   let clipStream = null;
