@@ -2629,9 +2629,10 @@ function renderStorySlide() {
     try {
       // Request low-bandwidth 360p stream to maintain small MB size
       clipStream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 24 } },
+        video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },
         audio: true
       });
+
       document.getElementById('clip-preview-video').srcObject = clipStream;
     } catch (err) {
       document.getElementById('clip-status-msg').innerText = 'Camera/Mic busy or permission denied. Pause live camera or allow access.';
@@ -2658,7 +2659,8 @@ function renderStorySlide() {
     clipSecondsLeft = 30;
 
     // 400 kbps video + 64 kbps audio keeps 30 seconds around 1.6 MB
-    const options = { videoBitsPerSecond: 400000, audioBitsPerSecond: 64000 };
+    const options = { videoBitsPerSecond: 1100000, audioBitsPerSecond: 96000 };
+    
     if (MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')) {
       options.mimeType = 'video/webm;codecs=vp8,opus';
     } else if (MediaRecorder.isTypeSupported('video/mp4')) {
