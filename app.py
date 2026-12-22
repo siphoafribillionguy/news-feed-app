@@ -1237,6 +1237,35 @@ def api_manage_live_guest(guest_id, action):
     db.session.commit()
     return jsonify({'status': 'ok'})
 
+@app.route('/share/<int:post_id>')
+def share_post_preview(post_id):
+    post = Post.query.get_or_404(post_id)
+    title = (post.content or 'SA Feed Live Highlight')[:70]
+    desc = (post.content or 'Watch the latest live broadcast clip on SA Feed Malawi.')[:150]
+    media = post.image_filename or ''
+    is_vid = media.lower().endswith(('.mp4', '.webm', '.mov'))
+    thumb = (media.rsplit('.', 1)[0] + '.jpg') if is_vid else (media or f"{request.url_root}static/icon-512.png")
+    share_url = f"{request.url_root}share/{post.id}"
+    dest_url = f"{request.url_root}?post={post.id}"
+
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>{title}</title>
+  <meta property="og:type" content="video.other">
+  <meta property="og:url" content="{share_url}">
+  <meta property="og:title" content="{title}">
+  <meta property="og:description" content="{desc}">
+  <meta property="og:image" content="{thumb}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta http-equiv="refresh" content="0;url={dest_url}">
+</head>
+<body>
+  <script>window.location.replace({dest_url!r});</script>
+</body>
+</html>"""
+
 
 if __name__ == '__main__':
     from waitress import serve
