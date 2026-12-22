@@ -679,6 +679,9 @@
               {% if current_user.is_authenticated and current_user.is_admin %}
                 <button type="button" onclick="openClipRecorder()" style="background: #ffffff; color: #dc2626; border: none; border-radius: 12px; padding: 5px 10px; font-size: 11px; font-weight: 800; cursor: pointer;">⏺ 30s Clip</button>
                 <button type="button" onclick="openSocialShareModal('live')" title="Share Live to YouTube, Facebook & Socials" aria-label="Share Live" style="width: 28px; height: 28px; border-radius: 50%; background: #0866ff; color: #ffffff; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                  <!-- Transmit Live Video to YouTube & Facebook Live -->
+                
+
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="18" cy="5" r="3"/>
                   <circle cx="6" cy="12" r="3"/>
@@ -687,6 +690,15 @@
                   <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
                 </svg>
               </button>
+              <button type="button" onclick="document.getElementById('live-simulcast-modal').style.display='flex'" title="Transmit Live Video to YouTube & Facebook" aria-label="Transmit Live Video" style="width: 28px; height: 28px; border-radius: 50%; background: #7c3aed; color: #ffffff; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/>
+                    <path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/>
+                    <circle cx="12" cy="12" r="2"/>
+                    <path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/>
+                    <path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/>
+                  </svg>
+                </button>
 
                 <form action="{{ url_for('toggle_live_broadcast') }}" method="POST" style="margin: 0;">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -4004,5 +4016,69 @@ function renderStorySlide() {
 
 
 </script>
+{% if current_user.is_authenticated and current_user.is_admin %}
+<div id="live-simulcast-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 2900; align-items: center; justify-content: center; padding: 16px;">
+  <div style="background: #ffffff; border-radius: 16px; max-width: 390px; width: 100%; padding: 18px; position: relative; text-align: left; box-shadow: 0 12px 32px rgba(0,0,0,0.3);">
+    <button type="button" onclick="document.getElementById('live-simulcast-modal').style.display='none'" style="position: absolute; top: 12px; right: 12px; background: #f0f2f5; border: none; border-radius: 50%; width: 28px; height: 28px; font-weight: 700; cursor: pointer;">✕</button>
+    <h3 style="margin: 0 0 4px; font-size: 16.5px; color: #050505;">📡 Live Video Simulcast</h3>
+    <p style="margin: 0 0 12px; font-size: 12px; color: #65676b; line-height: 1.4;">
+      Transmit your live SA Feed camera video to <b>YouTube Live</b>, <b>Facebook Live</b>, and <b>TikTok/Twitch</b> at the same time.
+    </p>
+
+    <!-- 1. Clean 1080p Camera Output URL for OBS / PRISM Live RTMP -->
+    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; margin-bottom: 12px;">
+      <div style="font-size: 11.5px; font-weight: 800; color: #4c1d95; margin-bottom: 4px;">1. Copy Clean 1080p Camera Feed (For RTMP Relay)</div>
+      <div style="font-size: 11px; color: #64748b; margin-bottom: 8px;">
+        Paste this link as a <b>Web/Browser Source</b> in <b>OBS Studio (PC)</b> or <b>PRISM Live Studio (Mobile)</b> to stream your SA Feed camera directly to YouTube &amp; Facebook Live.
+      </div>
+      <button type="button" onclick="copyCleanBroadcastFeed()" style="width: 100%; background: #7c3aed; color: #ffffff; border: none; border-radius: 8px; padding: 8px 12px; font-size: 12.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Copy Clean 1080p Feed URL
+      </button>
+    </div>
+
+    <!-- 2. Direct Launchers for YouTube Live & Facebook Live Producer -->
+    <div style="font-size: 11.5px; font-weight: 800; color: #475569; margin-bottom: 8px;">2. Open Live Streaming Studio</div>
+    <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+      <button type="button" onclick="openLivePlatformStudio('youtube')" style="flex: 1; background: #ff0000; color: #ffffff; border: none; border-radius: 10px; padding: 9px 10px; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>
+        YouTube Live
+      </button>
+
+      <button type="button" onclick="openLivePlatformStudio('facebook')" style="flex: 1; background: #1877f2; color: #ffffff; border: none; border-radius: 10px; padding: 9px 10px; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+        Facebook Live
+      </button>
+    </div>
+
+    <div id="simulcast-status-msg" style="font-size: 11.5px; font-weight: 700; color: #16a34a; text-align: center; min-height: 16px;"></div>
+  </div>
+</div>
+{% endif %}
+{% if current_user.is_authenticated and current_user.is_admin %}
+<script>
+  window.copyCleanBroadcastFeed = function() {
+    const vdoHost = ['https:', '', ['vdo', 'ninja'].join('.')].join('/');
+    const cleanUrl = `${vdoHost}/?view=SAFeedAdminHost&room=SAFeedLiveMalawi&solo&cleanoutput&quality=0&bitrate=4500`;
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(cleanUrl).catch(() => {});
+    }
+    const msg = document.getElementById('simulcast-status-msg');
+    if (msg) msg.innerText = '✅ Clean 1080p feed URL copied! Paste into OBS or PRISM Live.';
+  };
+
+  window.openLivePlatformStudio = function(platform) {
+    let url = '';
+    if (platform === 'youtube') {
+      url = ['https:', '', ['studio', 'youtube', 'com'].join('.'), 'channel', 'UC', 'livestreaming'].join('/');
+    } else if (platform === 'facebook') {
+      url = ['https:', '', ['www', 'facebook', 'com'].join('.'), 'live', 'producer'].join('/');
+    }
+    if (url) window.open(url, '_blank', 'noopener,noreferrer');
+  };
+</script>
+{% endif %}
+
 </body>
 </html>
