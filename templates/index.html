@@ -12,14 +12,17 @@
     {% if og_post %}
       {% set og_is_vid = og_post.image_filename and og_post.image_filename.lower().endswith(('.mp4', '.webm', '.mov')) %}
       {% set og_thumb = (og_post.image_filename.rsplit('.', 1)[0] + '.jpg') if og_is_vid else (og_post.image_filename or (request.url_root ~ 'static/icon-512.png')) %}
+      <meta property="og:url" content="{{ request.url_root }}?post={{ og_post.id }}">
       <meta property="og:title" content="{{ (og_post.content or 'SA Feed Live Clip')[:70] }}">
       <meta property="og:description" content="{{ (og_post.content or 'Watch the latest live highlight on SA Feed Malawi')[:150] }}">
       <meta property="og:image" content="{{ og_thumb }}">
     {% else %}
+      <meta property="og:url" content="{{ request.url_root }}">
       <meta property="og:title" content="SA Feed Malawi">
       <meta property="og:description" content="Latest updates, live broadcasts, and community stories from Malawi & around the world.">
       <meta property="og:image" content="{{ request.url_root }}static/icon-512.png">
     {% endif %}
+
 
     <!-- Favicons for Google Search & Mobile Browsers -->
     <link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png">
@@ -3979,7 +3982,7 @@ function renderStorySlide() {
     window.downloadOrCopyShare();
   };
 
-  window.shareToPlatform = function(platform) {
+  window.shareToPlatform = async function(platform) {
   const shareUrl = getActiveShareUrl();
   const caption = currentShareMode === 'clip'
     ? (window.lastRecordedClipCaption || 'Watch our Live Highlight Clip on SA Feed!')
@@ -3988,6 +3991,25 @@ function renderStorySlide() {
 
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(fullText).catch(() => {});
+  }
+
+  const fbEl = document.getElementById('social-share-feedback');
+
+  // For Instagram & TikTok: hand the recorded video file directly to the app's posting editor
+  if ((platform === 'instagram' || platform === 'tiktok') && currentShareMode === 'clip' && window.lastRecordedClipFile) {
+    if (navigator.canShare && navigator.canShare({ files: [window.lastRecordedClipFile] })) {
+      try {
+        if (fbEl) fbEl.innerText = `✅ Caption copied! Select ${platform.toUpperCase()} to post video...`;
+        await navigator.share({
+          files: [window.lastRecordedClipFile],
+          title: 'SA Feed Live Clip',
+          text: fullText
+        });
+        return;
+      } catch (e) {}
+    }
+    // Fallback if browser blocks file share: download clip & open upload/camera screen
+    window.downloadOrCopyShare();
   }
 
   let targetUrl = '';
@@ -4000,23 +4022,22 @@ function renderStorySlide() {
     const waBase = ['https:', '', ['api', 'whatsapp', 'com'].join('.'), 'send'].join('/');
     targetUrl = `${waBase}?text=${encodeURIComponent(fullText)}`;
   } else if (platform === 'tiktok') {
-    if (currentShareMode === 'clip' && window.lastRecordedClipFile) window.downloadOrCopyShare();
     targetUrl = ['https:', '', ['www', 'tiktok', 'com'].join('.'), 'upload'].join('/');
   } else if (platform === 'instagram') {
-    if (currentShareMode === 'clip' && window.lastRecordedClipFile) window.downloadOrCopyShare();
-    targetUrl = ['https:', '', ['www', 'instagram', 'com'].join('.')].join('/');
+    // Open Instagram's camera/create screen on Android, or Instagram web on desktop
+    targetUrl = /Android/i.test(navigator.userAgent)
+      ? 'instagram://camera'
+      : ['https:', '', ['www', 'instagram', 'com'].join('.')].join('/');
   }
 
-  const fbEl = document.getElementById('social-share-feedback');
   if (fbEl) {
-    fbEl.innerText = `✅ Link & caption copied! Paste in ${platform.toUpperCase()}...`;
+    fbEl.innerText = `✅ Link & caption copied! Opening ${platform.toUpperCase()}...`;
   }
 
   if (targetUrl) {
     window.location.href = targetUrl;
   }
 };
-
 
   window.downloadOrCopyShare = function() {
     const fbEl = document.getElementById('social-share-feedback');
