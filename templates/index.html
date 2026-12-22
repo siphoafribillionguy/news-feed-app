@@ -3920,7 +3920,7 @@ function renderStorySlide() {
   </div>
 </div>
 {% endif %}
-<script>
+<!--<script>
   
   window.lastRecordedClipFile = null;
   window.lastRecordedClipCaption = '';
@@ -4076,7 +4076,159 @@ window.shareToPlatform = async function(platform) {
   };
 
 
+</script>-->
+<script>
+  window.lastRecordedClipFile = null;
+  window.readyMp4File = null;
+  window.lastRecordedClipCaption = '';
+  window.lastRecordedPostId = null;
+  window.lastRecordedClipUrl = '';
+  let currentShareMode = 'live';
+
+  window.openSocialShareModal = function(mode) {
+    currentShareMode = mode;
+    const modal = document.getElementById('social-share-modal');
+    const titleEl = document.getElementById('social-share-title');
+    const descEl = document.getElementById('social-share-desc');
+    const fbEl = document.getElementById('social-share-feedback');
+    if (fbEl) fbEl.innerText = '';
+
+    if (mode === 'clip') {
+      titleEl.innerText = '🎬 Post Saved Clip to Socials';
+      descEl.innerText = 'Clip saved! Tap an icon below to post to YouTube, Facebook, Instagram, TikTok & WhatsApp:';
+      preloadMp4InBackground();
+    } else {
+      titleEl.innerText = '🔴 Share Live Broadcast';
+      descEl.innerText = 'Invite viewers from YouTube, Facebook, Instagram, TikTok & WhatsApp:';
+    }
+    if (modal) modal.style.display = 'flex';
+  };
+
+  // Pre-fetch the MP4 in the background BEFORE the user taps Instagram/TikTok
+  async function preloadMp4InBackground() {
+    window.readyMp4File = null;
+    if (!window.lastRecordedClipUrl) return;
+    try {
+      const resp = await fetch(window.lastRecordedClipUrl);
+      const mp4Blob = await resp.blob();
+      window.readyMp4File = new File([mp4Blob], 'safeed-live-clip.mp4', { type: 'video/mp4' });
+    } catch (e) {}
+  }
+
+  function getActiveShareUrl() {
+    if (currentShareMode === 'clip' && window.lastRecordedPostId) {
+      return `${window.location.origin}/share/${window.lastRecordedPostId}`;
+    }
+    return `${window.location.origin}/`;
+  }
+
+  function openNativeAppFallback(platform, shareUrl, fullText, fbEl) {
+    if (fbEl) fbEl.innerText = `✅ Link & caption copied! Opening ${platform.toUpperCase()}...`;
+    const isAndroid = /Android/i.test(navigator.userAgent);
+    if (platform === 'instagram') {
+      window.location.href = isAndroid
+        ? 'intent://camera#Intent;package=com.instagram.android;scheme=instagram;end'
+        : ['https:', '', ['www', 'instagram', 'com'].join('.')].join('/');
+    } else if (platform === 'tiktok') {
+      window.location.href = isAndroid
+        ? 'intent://#Intent;package=com.zhiliaoapp.musically;scheme=snssdk1233;end'
+        : ['https:', '', ['www', 'tiktok', 'com'].join('.'), 'upload'].join('/');
+    }
+  }
+
+  window.shareViaDeviceSheet = function() {
+    const shareUrl = getActiveShareUrl();
+    const caption = currentShareMode === 'clip'
+      ? (window.lastRecordedClipCaption || 'Watch our Live Highlight Clip on SA Feed!')
+      : '🔴 We are LIVE now on SA Feed! Join the broadcast:';
+    const fullText = `${caption} ${shareUrl}`;
+
+    const fileToShare = window.readyMp4File || window.lastRecordedClipFile;
+    if (currentShareMode === 'clip' && fileToShare && navigator.canShare && navigator.canShare({ files: [fileToShare] })) {
+      navigator.share({
+        files: [fileToShare],
+        title: 'SA Feed Live Clip',
+        text: fullText
+      }).catch(() => {});
+      return;
+    }
+
+    if (navigator.share) {
+      navigator.share({ title: 'SA Feed', text: caption, url: shareUrl }).catch(() => {});
+    }
+  };
+
+  window.shareToPlatform = function(platform) {
+    const shareUrl = getActiveShareUrl();
+    const caption = currentShareMode === 'clip'
+      ? (window.lastRecordedClipCaption || 'Watch our Live Highlight Clip on SA Feed!')
+      : '🔴 We are LIVE now on SA Feed! Join the broadcast:';
+    const fullText = `${caption} ${shareUrl}`;
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(fullText).catch(() => {});
+    }
+
+    const fbEl = document.getElementById('social-share-feedback');
+
+    // Trigger navigator.share() synchronously (no await fetch!) so Android preserves the tap gesture
+    if (platform === 'instagram' || platform === 'tiktok') {
+      const fileToShare = window.readyMp4File || window.lastRecordedClipFile;
+      if (currentShareMode === 'clip' && fileToShare && navigator.canShare && navigator.canShare({ files: [fileToShare] })) {
+        if (fbEl) fbEl.innerText = `✅ Caption copied! Pick ${platform.toUpperCase()} in the share sheet...`;
+        navigator.share({
+          files: [fileToShare],
+          title: 'SA Feed Live Clip',
+          text: fullText
+        }).catch((err) => {
+          if (err && err.name !== 'AbortError') {
+            openNativeAppFallback(platform, shareUrl, fullText, fbEl);
+          }
+        });
+        return;
+      }
+
+      openNativeAppFallback(platform, shareUrl, fullText, fbEl);
+      return;
+    }
+
+    let targetUrl = '';
+    if (platform === 'youtube') {
+      targetUrl = ['https:', '', ['studio', 'youtube', 'com'].join('.')].join('/');
+    } else if (platform === 'facebook') {
+      const fbBase = ['https:', '', ['www', 'facebook', 'com'].join('.'), 'sharer', 'sharer.php'].join('/');
+      targetUrl = `${fbBase}?u=${encodeURIComponent(shareUrl)}&quote=${encodeURIComponent(caption)}`;
+    } else if (platform === 'whatsapp') {
+      const waBase = ['https:', '', ['api', 'whatsapp', 'com'].join('.'), 'send'].join('/');
+      targetUrl = `${waBase}?text=${encodeURIComponent(fullText)}`;
+    }
+
+    if (fbEl) fbEl.innerText = `✅ New clip link copied! Opening ${platform.toUpperCase()}...`;
+    if (targetUrl) window.location.href = targetUrl;
+  };
+
+  window.downloadOrCopyShare = function() {
+    const fbEl = document.getElementById('social-share-feedback');
+    const fileToSave = window.readyMp4File || window.lastRecordedClipFile;
+    if (currentShareMode === 'clip' && fileToSave) {
+      const url = URL.createObjectURL(fileToSave);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileToSave.name || 'safeed-live-clip.mp4';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      if (fbEl) fbEl.innerText = '✅ Video file downloaded to your phone!';
+    } else {
+      const shareUrl = getActiveShareUrl();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareUrl).catch(() => {});
+      }
+      if (fbEl) fbEl.innerText = '✅ Direct link copied: ' + shareUrl;
+    }
+  };
 </script>
+
 {% if current_user.is_authenticated and current_user.is_admin %}
 <div id="live-simulcast-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 2900; align-items: center; justify-content: center; padding: 16px;">
   <div style="background: #ffffff; border-radius: 16px; max-width: 390px; width: 100%; padding: 18px; position: relative; text-align: left; box-shadow: 0 12px 32px rgba(0,0,0,0.3);">
