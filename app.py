@@ -583,8 +583,10 @@ def feed():
         broadcast = BroadcastSession(title='SA Feed Live Broadcast', is_live=False)
         db.session.add(broadcast)
         db.session.commit()
+    shared_post_id = request.args.get('post', type=int)
+    og_post = Post.query.get(shared_post_id) if shared_post_id else (pagination.items[0] if pagination.items else None)
 
-    return render_template('index.html', posts=pagination.items, pagination=pagination, notifications=user_notifs, settings=settings, stories=active_stories, reviews=app_reviews, broadcast=broadcast, latest_id=latest_id, vapid_public_key=os.environ.get('VAPID_PUBLIC_KEY', ''))
+    return render_template('index.html', posts=pagination.items, pagination=pagination, notifications=user_notifs, settings=settings, stories=active_stories, reviews=app_reviews, og_post=og_post, broadcast=broadcast, latest_id=latest_id, vapid_public_key=os.environ.get('VAPID_PUBLIC_KEY', ''))
     
 
 @app.route('/edit/<int:post_id>', methods=['POST'])
@@ -1181,7 +1183,9 @@ def api_save_live_clip():
         except Exception:
             pass
 
-        return jsonify({'status': 'ok', 'size_mb': round(size_mb, 2)})
+        return jsonify({'status': 'ok', 'size_mb': round(size_mb, 2),
+            'post_id': new_post.id,
+            'video_url': media_url})
 
     except Exception as e:
         db.session.rollback()
