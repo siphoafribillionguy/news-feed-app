@@ -4298,6 +4298,24 @@ window.shareToPlatform = async function(platform) {
 
   window.openLivePlatformStudio = function(platform) {
   window.copyCleanBroadcastFeed();
+  const isAndroid = /Android/i.test(navigator.userAgent);
+  const msgEl = document.getElementById('simulcast-status-msg');
+
+  if (platform === 'instagram') {
+    if (msgEl) {
+      msgEl.innerText = isAndroid
+        ? '✅ Clean 1080p feed copied! Swipe to LIVE at the bottom of Instagram...'
+        : '✅ Clean 1080p feed copied! Opening Instagram Live Producer...';
+    }
+    if (isAndroid) {
+      window.location.href = 'intent://story-camera#Intent;package=com.instagram.android;scheme=instagram;end';
+    } else {
+      const igLiveUrl = ['https:', '', ['www', 'instagram', 'com'].join('.'), 'live', 'producer', ''].join('/');
+      window.open(igLiveUrl, '_blank', 'noopener,noreferrer');
+    }
+    return;
+  }
+
   let url = '';
   if (platform === 'youtube') {
     url = ['https:', '', ['studio', 'youtube', 'com'].join('.'), 'channel', 'UC', 'livestreaming'].join('/');
@@ -4305,11 +4323,14 @@ window.shareToPlatform = async function(platform) {
     url = ['https:', '', ['www', 'facebook', 'com'].join('.'), 'live', 'producer'].join('/');
   } else if (platform === 'tiktok') {
     url = ['https:', '', ['livecenter', 'tiktok', 'com'].join('.')].join('/');
-  } else if (platform === 'instagram') {
-    url = ['https:', '', ['www', 'instagram', 'com'].join('.')].join('/');
   }
-  if (url) window.open(url, '_blank', 'noopener,noreferrer');
+
+  if (url) {
+    if (msgEl) msgEl.innerText = `✅ Clean 1080p feed copied! Opening ${platform.toUpperCase()} Live...`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
 };
+
 
 </script>
 {% endif %}
