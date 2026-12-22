@@ -8,8 +8,19 @@
     <meta name="apple-mobile-web-app-title" content="SA Feed">
     <!-- Open Graph & Google Rich Snippet Name -->
     <meta property="og:site_name" content="SA Feed">
-    <meta property="og:title" content="SA Feed — Live News & Community Updates">
-    <meta property="og:description" content="Follow the latest breaking news, videos, and community posts on SA Feed.">
+
+    {% if og_post %}
+      {% set og_is_vid = og_post.image_filename and og_post.image_filename.lower().endswith(('.mp4', '.webm', '.mov')) %}
+      {% set og_thumb = (og_post.image_filename.rsplit('.', 1)[0] + '.jpg') if og_is_vid else (og_post.image_filename or (request.url_root ~ 'static/icon-512.png')) %}
+      <meta property="og:title" content="{{ (og_post.content or 'SA Feed Live Clip')[:70] }}">
+      <meta property="og:description" content="{{ (og_post.content or 'Watch the latest live highlight on SA Feed Malawi')[:150] }}">
+      <meta property="og:image" content="{{ og_thumb }}">
+    {% else %}
+      <meta property="og:title" content="SA Feed Malawi">
+      <meta property="og:description" content="Latest updates, live broadcasts, and community stories from Malawi & around the world.">
+      <meta property="og:image" content="{{ request.url_root }}static/icon-512.png">
+    {% endif %}
+
     <!-- Favicons for Google Search & Mobile Browsers -->
     <link rel="icon" type="image/png" sizes="192x192" href="/static/icon-192.png">
     <link rel="icon" type="image/png" sizes="512x512" href="/static/icon-512.png">
@@ -3879,106 +3890,118 @@ function renderStorySlide() {
 </div>
 {% endif %}
 <script>
+  
   window.lastRecordedClipFile = null;
-window.lastRecordedClipCaption = '';
-let currentShareMode = 'live';
+  window.lastRecordedClipCaption = '';
+  window.lastRecordedPostId = null;
+  window.lastRecordedClipUrl = '';
+  let currentShareMode = 'live';
 
-window.openSocialShareModal = function(mode) {
-  currentShareMode = mode;
-  const modal = document.getElementById('social-share-modal');
-  const titleEl = document.getElementById('social-share-title');
-  const descEl = document.getElementById('social-share-desc');
-  document.getElementById('social-share-feedback').innerText = '';
+  window.openSocialShareModal = function(mode) {
+    currentShareMode = mode;
+    const modal = document.getElementById('social-share-modal');
+    const titleEl = document.getElementById('social-share-title');
+    const descEl = document.getElementById('social-share-desc');
+    const fbEl = document.getElementById('social-share-feedback');
+    if (fbEl) fbEl.innerText = '';
 
-  if (mode === 'clip' && window.lastRecordedClipFile) {
-    titleEl.innerText = '🎬 Post Saved Clip to Socials';
-    descEl.innerText = 'Clip saved to SA Feed! Tap an icon below to cross-post to YouTube, Facebook, or other apps:';
-  } else {
-    titleEl.innerText = '🔴 Share Live Broadcast';
-    descEl.innerText = 'Invite viewers from YouTube, Facebook, WhatsApp & more to join live:';
-  }
-  modal.style.display = 'flex';
-};
+    if (mode === 'clip') {
+      titleEl.innerText = '🎬 Post Saved Clip to Socials';
+      descEl.innerText = 'Clip saved to SA Feed! Tap an icon below to share or post to YouTube, Facebook & WhatsApp:';
+    } else {
+      titleEl.innerText = '🔴 Share Live Broadcast';
+      descEl.innerText = 'Invite viewers from YouTube, Facebook, WhatsApp & more to join live:';
+    }
+    if (modal) modal.style.display = 'flex';
+  };
 
-window.shareViaDeviceSheet = async function() {
-  const shareUrl = getActiveShareUrl();
-  const caption = currentShareMode === 'clip'
-    ? (window.lastRecordedClipCaption || 'Watch our Live Highlight Clip on SA Feed!')
-    : '🔴 We are LIVE now on SA Feed! Join the broadcast:';
-
-  if (currentShareMode === 'clip' && window.lastRecordedClipFile && navigator.canShare && navigator.canShare({ files: [window.lastRecordedClipFile] })) {
-    try {
-      await navigator.share({
-        files: [window.lastRecordedClipFile],
-        title: 'SA Feed Live Clip',
-        text: `${caption} ${shareUrl}`
-      });
-      return;
-    } catch (e) {}
+  function getActiveShareUrl() {
+    if (currentShareMode === 'clip' && window.lastRecordedPostId) {
+      return `${window.location.origin}/?post=${window.lastRecordedPostId}`;
+    }
+    return `${window.location.origin}/`;
   }
 
-  if (navigator.share) {
-    try {
-      await navigator.share({ title: 'SA Feed Live', text: caption, url: shareUrl });
-      return;
-    } catch (e) {}
-  }
-  downloadOrCopyShare();
-};
+  window.shareViaDeviceSheet = async function() {
+    const shareUrl = getActiveShareUrl();
+    const caption = currentShareMode === 'clip'
+      ? (window.lastRecordedClipCaption || 'Watch our Live Highlight Clip on SA Feed!')
+      : '🔴 We are LIVE now on SA Feed! Join the broadcast:';
 
-function getActiveShareUrl() {
-  if (currentShareMode === 'clip' && window.lastRecordedPostId) {
-    return `${window.location.origin}/?post=${window.lastRecordedPostId}`;
-  }
-  return `${window.location.origin}/`;
-}
+    if (currentShareMode === 'clip' && window.lastRecordedClipFile && navigator.canShare) {
+      try {
+        if (navigator.canShare({ files: [window.lastRecordedClipFile] })) {
+          await navigator.share({
+            files: [window.lastRecordedClipFile],
+            title: 'SA Feed Live Clip',
+            text: `${caption} ${shareUrl}`
+          });
+          return;
+        }
+      } catch (e) {}
+    }
 
-window.shareToPlatform = function(platform) {
-  const shareUrl = getActiveShareUrl();
-  const caption = currentShareMode === 'clip'
-    ? (window.lastRecordedClipCaption || 'Watch our Live Highlight Clip on SA Feed!')
-    : '🔴 We are LIVE now on SA Feed! Join the broadcast:';
-  const fullText = `${caption} ${shareUrl}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'SA Feed', text: caption, url: shareUrl });
+        return;
+      } catch (e) {}
+    }
 
-  if (navigator.clipboard) navigator.clipboard.writeText(fullText).catch(() => {});
+    window.downloadOrCopyShare();
+  };
 
-  if (currentShareMode === 'clip' && window.lastRecordedClipFile) {
-    downloadOrCopyShare(true);
-  }
+  window.shareToPlatform = function(platform) {
+    const shareUrl = getActiveShareUrl();
+    const caption = currentShareMode === 'clip'
+      ? (window.lastRecordedClipCaption || 'Watch our Live Highlight Clip on SA Feed!')
+      : '🔴 We are LIVE now on SA Feed! Join the broadcast:';
+    const fullText = `${caption} ${shareUrl}`;
 
-  let targetUrl = '';
-  if (platform === 'youtube') {
-    targetUrl = ['https:', '', ['studio', 'youtube', 'com'].join('.')].join('/');
-  } else if (platform === 'facebook') {
-    const fbBase = ['https:', '', ['www', 'facebook', 'com'].join('.'), 'sharer', 'sharer.php'].join('/');
-    targetUrl = `${fbBase}?u=${encodeURIComponent(shareUrl)}&quote=${encodeURIComponent(caption)}`;
-  } else if (platform === 'whatsapp') {
-    const waBase = ['https:', '', ['api', 'whatsapp', 'com'].join('.'), 'send'].join('/');
-    targetUrl = `${waBase}?text=${encodeURIComponent(fullText)}`;
-  }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(fullText).catch(() => {});
+    }
 
-  document.getElementById('social-share-feedback').innerText = 'New clip link copied! Opening ' + platform.toUpperCase() + '...';
-  if (targetUrl) window.open(targetUrl, '_blank', 'noopener,noreferrer');
-};
+    let targetUrl = '';
+    if (platform === 'youtube') {
+      targetUrl = ['https:', '', ['studio', 'youtube', 'com'].join('.')].join('/');
+    } else if (platform === 'facebook') {
+      const fbBase = ['https:', '', ['www', 'facebook', 'com'].join('.'), 'sharer', 'sharer.php'].join('/');
+      targetUrl = `${fbBase}?u=${encodeURIComponent(shareUrl)}&quote=${encodeURIComponent(caption)}`;
+    } else if (platform === 'whatsapp') {
+      const waBase = ['https:', '', ['api', 'whatsapp', 'com'].join('.'), 'send'].join('/');
+      targetUrl = `${waBase}?text=${encodeURIComponent(fullText)}`;
+    }
 
+    const fbEl = document.getElementById('social-share-feedback');
+    if (fbEl) fbEl.innerText = '✅ Link copied! Opening ' + platform.toUpperCase() + '...';
 
-window.downloadOrCopyShare = function(silent = false) {
-  const fb = document.getElementById('social-share-feedback');
-  if (currentShareMode === 'clip' && window.lastRecordedClipFile) {
-    const url = URL.createObjectURL(window.lastRecordedClipFile);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = window.lastRecordedClipFile.name || 'safeed-live-clip.webm';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    if (!silent && fb) fb.innerText = '✅ Video clip downloaded to your device!';
-  } else {
-    const appUrl = window.location.origin + '/';
-    if (navigator.clipboard) navigator.clipboard.writeText(appUrl).catch(() => {});
-    if (!silent && fb) fb.innerText = '✅ Live broadcast link copied to clipboard!';
-  }
-};
+    // Navigate directly so mobile browsers and Android PWAs never block the share window
+    if (targetUrl) {
+      window.location.href = targetUrl;
+    }
+  };
+
+  window.downloadOrCopyShare = function() {
+    const fbEl = document.getElementById('social-share-feedback');
+    if (currentShareMode === 'clip' && window.lastRecordedClipFile) {
+      const url = URL.createObjectURL(window.lastRecordedClipFile);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = window.lastRecordedClipFile.name || 'safeed-live-clip.webm';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      if (fbEl) fbEl.innerText = '✅ Video file downloaded! Ready to upload to YouTube/Facebook.';
+    } else {
+      const shareUrl = getActiveShareUrl();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareUrl).catch(() => {});
+      }
+      if (fbEl) fbEl.innerText = '✅ Direct link copied: ' + shareUrl;
+    }
+  };
+
 
 </script>
 </body>
