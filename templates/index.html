@@ -3920,163 +3920,7 @@ function renderStorySlide() {
   </div>
 </div>
 {% endif %}
-<!--<script>
-  
-  window.lastRecordedClipFile = null;
-  window.lastRecordedClipCaption = '';
-  window.lastRecordedPostId = null;
-  window.lastRecordedClipUrl = '';
-  let currentShareMode = 'live';
 
-  window.openSocialShareModal = function(mode) {
-    currentShareMode = mode;
-    const modal = document.getElementById('social-share-modal');
-    const titleEl = document.getElementById('social-share-title');
-    const descEl = document.getElementById('social-share-desc');
-    const fbEl = document.getElementById('social-share-feedback');
-    if (fbEl) fbEl.innerText = '';
-
-    if (mode === 'clip') {
-      titleEl.innerText = '🎬 Post Saved Clip to Socials';
-      descEl.innerText = 'Clip saved to SA Feed! Tap an icon below to share or post to YouTube, Facebook & WhatsApp:';
-    } else {
-      titleEl.innerText = '🔴 Share Live Broadcast';
-      descEl.innerText = 'Invite viewers from YouTube, Facebook, WhatsApp & more to join live:';
-    }
-    if (modal) modal.style.display = 'flex';
-  };
-
-  function getActiveShareUrl() {
-  if (currentShareMode === 'clip' && window.lastRecordedPostId) {
-    return `${window.location.origin}/share/${window.lastRecordedPostId}`;
-  }
-  return `${window.location.origin}/`;
-}
-
-async function getShareableMp4File() {
-  // Fetch the Cloudinary .mp4 URL as a real MP4 File so Android Instagram/TikTok accept it
-  if (window.lastRecordedClipUrl) {
-    try {
-      const resp = await fetch(window.lastRecordedClipUrl);
-      const mp4Blob = await resp.blob();
-      return new File([mp4Blob], 'safeed-live-clip.mp4', { type: 'video/mp4' });
-    } catch (e) {}
-  }
-  return window.lastRecordedClipFile || null;
-}
-
-window.shareViaDeviceSheet = async function() {
-  const shareUrl = getActiveShareUrl();
-  const caption = currentShareMode === 'clip'
-    ? (window.lastRecordedClipCaption || 'Watch our Live Highlight Clip on SA Feed!')
-    : '🔴 We are LIVE now on SA Feed! Join the broadcast:';
-  const fbEl = document.getElementById('social-share-feedback');
-
-  if (currentShareMode === 'clip') {
-    if (fbEl) fbEl.innerText = 'Preparing MP4 video for apps...';
-    const mp4File = await getShareableMp4File();
-    if (mp4File && navigator.canShare && navigator.canShare({ files: [mp4File] })) {
-      try {
-        await navigator.share({
-          files: [mp4File],
-          title: 'SA Feed Live Clip',
-          text: `${caption} ${shareUrl}`
-        });
-        return;
-      } catch (e) {}
-    }
-  }
-
-  if (navigator.share) {
-    try {
-      await navigator.share({ title: 'SA Feed', text: caption, url: shareUrl });
-      return;
-    } catch (e) {}
-  }
-};
-
-window.shareToPlatform = async function(platform) {
-  const shareUrl = getActiveShareUrl();
-  const caption = currentShareMode === 'clip'
-    ? (window.lastRecordedClipCaption || 'Watch our Live Highlight Clip on SA Feed!')
-    : '🔴 We are LIVE now on SA Feed! Join the broadcast:';
-  const fullText = `${caption} ${shareUrl}`;
-
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(fullText).catch(() => {});
-  }
-
-  const fbEl = document.getElementById('social-share-feedback');
-
-  // Hand real MP4 video directly to Android/iOS Share Sheet for Instagram & TikTok (no download page)
-  if (platform === 'instagram' || platform === 'tiktok') {
-    if (currentShareMode === 'clip') {
-      if (fbEl) fbEl.innerText = `Preparing MP4 for ${platform.toUpperCase()}...`;
-      const mp4File = await getShareableMp4File();
-      if (mp4File && navigator.canShare && navigator.canShare({ files: [mp4File] })) {
-        try {
-          await navigator.share({
-            files: [mp4File],
-            title: 'SA Feed Live Clip',
-            text: fullText
-          });
-          return;
-        } catch (e) {
-          return;
-        }
-      }
-    }
-
-    // If sharing a live link (no video file), open Instagram camera or TikTok app/site directly
-    if (fbEl) fbEl.innerText = `✅ Link copied! Opening ${platform.toUpperCase()}...`;
-    const appUrl = platform === 'instagram'
-      ? (/Android/i.test(navigator.userAgent) ? 'intent://camera#Intent;package=com.instagram.android;scheme=instagram;end' : ['https:', '', ['www', 'instagram', 'com'].join('.')].join('/'))
-      : (/Android/i.test(navigator.userAgent) ? 'intent://#Intent;package=com.zhiliaoapp.musically;scheme=snssdk1233;end' : ['https:', '', ['www', 'tiktok', 'com'].join('.'), 'upload'].join('/'));
-    window.location.href = appUrl;
-    return;
-  }
-
-  let targetUrl = '';
-  if (platform === 'youtube') {
-    targetUrl = ['https:', '', ['studio', 'youtube', 'com'].join('.')].join('/');
-  } else if (platform === 'facebook') {
-    const fbBase = ['https:', '', ['www', 'facebook', 'com'].join('.'), 'sharer', 'sharer.php'].join('/');
-    targetUrl = `${fbBase}?u=${encodeURIComponent(shareUrl)}&quote=${encodeURIComponent(caption)}`;
-  } else if (platform === 'whatsapp') {
-    const waBase = ['https:', '', ['api', 'whatsapp', 'com'].join('.'), 'send'].join('/');
-    targetUrl = `${waBase}?text=${encodeURIComponent(fullText)}`;
-  }
-
-  if (fbEl) fbEl.innerText = `✅ New clip link copied! Opening ${platform.toUpperCase()}...`;
-  if (targetUrl) window.location.href = targetUrl;
-};
-
-
-
-  
-
-  window.downloadOrCopyShare = function() {
-    const fbEl = document.getElementById('social-share-feedback');
-    if (currentShareMode === 'clip' && window.lastRecordedClipFile) {
-      const url = URL.createObjectURL(window.lastRecordedClipFile);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = window.lastRecordedClipFile.name || 'safeed-live-clip.webm';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      if (fbEl) fbEl.innerText = '✅ Video file downloaded! Ready to upload to YouTube/Facebook.';
-    } else {
-      const shareUrl = getActiveShareUrl();
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(shareUrl).catch(() => {});
-      }
-      if (fbEl) fbEl.innerText = '✅ Direct link copied: ' + shareUrl;
-    }
-  };
-
-
-</script>-->
 <script>
   window.lastRecordedClipFile = null;
   window.readyMp4File = null;
@@ -4304,15 +4148,11 @@ window.shareToPlatform = async function(platform) {
   if (platform === 'instagram') {
     if (msgEl) {
       msgEl.innerText = isAndroid
-        ? '✅ Clean 1080p feed copied! Swipe to LIVE at the bottom of Instagram...'
-        : '✅ Clean 1080p feed copied! Opening Instagram Live Producer...';
+        ? '✅ 1080p feed copied! In browser tap ⋮ → "Desktop site" on Instagram Live Producer, or paste into PRISM Live app.'
+        : '✅ 1080p feed copied! Opening Instagram Live Producer...';
     }
-    if (isAndroid) {
-      window.location.href = 'intent://story-camera#Intent;package=com.instagram.android;scheme=instagram;end';
-    } else {
-      const igLiveUrl = ['https:', '', ['www', 'instagram', 'com'].join('.'), 'live', 'producer', ''].join('/');
-      window.open(igLiveUrl, '_blank', 'noopener,noreferrer');
-    }
+    const igLiveUrl = ['https:', '', ['www', 'instagram', 'com'].join('.'), 'live', 'producer', ''].join('/');
+    window.open(igLiveUrl, '_blank', 'noopener,noreferrer');
     return;
   }
 
@@ -4330,6 +4170,7 @@ window.shareToPlatform = async function(platform) {
     window.open(url, '_blank', 'noopener,noreferrer');
   }
 };
+
 
 
 </script>
