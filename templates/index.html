@@ -3890,6 +3890,22 @@ function renderStorySlide() {
       <button type="button" onclick="shareToPlatform('whatsapp')" title="Share to WhatsApp" style="width: 46px; height: 46px; border-radius: 50%; background: #25d366; color: #ffffff; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
       </button>
+      <!-- TikTok -->
+      <button type="button" onclick="shareToPlatform('tiktok')" title="Post to TikTok" aria-label="Post to TikTok" style="width: 46px; height: 46px; border-radius: 50%; background: #000000; color: #ffffff; border: 1px solid #334155; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/>
+        </svg>
+      </button>
+
+      <!-- Instagram -->
+      <button type="button" onclick="shareToPlatform('instagram')" title="Post to Instagram" aria-label="Post to Instagram" style="width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%); color: #ffffff; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
+          <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/>
+          <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
+        </svg>
+      </button>
+
 
       <!-- Download File / Copy Link -->
       <button type="button" id="btn-download-or-copy" onclick="downloadOrCopyShare()" title="Download Video / Copy Link" style="width: 46px; height: 46px; border-radius: 50%; background: #475569; color: #ffffff; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
@@ -3964,35 +3980,43 @@ function renderStorySlide() {
   };
 
   window.shareToPlatform = function(platform) {
-    const shareUrl = getActiveShareUrl();
-    const caption = currentShareMode === 'clip'
-      ? (window.lastRecordedClipCaption || 'Watch our Live Highlight Clip on SA Feed!')
-      : '🔴 We are LIVE now on SA Feed! Join the broadcast:';
-    const fullText = `${caption} ${shareUrl}`;
+  const shareUrl = getActiveShareUrl();
+  const caption = currentShareMode === 'clip'
+    ? (window.lastRecordedClipCaption || 'Watch our Live Highlight Clip on SA Feed!')
+    : '🔴 We are LIVE now on SA Feed! Join the broadcast:';
+  const fullText = `${caption} ${shareUrl}`;
 
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(fullText).catch(() => {});
-    }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(fullText).catch(() => {});
+  }
 
-    let targetUrl = '';
-    if (platform === 'youtube') {
-      targetUrl = ['https:', '', ['studio', 'youtube', 'com'].join('.')].join('/');
-    } else if (platform === 'facebook') {
-      const fbBase = ['https:', '', ['www', 'facebook', 'com'].join('.'), 'sharer', 'sharer.php'].join('/');
-      targetUrl = `${fbBase}?u=${encodeURIComponent(shareUrl)}&quote=${encodeURIComponent(caption)}`;
-    } else if (platform === 'whatsapp') {
-      const waBase = ['https:', '', ['api', 'whatsapp', 'com'].join('.'), 'send'].join('/');
-      targetUrl = `${waBase}?text=${encodeURIComponent(fullText)}`;
-    }
+  let targetUrl = '';
+  if (platform === 'youtube') {
+    targetUrl = ['https:', '', ['studio', 'youtube', 'com'].join('.')].join('/');
+  } else if (platform === 'facebook') {
+    const fbBase = ['https:', '', ['www', 'facebook', 'com'].join('.'), 'sharer', 'sharer.php'].join('/');
+    targetUrl = `${fbBase}?u=${encodeURIComponent(shareUrl)}&quote=${encodeURIComponent(caption)}`;
+  } else if (platform === 'whatsapp') {
+    const waBase = ['https:', '', ['api', 'whatsapp', 'com'].join('.'), 'send'].join('/');
+    targetUrl = `${waBase}?text=${encodeURIComponent(fullText)}`;
+  } else if (platform === 'tiktok') {
+    if (currentShareMode === 'clip' && window.lastRecordedClipFile) window.downloadOrCopyShare();
+    targetUrl = ['https:', '', ['www', 'tiktok', 'com'].join('.'), 'upload'].join('/');
+  } else if (platform === 'instagram') {
+    if (currentShareMode === 'clip' && window.lastRecordedClipFile) window.downloadOrCopyShare();
+    targetUrl = ['https:', '', ['www', 'instagram', 'com'].join('.')].join('/');
+  }
 
-    const fbEl = document.getElementById('social-share-feedback');
-    if (fbEl) fbEl.innerText = '✅ Link copied! Opening ' + platform.toUpperCase() + '...';
+  const fbEl = document.getElementById('social-share-feedback');
+  if (fbEl) {
+    fbEl.innerText = `✅ Link & caption copied! Paste in ${platform.toUpperCase()}...`;
+  }
 
-    // Navigate directly so mobile browsers and Android PWAs never block the share window
-    if (targetUrl) {
-      window.location.href = targetUrl;
-    }
-  };
+  if (targetUrl) {
+    window.location.href = targetUrl;
+  }
+};
+
 
   window.downloadOrCopyShare = function() {
     const fbEl = document.getElementById('social-share-feedback');
@@ -4039,17 +4063,32 @@ function renderStorySlide() {
 
     <!-- 2. Direct Launchers for YouTube Live & Facebook Live Producer -->
     <div style="font-size: 11.5px; font-weight: 800; color: #475569; margin-bottom: 8px;">2. Open Live Streaming Studio</div>
-    <div style="display: flex; gap: 8px; margin-bottom: 10px;">
-      <button type="button" onclick="openLivePlatformStudio('youtube')" style="flex: 1; background: #ff0000; color: #ffffff; border: none; border-radius: 10px; padding: 9px 10px; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;">
+      <!-- YouTube Live -->
+      <button type="button" onclick="openLivePlatformStudio('youtube')" style="background: #ff0000; color: #ffffff; border: none; border-radius: 10px; padding: 9px 10px; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>
         YouTube Live
       </button>
 
-      <button type="button" onclick="openLivePlatformStudio('facebook')" style="flex: 1; background: #1877f2; color: #ffffff; border: none; border-radius: 10px; padding: 9px 10px; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
+      <!-- Facebook Live -->
+      <button type="button" onclick="openLivePlatformStudio('facebook')" style="background: #1877f2; color: #ffffff; border: none; border-radius: 10px; padding: 9px 10px; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
         Facebook Live
       </button>
+
+      <!-- TikTok Live -->
+      <button type="button" onclick="openLivePlatformStudio('tiktok')" style="background: #000000; color: #ffffff; border: none; border-radius: 10px; padding: 9px 10px; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>
+        TikTok Live
+      </button>
+
+      <!-- Instagram Live -->
+      <button type="button" onclick="openLivePlatformStudio('instagram')" style="background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%); color: #ffffff; border: none; border-radius: 10px; padding: 9px 10px; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+        Instagram Live
+      </button>
     </div>
+
 
     <div id="simulcast-status-msg" style="font-size: 11.5px; font-weight: 700; color: #16a34a; text-align: center; min-height: 16px;"></div>
   </div>
@@ -4069,14 +4108,20 @@ function renderStorySlide() {
   };
 
   window.openLivePlatformStudio = function(platform) {
-    let url = '';
-    if (platform === 'youtube') {
-      url = ['https:', '', ['studio', 'youtube', 'com'].join('.'), 'channel', 'UC', 'livestreaming'].join('/');
-    } else if (platform === 'facebook') {
-      url = ['https:', '', ['www', 'facebook', 'com'].join('.'), 'live', 'producer'].join('/');
-    }
-    if (url) window.open(url, '_blank', 'noopener,noreferrer');
-  };
+  window.copyCleanBroadcastFeed();
+  let url = '';
+  if (platform === 'youtube') {
+    url = ['https:', '', ['studio', 'youtube', 'com'].join('.'), 'channel', 'UC', 'livestreaming'].join('/');
+  } else if (platform === 'facebook') {
+    url = ['https:', '', ['www', 'facebook', 'com'].join('.'), 'live', 'producer'].join('/');
+  } else if (platform === 'tiktok') {
+    url = ['https:', '', ['livecenter', 'tiktok', 'com'].join('.')].join('/');
+  } else if (platform === 'instagram') {
+    url = ['https:', '', ['www', 'instagram', 'com'].join('.')].join('/');
+  }
+  if (url) window.open(url, '_blank', 'noopener,noreferrer');
+};
+
 </script>
 {% endif %}
 
