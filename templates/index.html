@@ -810,7 +810,7 @@
             {% set is_vid = s.media_url and s.media_url.lower().endswith(('.mp4', '.webm', '.mov')) %}
             {% set thumb = (s.media_url.rsplit('.', 1)[0] + '.jpg') if is_vid else s.media_url %}
             <div onclick="openStoryViewer({{ loop.index0 }})" style="display: flex; flex-direction: column; align-items: center; cursor: pointer; width: 68px;">
-            <div style="position: relative; width: 60px; height: 60px; border-radius: 50%; padding: 2.5px; background: linear-gradient(45deg, #f59e0b, #ef4444, #0866ff);">
+            <div style="position: relative; width: 60px; height: 60px; border-radius: 50%; padding: 2.5px; background: linear-gradient(45deg, #f59e0b, #ef4444, #0866ff); display: inline-block; overflow: visible;">
 
                 {% if loop.first %}
                 <!--<span class="story-live-badge"><span style="width: 5px; height: 5px; background: #fff; border-radius: 50%;"></span>LIVE</span>-->
