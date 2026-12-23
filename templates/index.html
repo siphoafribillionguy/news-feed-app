@@ -619,7 +619,9 @@
                             </div>
                         {% endif %}
                         <textarea id="post-input" name="content" rows="2" placeholder="What's new, {{ current_user.username }}?" oninput="updatePreview()"></textarea>
-                        <select name="category" title="Choose Post Category" style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 16px; background: #f8fafc; color: #0f172a; font-size: 12px; font-weight: 700; cursor: pointer;">
+                        
+                    </div>
+                    <select name="category" title="Choose Post Category" style="padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 16px; background: #f8fafc; color: #0f172a; font-size: 12px; font-weight: 700; cursor: pointer;">
                           <option value="General">📌 General</option>
                           <option value="Malawi News">🇲🇼 Malawi News</option>
                           <option value="World">🌍 World</option>
@@ -628,8 +630,6 @@
                           <option value="Sports">⚽ Sports</option>
                           <option value="Tech">💻 Tech</option>
                         </select>
-                    </div>
-
                     <!-- LIVE POST PREVIEW -->
                     <div id="preview-box" class="preview-box">
                         <div class="preview-header">
