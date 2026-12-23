@@ -824,6 +824,55 @@
         </div>
         </div>
         {% endif %}
+
+        <!-- "JESUS IS KING" Blazing Flames & Shining Text Card -->
+        <div class="card" style="padding: 0; margin-bottom: 14px; border-radius: 14px; overflow: hidden; position: relative; height: 155px; background: radial-gradient(circle at 50% 85%, #451a03 0%, #1c0a00 48%, #050308 100%); border: 1px solid rgba(251, 191, 36, 0.35); box-shadow: 0 6px 22px rgba(217, 119, 6, 0.25);">
+          <!-- Blazing Flames & Embers Canvas -->
+          <canvas id="jesus-king-fire-canvas" style="position: absolute; inset: 0; width: 100%; height: 100%; display: block;"></canvas>
+
+          <!-- Center Shining Text Overlay -->
+          <div style="position: relative; z-index: 2; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px; text-align: center; pointer-events: none;">
+            <div style="font-size: 10px; font-weight: 800; letter-spacing: 3px; color: #fde68a; text-transform: uppercase; margin-bottom: 4px; text-shadow: 0 0 10px rgba(245, 158, 11, 0.9);">
+              ✦ KING OF KINGS &amp; LORD OF LORDS ✦
+            </div>
+            <div class="jesus-king-shining-text">JESUS IS KING</div>
+            <div style="font-size: 11px; font-weight: 700; color: #fed7aa; margin-top: 4px; letter-spacing: 0.8px; text-shadow: 0 1px 6px rgba(0,0,0,0.9);">
+              Revelation 19:16 • Forever &amp; Ever
+            </div>
+          </div>
+        </div>
+
+        <style>
+          @keyframes crownShineSweep {
+            0% { background-position: -200% center; }
+            100% { background-position: 200% center; }
+          }
+          @keyframes crownGlowPulse {
+            0%, 100% { filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.75)) drop-shadow(0 0 18px rgba(239, 68, 68, 0.55)); }
+            50% { filter: drop-shadow(0 0 16px rgba(254, 240, 138, 1)) drop-shadow(0 0 28px rgba(245, 158, 11, 0.85)); }
+          }
+          .jesus-king-shining-text {
+            font-size: clamp(26px, 6.8vw, 38px);
+            font-weight: 900;
+            letter-spacing: 2.5px;
+            line-height: 1.1;
+            background: linear-gradient(
+              110deg,
+              #f59e0b 15%,
+              #fef08a 32%,
+              #ffffff 48%,
+              #fde047 64%,
+              #ea580c 85%
+            );
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: crownShineSweep 3.4s linear infinite, crownGlowPulse 2.4s ease-in-out infinite;
+          }
+        </style>
+
+
         <!-- Annual Events Calendar, Events List & Live Clock Card -->
         <div class="card" style="padding: 14px; margin-bottom: 14px; border-top: 3px solid #0866ff; text-align: left;">
           <!-- Top Header with Live Clock & Admin Add Button -->
@@ -926,6 +975,40 @@
 
           </div>
         </div>
+
+        <!-- Wildlife Scripture Reflection Card -->
+        <div id="wildlife-scripture-card" class="card" style="padding: 0; margin-bottom: 14px; border-radius: 14px; overflow: hidden; position: relative; min-height: 235px; background: #0f172a; box-shadow: 0 4px 16px rgba(0,0,0,0.16); text-align: left;">
+          <!-- Wildlife Background Photo with Smooth Zoom -->
+          <img id="wildlife-bg-img" src="" alt="Creation Wildlife" onerror="this.style.opacity='0'" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 1; transform: scale(1); transition: opacity 1.1s ease-in-out, transform 14s linear;">
+
+          <!-- Dark Atmospheric Readability Overlay -->
+          <div style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(9, 13, 22, 0.45) 0%, rgba(9, 13, 22, 0.72) 55%, rgba(9, 13, 22, 0.94) 100%);"></div>
+
+          <!-- Scripture & Reflection Content -->
+          <div id="wildlife-text-wrap" style="position: relative; z-index: 2; padding: 16px 16px 18px; display: flex; flex-direction: column; justify-content: space-between; min-height: 235px; transition: opacity 0.7s ease;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+              <span style="background: rgba(251, 191, 36, 0.2); border: 1px solid rgba(251, 191, 36, 0.5); color: #fde047; font-size: 10.5px; font-weight: 800; padding: 3px 9px; border-radius: 12px; letter-spacing: 0.4px;">
+                🦁 CREATION &amp; SCRIPTURE REFLECTION
+              </span>
+              <div style="display: flex; gap: 5px;">
+                <button type="button" onclick="stepWildlifeSlide(-1)" title="Previous Reflection" style="width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,0.18); color: #ffffff; border: none; font-weight: 800; cursor: pointer;">‹</button>
+                <button type="button" onclick="stepWildlifeSlide(1)" title="Next Reflection" style="width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,0.18); color: #ffffff; border: none; font-weight: 800; cursor: pointer;">›</button>
+              </div>
+            </div>
+
+            <div style="margin-top: 18px;">
+              <div id="wildlife-verse-ref" style="font-size: 13px; font-weight: 800; color: #fbbf24; margin-bottom: 5px;"></div>
+              <div id="wildlife-verse-text" style="font-size: 14.5px; font-family: Georgia, serif; font-style: italic; color: #ffffff; line-height: 1.5; text-shadow: 0 1px 4px rgba(0,0,0,0.8);"></div>
+              <div id="wildlife-reflection-body" style="font-size: 12.5px; color: #cbd5e1; margin-top: 8px; line-height: 1.45; border-left: 2.5px solid #fbbf24; padding-left: 9px;"></div>
+            </div>
+          </div>
+
+          <!-- Reading Timer Progress Bar -->
+          <div style="position: absolute; bottom: 0; left: 0; right: 0; height: 3.5px; background: rgba(255,255,255,0.15); z-index: 3;">
+            <div id="wildlife-progress-bar" style="height: 100%; width: 0%; background: linear-gradient(90deg, #f59e0b, #fde047);"></div>
+          </div>
+        </div>
+
 
         <div class="card" style="padding: 12px; margin-bottom: 14px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px;">
@@ -4439,6 +4522,170 @@ function renderStorySlide() {
     };
 
     window.renderEventsCalendar();
+  })();
+</script>
+<script>
+  (function() {
+    // 1. Wildlife & Creation Scripture Reflections (14 seconds per slide for comfortable reading)
+    const wildlifeSlides = [
+      {
+        img: 'https://unsplash.com',
+        ref: 'Revelation 5:5 (KJV)',
+        verse: '"And one of the elders saith unto me, Weep not: behold, the Lion of the tribe of Juda, the Root of David, hath prevailed..."',
+        note: 'Reflection: Just as the lion stands unshaken in strength, Christ reigns victorious over every trial you face today.'
+      },
+      {
+        img: 'https://unsplash.com',
+        ref: 'Isaiah 40:31 (KJV)',
+        verse: '"But they that wait upon the LORD shall renew their strength; they shall mount up with wings as eagles..."',
+        note: 'Reflection: Eagles rise above the storm using the wind itself—wait on God and let Him lift you above today’s pressures.'
+      },
+      {
+        img: 'https://unsplash.com',
+        ref: 'Psalm 42:1 (KJV)',
+        verse: '"As the hart panteth after the water brooks, so panteth my soul after thee, O God."',
+        note: 'Reflection: True peace is never found in noise or hurry, but in a heart that earnestly seeks the living God.'
+      },
+      {
+        img: 'https://unsplash.com',
+        ref: 'Job 12:7–10 (KJV)',
+        verse: '"But ask now the beasts, and they shall teach thee; and the fowls of the air, and they shall tell thee... In whose hand is the soul of every living thing."',
+        note: 'Reflection: All of creation testifies to the wisdom, power, and faithful care of our Creator.'
+      },
+      {
+        img: 'https://unsplash.com',
+        ref: 'Matthew 6:26 (KJV)',
+        verse: '"Behold the fowls of the air: for they sow not, neither do they reap... yet your heavenly Father feedeth them. Are ye not much better than they?"',
+        note: 'Reflection: If God faithfully sustains every creature across the earth, He will surely provide for you and your family.'
+      }
+    ];
+
+    let slideIdx = 0;
+    const readDurationMs = 14000; // 14 seconds per reflection
+    let slideStartTime = Date.now();
+
+    function renderWildlifeSlide(idx) {
+      const item = wildlifeSlides[idx];
+      const imgEl = document.getElementById('wildlife-bg-img');
+      const wrapEl = document.getElementById('wildlife-text-wrap');
+      if (!imgEl || !wrapEl) return;
+
+      wrapEl.style.opacity = '0.15';
+      imgEl.style.opacity = '0.25';
+
+      setTimeout(() => {
+        imgEl.style.transition = 'none';
+        imgEl.style.transform = 'scale(1.0)';
+        imgEl.src = item.img;
+
+        document.getElementById('wildlife-verse-ref').innerText = item.ref;
+        document.getElementById('wildlife-verse-text').innerText = item.verse;
+        document.getElementById('wildlife-reflection-body').innerText = item.note;
+
+        void imgEl.offsetWidth; // Force reflow for smooth zoom restart
+        imgEl.style.transition = `opacity 1.1s ease-in-out, transform ${readDurationMs / 1000}s linear`;
+        imgEl.style.opacity = '1';
+        imgEl.style.transform = 'scale(1.12)';
+        wrapEl.style.opacity = '1';
+      }, 320);
+
+      slideStartTime = Date.now();
+    }
+
+    window.stepWildlifeSlide = function(delta) {
+      slideIdx = (slideIdx + delta + wildlifeSlides.length) % wildlifeSlides.length;
+      renderWildlifeSlide(slideIdx);
+    };
+
+    renderWildlifeSlide(0);
+
+    setInterval(() => {
+      const elapsed = Date.now() - slideStartTime;
+      const pct = Math.min(100, (elapsed / readDurationMs) * 100);
+      const bar = document.getElementById('wildlife-progress-bar');
+      if (bar) bar.style.width = pct + '%';
+
+      if (elapsed >= readDurationMs) {
+        window.stepWildlifeSlide(1);
+      }
+    }, 100);
+
+    // 2. Blazing Flames & Rising Embers Particle Simulation for "JESUS IS KING"
+    const fireCanvas = document.getElementById('jesus-king-fire-canvas');
+    if (fireCanvas) {
+      const fctx = fireCanvas.getContext('2d');
+      let fw = 0, fh = 0;
+
+      function resizeFireCanvas() {
+        const rect = fireCanvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        fw = rect.width;
+        fh = rect.height;
+        fireCanvas.width = fw * dpr;
+        fireCanvas.height = fh * dpr;
+        fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resizeFireCanvas();
+      window.addEventListener('resize', resizeFireCanvas);
+
+      const particles = Array.from({ length: 75 }, () => ({
+        x: Math.random() * 400,
+        y: Math.random() * 160,
+        vx: (Math.random() - 0.5) * 0.9,
+        vy: -(Math.random() * 1.8 + 0.9),
+        size: Math.random() * 16 + 7,
+        life: Math.random(),
+        isEmber: Math.random() < 0.28
+      }));
+
+      function animateFire() {
+        fctx.clearRect(0, 0, fw, fh);
+
+        // Warm pulsing base glow
+        const baseGlow = fctx.createLinearGradient(0, fh, 0, fh * 0.25);
+        baseGlow.addColorStop(0, 'rgba(234, 88, 12, 0.55)');
+        baseGlow.addColorStop(0.5, 'rgba(220, 38, 38, 0.18)');
+        baseGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        fctx.fillStyle = baseGlow;
+        fctx.fillRect(0, 0, fw, fh);
+
+        fctx.globalCompositeOperation = 'lighter';
+
+        particles.forEach(p => {
+          p.x += p.vx + Math.sin(p.life * 8) * 0.35;
+          p.y += p.vy;
+          p.life -= p.isEmber ? 0.008 : 0.015;
+
+          if (p.life <= 0 || p.y < -15) {
+            p.x = Math.random() * fw;
+            p.y = fh + 8;
+            p.life = 1.0;
+          }
+
+          if (p.isEmber) {
+            fctx.fillStyle = `rgba(254, 240, 138, ${p.life})`;
+            fctx.beginPath();
+            fctx.arc(p.x, p.y, 1.8, 0, Math.PI * 2);
+            fctx.fill();
+          } else {
+            const r = p.size * p.life;
+            const flameGrad = fctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, Math.max(2, r));
+            flameGrad.addColorStop(0, `rgba(254, 240, 138, ${p.life * 0.85})`);
+            flameGrad.addColorStop(0.45, `rgba(249, 115, 22, ${p.life * 0.65})`);
+            flameGrad.addColorStop(1, 'rgba(185, 28, 28, 0)');
+            fctx.fillStyle = flameGrad;
+            fctx.beginPath();
+            fctx.arc(p.x, p.y, Math.max(2, r), 0, Math.PI * 2);
+            fctx.fill();
+          }
+        });
+
+        fctx.globalCompositeOperation = 'source-over';
+        requestAnimationFrame(animateFire);
+      }
+
+      animateFire();
+    }
   })();
 </script>
 
