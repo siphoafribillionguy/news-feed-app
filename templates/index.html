@@ -1258,6 +1258,93 @@
           </div>
         </div>
         {% endif %}
+        
+        <!-- Online Praise & Worship Music Player Card -->
+        <div class="card" style="padding: 14px; margin-bottom: 14px; border-top: 3px solid #7c3aed; text-align: left;">
+          <!-- Top Header & Playlist Mode Icons (Shuffle, Loop, Benny Hinn 10 Default) -->
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <div style="width: 32px; height: 32px; border-radius: 50%; background: #f3e8ff; color: #7c3aed; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+                </svg>
+              </div>
+              <div>
+                <div style="font-size: 14.5px; font-weight: 800; color: #050505;">Praise &amp; Worship Studio</div>
+                <div style="font-size: 11px; color: #65676b;">Benny Hinn Series &amp; Online Christian Music</div>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 5px; align-items: center;">
+              <button type="button" id="pw-shuffle-btn" onclick="togglePwShuffle()" title="Shuffle Playlist" aria-label="Shuffle Playlist" style="width: 28px; height: 28px; border-radius: 50%; background: #f0f2f5; color: #050505; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+              </button>
+
+              <button type="button" id="pw-loop-btn" onclick="togglePwLoop()" title="Repeat Track" aria-label="Repeat Track" style="width: 28px; height: 28px; border-radius: 50%; background: #f0f2f5; color: #050505; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+              </button>
+
+              <button type="button" onclick="loadBennyHinnDefault()" title="Benny Hinn 10 Songs" aria-label="Benny Hinn 10 Songs" style="width: 28px; height: 28px; border-radius: 50%; background: #f3e8ff; color: #7c3aed; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Now-Playing Audio Deck -->
+          <div style="background: linear-gradient(135deg, #1e1b4b, #312e81); color: #ffffff; border-radius: 12px; padding: 11px 12px; margin-bottom: 10px;">
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+              <img id="pw-cover-img" src="/static/icon-192.png" alt="Album Cover" style="width: 46px; height: 46px; border-radius: 9px; object-fit: cover; background: #0f172a; flex-shrink: 0;">
+              <div style="flex: 1; min-width: 0;">
+                <div id="pw-now-title" style="font-size: 13.5px; font-weight: 800; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Select a Worship Song</div>
+                <div id="pw-now-artist" style="font-size: 11.5px; color: #c4b5fd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Benny Hinn • Praise &amp; Worship Series</div>
+              </div>
+
+              <!-- Circular Transport Controls: Prev, Play/Pause, Next -->
+              <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+                <button type="button" onclick="prevPwTrack()" title="Previous Song" aria-label="Previous Song" style="width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,0.15); color: #fff; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="19 20 9 12 19 4 19 20"/><rect x="5" y="4" width="2" height="16"/></svg>
+                </button>
+
+                <button type="button" id="pw-play-btn" onclick="togglePwPlay()" title="Play / Pause" aria-label="Play or Pause" style="width: 38px; height: 38px; border-radius: 50%; background: #fbbf24; color: #1e1b4b; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 3px 10px rgba(251,191,36,0.4);">
+                  <svg id="pw-play-icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                </button>
+
+                <button type="button" onclick="nextPwTrack()" title="Next Song" aria-label="Next Song" style="width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,0.15); color: #fff; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"/><rect x="17" y="4" width="2" height="16"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Interactive Seek Bar & Time -->
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span id="pw-time-cur" style="font-size: 10px; color: #cbd5e1; font-family: monospace;">0:00</span>
+              <input type="range" id="pw-seek-bar" min="0" max="100" value="0" oninput="seekPwAudio(this.value)" style="flex: 1; height: 4px; accent-color: #fbbf24; cursor: pointer;">
+              <span id="pw-time-dur" style="font-size: 10px; color: #cbd5e1; font-family: monospace;">0:30</span>
+            </div>
+            <audio id="pw-audio-el" preload="none"></audio>
+          </div>
+
+          <!-- Search Online Christian / Praise & Worship Songs -->
+          <div style="display: flex; gap: 6px; align-items: center; margin-bottom: 8px;">
+            <input type="text" id="pw-search-input" onkeydown="if(event.key==='Enter') searchChristianSongs()" placeholder="Search worship songs, Benny Hinn, Sinach, Hymns..." style="flex: 1; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 18px; font-size: 13px;">
+            <button type="button" onclick="searchChristianSongs()" title="Search Songs" aria-label="Search Songs" style="width: 34px; height: 34px; border-radius: 50%; background: #7c3aed; color: #ffffff; border: none; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </button>
+          </div>
+
+          <!-- Quick Preset Category Pills -->
+          <div style="display: flex; gap: 5px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 6px; scrollbar-width: none;">
+            <button type="button" onclick="loadBennyHinnDefault()" style="white-space: nowrap; padding: 4px 10px; border-radius: 14px; border: 1px solid #ddd6fe; background: #f3e8ff; color: #6d28d9; font-size: 11px; font-weight: 800; cursor: pointer;">🕊️ Benny Hinn (10)</button>
+            <button type="button" onclick="quickSearchPw('Praise and Worship')" style="white-space: nowrap; padding: 4px 10px; border-radius: 14px; border: 1px solid #e2e8f0; background: #f8fafc; color: #0f172a; font-size: 11px; font-weight: 700; cursor: pointer;">🙌 Praise &amp; Worship</button>
+            <button type="button" onclick="quickSearchPw('Holy Spirit Worship')" style="white-space: nowrap; padding: 4px 10px; border-radius: 14px; border: 1px solid #e2e8f0; background: #f8fafc; color: #0f172a; font-size: 11px; font-weight: 700; cursor: pointer;">🔥 Holy Spirit</button>
+            <button type="button" onclick="quickSearchPw('African Gospel Praise')" style="white-space: nowrap; padding: 4px 10px; border-radius: 14px; border: 1px solid #e2e8f0; background: #f8fafc; color: #0f172a; font-size: 11px; font-weight: 700; cursor: pointer;">🌍 African Gospel</button>
+            <button type="button" onclick="quickSearchPw('Christian Hymns')" style="white-space: nowrap; padding: 4px 10px; border-radius: 14px; border: 1px solid #e2e8f0; background: #f8fafc; color: #0f172a; font-size: 11px; font-weight: 700; cursor: pointer;">📖 Classic Hymns</button>
+          </div>
+
+          <!-- Scrollable 10-Song Playlist -->
+          <div id="pw-playlist-box" style="max-height: 245px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 2px;"></div>
+        </div>
+
 
         <!-- Daily Bible Reflection, Verse Search & Community App Reviews Panel -->
         <div class="card" style="padding: 14px; margin-bottom: 14px; border-top: 3px solid #7c3aed; text-align: left;">
@@ -5330,6 +5417,247 @@ function renderStorySlide() {
   })();
 </script>
 {% endif %}
+
+
+<script>
+  (function() {
+    const bennyHinnTitles = [
+      'Holy Spirit Thou Art Welcome',
+      'Hallelujah Amen',
+      'Because He Lives',
+      'How Great Thou Art',
+      'I Exalt Thee',
+      'Majesty',
+      'You Are My Hiding Place',
+      'Sweet Spirit',
+      'He Touched Me',
+      'Jesus We Crown You With Praise'
+    ];
+
+    let pwTracks = [];
+    let currentTrackIdx = 0;
+    let isShuffle = false;
+    let isLoop = false;
+
+    const audioEl = document.getElementById('pw-audio-el');
+    const playIcon = document.getElementById('pw-play-icon');
+
+    function setPlayIconState(playing) {
+      if (!playIcon) return;
+      playIcon.innerHTML = playing
+        ? '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>'
+        : '<polygon points="5 3 19 12 5 21 5 3"/>';
+    }
+
+    function fmtTime(sec) {
+      if (!sec || isNaN(sec)) return '0:00';
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${String(s).padStart(2, '0')}`;
+    }
+
+    function renderPlaylist() {
+      const box = document.getElementById('pw-playlist-box');
+      if (!box) return;
+
+      if (!pwTracks.length) {
+        box.innerHTML = '<div style="text-align:center; color:#64748b; font-size:12px; padding:14px;">No songs found. Try another worship title or artist.</div>';
+        return;
+      }
+
+      box.innerHTML = pwTracks.map((t, idx) => {
+        const active = (idx === currentTrackIdx);
+        return `
+          <div onclick="playPwTrack(${idx})" style="display: flex; align-items: center; gap: 9px; padding: 7px 9px; border-radius: 10px; background: ${active ? '#f3e8ff' : '#f8fafc'}; border: 1px solid ${active ? '#c084fc' : '#e2e8f0'}; cursor: pointer;">
+            <span style="width: 18px; font-size: 11px; font-weight: 800; color: ${active ? '#7c3aed' : '#64748b'}; text-align: center;">${idx + 1}</span>
+            <img src="${t.art || '/static/icon-192.png'}" style="width: 34px; height: 34px; border-radius: 7px; object-fit: cover; flex-shrink: 0;">
+            <div style="flex: 1; min-width: 0;">
+              <div style="font-size: 12.5px; font-weight: 800; color: ${active ? '#581c87' : '#0f172a'}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${t.title}</div>
+              <div style="font-size: 11px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${t.artist}</div>
+            </div>
+            <span style="width: 26px; height: 26px; border-radius: 50%; background: ${active ? '#7c3aed' : '#e2e8f0'}; color: ${active ? '#ffffff' : '#0f172a'}; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function fetchItunesSongs(query, limit = 12) {
+      const base = ['https:', '', ['itunes', 'apple', 'com'].join('.'), 'search'].join('/');
+      const url = `${base}?term=${encodeURIComponent(query)}&media=music&entity=song&limit=${limit}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      return (data.results || [])
+        .filter(item => item.previewUrl)
+        .map(item => ({
+          title: item.trackName,
+          artist: item.artistName,
+          art: (item.artworkUrl100 || '').replace('100x100', '200x200'),
+          url: item.previewUrl
+        }));
+    }
+
+    window.loadBennyHinnDefault = async function() {
+      const box = document.getElementById('pw-playlist-box');
+      if (box) box.innerHTML = '<div style="text-align:center; color:#7c3aed; font-size:12px; font-weight:700; padding:14px;">🕊️ Loading Benny Hinn 10 Worship Songs...</div>';
+
+      try {
+        let results = await fetchItunesSongs('Benny Hinn worship', 10);
+        if (results.length < 10) {
+          const extra = await fetchItunesSongs('Benny Hinn', 10);
+          extra.forEach(item => {
+            if (results.length < 10 && !results.some(r => r.title === item.title)) {
+              results.push(item);
+            }
+          });
+        }
+
+        // Fill up to 10 curated Benny Hinn tracks if fewer returned
+        bennyHinnTitles.forEach(title => {
+          if (results.length < 10 && !results.some(r => r.title.toLowerCase() === title.toLowerCase())) {
+            results.push({ title, artist: 'Benny Hinn', art: '/static/icon-192.png', url: '' });
+          }
+        });
+
+        pwTracks = results.slice(0, 10);
+        currentTrackIdx = 0;
+        if (pwTracks[0]) {
+          document.getElementById('pw-now-title').innerText = pwTracks[0].title;
+          document.getElementById('pw-now-artist').innerText = pwTracks[0].artist;
+          document.getElementById('pw-cover-img').src = pwTracks[0].art || '/static/icon-192.png';
+        }
+        renderPlaylist();
+      } catch (e) {
+        pwTracks = bennyHinnTitles.map(title => ({ title, artist: 'Benny Hinn', art: '/static/icon-192.png', url: '' }));
+        renderPlaylist();
+      }
+    };
+
+    window.searchChristianSongs = async function() {
+      const q = (document.getElementById('pw-search-input')?.value || '').trim();
+      if (!q) return;
+      const box = document.getElementById('pw-playlist-box');
+      if (box) box.innerHTML = '<div style="text-align:center; color:#7c3aed; font-size:12px; font-weight:700; padding:14px;">Searching online praise & worship...</div>';
+
+      try {
+        const results = await fetchItunesSongs(q + ' christian worship', 15);
+        pwTracks = results.length ? results : await fetchItunesSongs(q, 15);
+        currentTrackIdx = 0;
+        renderPlaylist();
+        if (pwTracks.length) window.playPwTrack(0);
+      } catch (e) {
+        if (box) box.innerHTML = '<div style="text-align:center; color:#dc2626; font-size:12px; padding:14px;">Could not reach music service. Check connection.</div>';
+      }
+    };
+
+    window.quickSearchPw = function(term) {
+      const inp = document.getElementById('pw-search-input');
+      if (inp) inp.value = term;
+      window.searchChristianSongs();
+    };
+
+    window.playPwTrack = async function(idx) {
+      if (!pwTracks[idx]) return;
+      currentTrackIdx = idx;
+      const track = pwTracks[idx];
+
+      if (typeof window.stopVoiceReading === 'function') window.stopVoiceReading();
+
+      document.getElementById('pw-now-title').innerText = track.title;
+      document.getElementById('pw-now-artist').innerText = track.artist;
+      document.getElementById('pw-cover-img').src = track.art || '/static/icon-192.png';
+      renderPlaylist();
+
+      // Resolve audio stream on demand if track came from offline fallback
+      if (!track.url) {
+        try {
+          const found = await fetchItunesSongs(`${track.artist} ${track.title}`, 1);
+          if (found[0]) {
+            track.url = found[0].url;
+            track.art = found[0].art || track.art;
+            document.getElementById('pw-cover-img').src = track.art;
+          }
+        } catch (e) {}
+      }
+
+      if (audioEl && track.url) {
+        audioEl.src = track.url;
+        audioEl.play().then(() => setPlayIconState(true)).catch(() => setPlayIconState(false));
+      }
+    };
+
+    window.togglePwPlay = function() {
+      if (!audioEl) return;
+      if (!audioEl.src && pwTracks.length) {
+        window.playPwTrack(currentTrackIdx);
+        return;
+      }
+      if (audioEl.paused) {
+        if (typeof window.stopVoiceReading === 'function') window.stopVoiceReading();
+        audioEl.play().then(() => setPlayIconState(true)).catch(() => {});
+      } else {
+        audioEl.pause();
+        setPlayIconState(false);
+      }
+    };
+
+    window.nextPwTrack = function() {
+      if (!pwTracks.length) return;
+      const next = isShuffle
+        ? Math.floor(Math.random() * pwTracks.length)
+        : (currentTrackIdx + 1) % pwTracks.length;
+      window.playPwTrack(next);
+    };
+
+    window.prevPwTrack = function() {
+      if (!pwTracks.length) return;
+      const prev = (currentTrackIdx - 1 + pwTracks.length) % pwTracks.length;
+      window.playPwTrack(prev);
+    };
+
+    window.togglePwShuffle = function() {
+      isShuffle = !isShuffle;
+      const btn = document.getElementById('pw-shuffle-btn');
+      if (btn) {
+        btn.style.background = isShuffle ? '#7c3aed' : '#f0f2f5';
+        btn.style.color = isShuffle ? '#ffffff' : '#050505';
+      }
+    };
+
+    window.togglePwLoop = function() {
+      isLoop = !isLoop;
+      if (audioEl) audioEl.loop = isLoop;
+      const btn = document.getElementById('pw-loop-btn');
+      if (btn) {
+        btn.style.background = isLoop ? '#7c3aed' : '#f0f2f5';
+        btn.style.color = isLoop ? '#ffffff' : '#050505';
+      }
+    };
+
+    window.seekPwAudio = function(val) {
+      if (audioEl && audioEl.duration) {
+        audioEl.currentTime = (val / 100) * audioEl.duration;
+      }
+    };
+
+    if (audioEl) {
+      audioEl.addEventListener('timeupdate', () => {
+        const bar = document.getElementById('pw-seek-bar');
+        if (bar && audioEl.duration) {
+          bar.value = (audioEl.currentTime / audioEl.duration) * 100;
+        }
+        document.getElementById('pw-time-cur').innerText = fmtTime(audioEl.currentTime);
+        document.getElementById('pw-time-dur').innerText = fmtTime(audioEl.duration);
+      });
+      audioEl.addEventListener('ended', () => {
+        if (!isLoop) window.nextPwTrack();
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', window.loadBennyHinnDefault);
+  })();
+</script>
 
 </body>
 </html>
