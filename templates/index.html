@@ -872,6 +872,76 @@
           }
         </style>
 
+        <!-- User Activity Graph & Registration Usage Percentage Card -->
+        <div class="card" style="padding: 14px; margin-bottom: 14px; border-top: 3px solid #0866ff; text-align: left;">
+          <!-- Header with Icon-Only Chart Mode Selectors -->
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <div style="width: 32px; height: 32px; border-radius: 50%; background: #e7f3ff; color: #0866ff; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="18" y1="20" x2="18" y2="10"/>
+                  <line x1="12" y1="20" x2="12" y2="4"/>
+                  <line x1="6" y1="20" x2="6" y2="14"/>
+                </svg>
+              </div>
+              <div>
+                <div style="font-size: 14.5px; font-weight: 800; color: #050505;">
+                  {{ 'My App Activity' if user_activity.is_auth else 'Community Activity' }}
+                </div>
+                <div style="font-size: 11px; color: #65676b; font-weight: 600;">
+                  {% if user_activity.is_auth %}
+                    Active for {{ user_activity.days_member }} day{{ 's' if user_activity.days_member != 1 else '' }} • {{ user_activity.total }} interactions
+                  {% else %}
+                    <a href="{{ url_for('login') }}" style="color: #0866ff; text-decoration: none; font-weight: 700;">Log in</a> to track your personal usage %
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+
+            <!-- Icon-Only Chart Type Selectors (Bar / Line / Replay Animation) -->
+            <div style="display: flex; gap: 6px; align-items: center;">
+              <button type="button" id="act-btn-bar" onclick="setActivityChartType('bar')" title="Bar Chart" aria-label="Bar Chart" style="width: 30px; height: 30px; border-radius: 50%; background: #0866ff; color: #ffffff; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="12" width="4" height="8"/>
+                  <rect x="10" y="6" width="4" height="14"/>
+                  <rect x="17" y="9" width="4" height="11"/>
+                </svg>
+              </button>
+
+              <button type="button" id="act-btn-line" onclick="setActivityChartType('line')" title="Trend Line Chart" aria-label="Trend Line Chart" style="width: 30px; height: 30px; border-radius: 50%; background: #f0f2f5; color: #050505; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                </svg>
+              </button>
+
+              <button type="button" onclick="animateActivityGraph()" title="Refresh Graph" aria-label="Refresh Graph" style="width: 30px; height: 30px; border-radius: 50%; background: #f0f2f5; color: #050505; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="23 4 23 10 17 10"/>
+                  <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Usage Percentage Bar Since Registration -->
+          {% if user_activity.is_auth %}
+          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 9px 11px; margin-bottom: 10px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+              <span style="font-size: 11.5px; font-weight: 800; color: #334155;">App Usage Score Since Registration</span>
+              <span style="font-size: 13px; font-weight: 900; color: #0866ff;">{{ user_activity.usage_pct }}%</span>
+            </div>
+            <div style="width: 100%; height: 7px; background: #e2e8f0; border-radius: 6px; overflow: hidden;">
+              <div id="user-usage-pct-bar" style="width: 0%; height: 100%; background: linear-gradient(90deg, #0866ff, #16a34a); border-radius: 6px; transition: width 0.9s ease-out;"></div>
+            </div>
+          </div>
+          {% endif %}
+
+          <!-- Interactive Activity Graph Canvas -->
+          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px;">
+            <canvas id="user-activity-canvas" style="width: 100%; height: 185px; display: block;"></canvas>
+          </div>
+        </div>
+
 
         <!-- Annual Events Calendar, Events List & Live Clock Card -->
         <div class="card" style="padding: 14px; margin-bottom: 14px; border-top: 3px solid #0866ff; text-align: left;">
@@ -4715,6 +4785,169 @@ function renderStorySlide() {
     }
 
     animateFire();
+  })();
+</script>
+<script>
+  (function() {
+    const canvas = document.getElementById('user-activity-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    const stats = {{ user_activity | tojson }};
+    let chartType = 'bar';
+    let animProgress = 0;
+
+    const metrics = [
+      { label: 'Likes', value: stats.likes || 0, color: '#ef4444' },
+      { label: 'Comments', value: stats.comments || 0, color: '#0866ff' },
+      { label: 'Live Chat', value: stats.live_chat || 0, color: '#7c3aed' },
+      { label: 'Reviews', value: stats.reviews || 0, color: '#f59e0b' },
+      { label: 'Posts', value: stats.posts || 0, color: '#16a34a' }
+    ];
+
+    function resizeActivityCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.setActivityChartType = function(type) {
+      chartType = type;
+      const barBtn = document.getElementById('act-btn-bar');
+      const lineBtn = document.getElementById('act-btn-line');
+      if (barBtn && lineBtn) {
+        barBtn.style.background = type === 'bar' ? '#0866ff' : '#f0f2f5';
+        barBtn.style.color = type === 'bar' ? '#ffffff' : '#050505';
+        lineBtn.style.background = type === 'line' ? '#0866ff' : '#f0f2f5';
+        lineBtn.style.color = type === 'line' ? '#ffffff' : '#050505';
+      }
+      window.animateActivityGraph();
+    };
+
+    function drawGraph(progress) {
+      const w = canvas.getBoundingClientRect().width;
+      const h = canvas.getBoundingClientRect().height;
+      ctx.clearRect(0, 0, w, h);
+
+      const padLeft = 28;
+      const padRight = 16;
+      const padTop = 22;
+      const padBottom = 28;
+      const plotW = w - padLeft - padRight;
+      const plotH = h - padTop - padBottom;
+
+      const maxVal = Math.max(5, ...metrics.map(m => m.value));
+
+      // Horizontal Grid Lines
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1;
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 10px system-ui, sans-serif';
+      ctx.textAlign = 'right';
+
+      for (let g = 0; g <= 4; g++) {
+        const y = padTop + (plotH / 4) * g;
+        const val = Math.round(maxVal * (1 - g / 4));
+        ctx.beginPath();
+        ctx.moveTo(padLeft, y);
+        ctx.lineTo(w - padRight, y);
+        ctx.stroke();
+        ctx.fillText(val, padLeft - 6, y + 3);
+      }
+
+      const stepX = plotW / metrics.length;
+      const points = metrics.map((m, idx) => {
+        const x = padLeft + stepX * idx + stepX / 2;
+        const barH = (m.value / maxVal) * plotH * progress;
+        const y = padTop + plotH - barH;
+        return { x, y, barH, ...m };
+      });
+
+      if (chartType === 'bar') {
+        const barWidth = Math.min(34, stepX * 0.52);
+        points.forEach(p => {
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          if (ctx.roundRect) {
+            ctx.roundRect(p.x - barWidth / 2, p.y, barWidth, Math.max(2, p.barH), [6, 6, 0, 0]);
+          } else {
+            ctx.rect(p.x - barWidth / 2, p.y, barWidth, Math.max(2, p.barH));
+          }
+          ctx.fill();
+        });
+      } else {
+        // Smooth Area Fill + Trend Line
+        const areaGrad = ctx.createLinearGradient(0, padTop, 0, padTop + plotH);
+        areaGrad.addColorStop(0, 'rgba(8, 102, 255, 0.28)');
+        areaGrad.addColorStop(1, 'rgba(8, 102, 255, 0.0)');
+
+        ctx.fillStyle = areaGrad;
+        ctx.beginPath();
+        ctx.moveTo(points[0].x, padTop + plotH);
+        points.forEach(p => ctx.lineTo(p.x, p.y));
+        ctx.lineTo(points[points.length - 1].x, padTop + plotH);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = '#0866ff';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        points.forEach((p, idx) => {
+          if (idx === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        });
+        ctx.stroke();
+
+        points.forEach(p => {
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        });
+      }
+
+      // Value Numbers & Bottom Category Labels
+      ctx.textAlign = 'center';
+      points.forEach(p => {
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 11px system-ui, sans-serif';
+        ctx.fillText(p.value, p.x, Math.max(13, p.y - 6));
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '700 10.5px system-ui, sans-serif';
+        ctx.fillText(p.label, p.x, h - 9);
+      });
+    }
+
+    window.animateActivityGraph = function() {
+      resizeActivityCanvas();
+      animProgress = 0;
+
+      const usageBar = document.getElementById('user-usage-pct-bar');
+      if (usageBar) {
+        usageBar.style.width = '0%';
+        setTimeout(() => { usageBar.style.width = (stats.usage_pct || 0) + '%'; }, 60);
+      }
+
+      function step() {
+        animProgress += 0.07;
+        if (animProgress >= 1) {
+          drawGraph(1);
+          return;
+        }
+        drawGraph(1 - Math.pow(1 - animProgress, 3));
+        requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    };
+
+    window.addEventListener('resize', () => drawGraph(1));
+    window.animateActivityGraph();
   })();
 </script>
 

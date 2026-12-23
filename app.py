@@ -399,6 +399,72 @@ def save_avatar_image(file):
         transformation=[{"width": 250, "height": 250, "crop": "fill", "gravity": "face", "quality": "auto"}]
     )
     return upload_result['secure_url']
+
+def get_user_activity_stats(user):
+    likes_count = 0
+    comments_count = 0
+    reviews_count = 0
+    live_msgs_count = 0
+    posts_count = 0
+    days_member = 1
+
+    if user and user.is_authenticated:
+        created = getattr(user, 'created_at', None)
+        if created:
+            days_member = max(1, (datetime.utcnow() - created).days + 1)
+
+        try:
+            likes_count = Like.query.filter_by(user_id=user.id).count()
+        except Exception:
+            pass
+        try:
+            comments_count = Comment.query.filter_by(user_id=user.id).count()
+        except Exception:
+            pass
+        try:
+            reviews_count = Review.query.filter_by(user_id=user.id).count()
+        except Exception:
+            pass
+        try:
+            live_msgs_count = BroadcastMessage.query.filter_by(user_id=user.id).count()
+        except Exception:
+            pass
+        try:
+            posts_count = Post.query.filter_by(user_id=user.id).count()
+        except Exception:
+            pass
+    else:
+        # Fallback to community totals for logged-out guests
+        try:
+            likes_count = Like.query.count()
+            comments_count = Comment.query.count()
+            reviews_count = Review.query.count()
+            live_msgs_count = BroadcastMessage.query.count()
+            posts_count = Post.query.count()
+        except Exception:
+            pass
+
+    total_actions = likes_count + comments_count + reviews_count + live_msgs_count + posts_count
+
+    if user and user.is_authenticated:
+        # Calculate engagement percentage relative to days since registration
+        raw_pct = int(round((total_actions / (days_member * 2.5)) * 100))
+        usage_pct = min(100, max(15 if total_actions > 0 else 5, raw_pct))
+    else:
+        usage_pct = 0
+
+    return {
+        'is_auth': bool(user and user.is_authenticated),
+        'days_member': days_member,
+        'usage_pct': usage_pct,
+        'likes': likes_count,
+        'comments': comments_count,
+        'live_chat': live_msgs_count,
+        'reviews': reviews_count,
+        'posts': posts_count,
+        'total': total_actions
+    }
+
 @app.route('/upload-avatar', methods=['POST'])
 @login_required
 def upload_avatar():
@@ -596,8 +662,9 @@ def feed():
     shared_post_id = request.args.get('post', type=int)
     og_post = Post.query.get(shared_post_id) if shared_post_id else (pagination.items[0] if pagination.items else None)
     calendar_events = CalendarEvent.query.order_by(CalendarEvent.event_date.asc()).all()
+    user_activity = get_user_activity_stats(current_user)
 
-    return render_template('index.html', posts=pagination.items, pagination=pagination, notifications=user_notifs, settings=settings, stories=active_stories, reviews=app_reviews, og_post=og_post, events=calendar_events, broadcast=broadcast, latest_id=latest_id, vapid_public_key=os.environ.get('VAPID_PUBLIC_KEY', ''))
+    return render_template('index.html', posts=pagination.items, pagination=pagination, notifications=user_notifs, settings=settings, stories=active_stories, reviews=app_reviews, og_post=og_post, events=calendar_events, user_activity=user_activity, broadcast=broadcast, latest_id=latest_id, vapid_public_key=os.environ.get('VAPID_PUBLIC_KEY', ''))
     
 
 @app.route('/edit/<int:post_id>', methods=['POST'])
