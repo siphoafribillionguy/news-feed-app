@@ -960,6 +960,111 @@
           </div>
         </div>
 
+        {% if current_user.is_authenticated and current_user.is_admin %}
+        <div class="card" style="padding: 14px; margin-bottom: 14px; border-top: 3px solid #0866ff; text-align: left;">
+          <!-- Header & Refresh / Download Icon Buttons -->
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <div style="width: 32px; height: 32px; border-radius: 50%; background: #e7f3ff; color: #0866ff; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+                  <path d="M14 14h3v3h-3z"/><path d="M17 17h4v4h-4z"/><path d="M14 20h1"/><path d="M20 14h1"/>
+                </svg>
+              </div>
+              <div>
+                <div style="font-size: 14.5px; font-weight: 800; color: #050505;">Admin QR Code Studio</div>
+                <div style="font-size: 11px; color: #65676b;">Custom shapes &amp; colors for URLs, images &amp; more</div>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 6px; align-items: center;">
+              <button type="button" onclick="generateCustomQR()" title="Refresh QR" aria-label="Refresh QR" style="width: 30px; height: 30px; border-radius: 50%; background: #0866ff; color: #fff; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+              </button>
+              <button type="button" onclick="downloadCustomQR()" title="Download PNG" aria-label="Download PNG" style="width: 30px; height: 30px; border-radius: 50%; background: #16a34a; color: #fff; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Content Type Icon Tabs: URL, Image, Text, WhatsApp, Wi-Fi -->
+          <div style="display: flex; gap: 6px; margin-bottom: 10px;">
+            <button type="button" class="qr-type-btn" data-type="url" onclick="setQrContentType('url')" title="URL Link" style="flex: 1; height: 32px; border-radius: 10px; border: none; background: #0866ff; color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            </button>
+            <button type="button" class="qr-type-btn" data-type="image" onclick="setQrContentType('image')" title="Photo / Image" style="flex: 1; height: 32px; border-radius: 10px; border: none; background: #f0f2f5; color: #050505; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            </button>
+            <button type="button" class="qr-type-btn" data-type="text" onclick="setQrContentType('text')" title="Text / Note" style="flex: 1; height: 32px; border-radius: 10px; border: none; background: #f0f2f5; color: #050505; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><line x1="17" y1="10" x2="3" y2="10"/><line x1="21" y1="6" x2="3" y2="6"/><line x1="21" y1="14" x2="3" y2="14"/><line x1="17" y1="18" x2="3" y2="18"/></svg>
+            </button>
+            <button type="button" class="qr-type-btn" data-type="whatsapp" onclick="setQrContentType('whatsapp')" title="WhatsApp" style="flex: 1; height: 32px; border-radius: 10px; border: none; background: #f0f2f5; color: #050505; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+            </button>
+            <button type="button" class="qr-type-btn" data-type="wifi" onclick="setQrContentType('wifi')" title="Wi-Fi Login" style="flex: 1; height: 32px; border-radius: 10px; border: none; background: #f0f2f5; color: #050505; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+            </button>
+          </div>
+
+          <!-- Input Fields -->
+          <div id="qr-input-standard" style="margin-bottom: 10px;">
+            <input type="text" id="qr-main-input" oninput="generateCustomQR()" value="{{ request.url_root }}" placeholder="Enter URL, text, or phone number..." style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 13px; box-sizing: border-box;">
+          </div>
+
+          <div id="qr-input-image-wrap" style="display: none; margin-bottom: 10px; gap: 6px; align-items: center;">
+            <input type="text" id="qr-image-url-input" oninput="generateCustomQR()" placeholder="Paste image URL or upload photo..." style="flex: 1; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12.5px;">
+            <label title="Upload Photo" style="width: 34px; height: 34px; border-radius: 50%; background: #7c3aed; color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <input type="file" accept="image/*" onchange="uploadImageForQr(this)" style="display: none;">
+            </label>
+          </div>
+
+          <div id="qr-input-wifi-wrap" style="display: none; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px;">
+            <input type="text" id="qr-wifi-ssid" oninput="generateCustomQR()" placeholder="Wi-Fi Name (SSID)" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12.5px; box-sizing: border-box;">
+            <input type="text" id="qr-wifi-pass" oninput="generateCustomQR()" placeholder="Wi-Fi Password" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12.5px; box-sizing: border-box;">
+          </div>
+
+            <!-- Shape, Corner Eye, Color & Center Logo Toolbar -->
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 7px 9px; margin-bottom: 10px;">
+            <!-- Pixel Shapes: Square, Dots, Rounded, Diamond -->
+            <div style="display: flex; gap: 4px; align-items: center;">
+              <button type="button" class="qr-shape-btn" data-shape="square" onclick="setQrShape('square')" title="Square Pixels" style="width: 28px; height: 28px; border-radius: 7px; border: none; background: #0f172a; color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16"/></svg>
+              </button>
+              <button type="button" class="qr-shape-btn" data-shape="dots" onclick="setQrShape('dots')" title="Circle Dots" style="width: 28px; height: 28px; border-radius: 7px; border: none; background: #e2e8f0; color: #0f172a; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="8"/></svg>
+              </button>
+              <button type="button" class="qr-shape-btn" data-shape="rounded" onclick="setQrShape('rounded')" title="Rounded Blocks" style="width: 28px; height: 28px; border-radius: 7px; border: none; background: #e2e8f0; color: #0f172a; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="5"/></svg>
+              </button>
+              <button type="button" class="qr-shape-btn" data-shape="diamond" onclick="setQrShape('diamond')" title="Diamond Pixels" style="width: 28px; height: 28px; border-radius: 7px; border: none; background: #e2e8f0; color: #0f172a; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 22 12 12 22 2 12"/></svg>
+              </button>
+            </div>
+
+            <!-- Corner Eye Style, Center Logo Toggle & Foreground/Background Color Pickers -->
+            <div style="display: flex; gap: 5px; align-items: center;">
+              <button type="button" onclick="cycleQrEyeStyle()" title="Cycle Corner Eye Style" style="width: 28px; height: 28px; border-radius: 7px; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="12" cy="12" r="4"/></svg>
+              </button>
+
+              <button type="button" id="qr-logo-btn" onclick="toggleQrCenterLogo()" title="Toggle Center App Logo" style="width: 28px; height: 28px; border-radius: 7px; border: 1px solid #cbd5e1; background: #e7f3ff; color: #0866ff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              </button>
+
+              <input type="color" id="qr-fg-color" value="#0f172a" onchange="generateCustomQR()" title="QR Pattern Color" style="width: 26px; height: 26px; border: none; background: transparent; padding: 0; cursor: pointer;">
+              <input type="color" id="qr-bg-color" value="#ffffff" onchange="generateCustomQR()" title="QR Background Color" style="width: 26px; height: 26px; border: none; background: transparent; padding: 0; cursor: pointer;">
+            </div>
+          </div>
+
+          <!-- Live QR Code Preview Canvas -->
+          <div style="background: #f1f5f9; border: 1px dashed #cbd5e1; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+            <canvas id="admin-qr-canvas" width="420" height="420" style="width: 210px; height: 210px; border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,0.1); display: block;"></canvas>
+            <div id="qr-status-label" style="margin-top: 8px; font-size: 11px; font-weight: 700; color: #475569;">Ready • Scan with any phone camera</div>
+          </div>
+        </div>
+        {% endif %}
+
 
         <!-- Annual Events Calendar, Events List & Live Clock Card -->
         <div class="card" style="padding: 14px; margin-bottom: 14px; border-top: 3px solid #0866ff; text-align: left;">
@@ -5015,6 +5120,198 @@ function renderStorySlide() {
     });
   }
 </script>
+{% if current_user.is_authenticated and current_user.is_admin %}
+<script src="https://cloudflare.com"></script>
+<script>
+  (function() {
+    let qrType = 'url', qrShape = 'square', qrEyeStyle = 'rounded', showCenterLogo = true;
+
+    const logoImg = new Image();
+    logoImg.crossOrigin = 'anonymous';
+    logoImg.src = '/static/icon-192.png';
+    logoImg.onload = () => { if (window.generateCustomQR) window.generateCustomQR(); };
+
+    window.setQrContentType = function(type) {
+      qrType = type;
+      document.querySelectorAll('.qr-type-btn').forEach(btn => {
+        const active = btn.getAttribute('data-type') === type;
+        btn.style.background = active ? '#0866ff' : '#f0f2f5';
+        btn.style.color = active ? '#ffffff' : '#050505';
+      });
+      document.getElementById('qr-input-standard').style.display = (type === 'url' || type === 'text' || type === 'whatsapp') ? 'block' : 'none';
+      document.getElementById('qr-input-image-wrap').style.display = (type === 'image') ? 'flex' : 'none';
+      document.getElementById('qr-input-wifi-wrap').style.display = (type === 'wifi') ? 'grid' : 'none';
+
+      const mainIn = document.getElementById('qr-main-input');
+      if (type === 'url') mainIn.placeholder = 'Enter website or post URL...';
+      else if (type === 'text') mainIn.placeholder = 'Enter any message or scripture...';
+      else if (type === 'whatsapp') mainIn.placeholder = 'Enter WhatsApp number (e.g. 265999123456)...';
+      window.generateCustomQR();
+    };
+
+    window.setQrShape = function(shape) {
+      qrShape = shape;
+      document.querySelectorAll('.qr-shape-btn').forEach(btn => {
+        const active = btn.getAttribute('data-shape') === shape;
+        btn.style.background = active ? '#0f172a' : '#e2e8f0';
+        btn.style.color = active ? '#ffffff' : '#0f172a';
+      });
+      window.generateCustomQR();
+    };
+
+    window.cycleQrEyeStyle = function() {
+      qrEyeStyle = qrEyeStyle === 'square' ? 'rounded' : (qrEyeStyle === 'rounded' ? 'circle' : 'square');
+      const st = document.getElementById('qr-status-label');
+      if (st) st.innerText = 'Corner Eye Style: ' + qrEyeStyle.toUpperCase();
+      window.generateCustomQR();
+    };
+
+    window.toggleQrCenterLogo = function() {
+      showCenterLogo = !showCenterLogo;
+      const btn = document.getElementById('qr-logo-btn');
+      if (btn) {
+        btn.style.background = showCenterLogo ? '#e7f3ff' : '#ffffff';
+        btn.style.color = showCenterLogo ? '#0866ff' : '#64748b';
+      }
+      window.generateCustomQR();
+    };
+
+    window.uploadImageForQr = async function(inputEl) {
+      if (!inputEl.files || !inputEl.files[0]) return;
+      const st = document.getElementById('qr-status-label');
+      if (st) st.innerText = '⏳ Uploading image for QR link...';
+
+      const formData = new FormData();
+      formData.append('qr_image', inputEl.files[0]);
+
+      try {
+        const res = await fetch('/api/admin/qr-upload-image', {
+          method: 'POST',
+          headers: { 'X-CSRFToken': '{{ csrf_token() }}' },
+          body: formData
+        });
+        const data = await res.json();
+        if (data.status === 'ok' && data.url) {
+          document.getElementById('qr-image-url-input').value = data.url;
+          if (st) st.innerText = '✅ Image uploaded & encoded into QR!';
+          window.generateCustomQR();
+        } else if (st) {
+          st.innerText = '❌ ' + (data.error || 'Upload failed');
+        }
+      } catch (e) {
+        if (st) st.innerText = '❌ Network error uploading image.';
+      }
+    };
+
+    function getQrPayload() {
+      if (qrType === 'image') return (document.getElementById('qr-image-url-input')?.value || '').trim() || window.location.origin;
+      if (qrType === 'whatsapp') {
+        const digits = (document.getElementById('qr-main-input')?.value || '').replace(/\D/g, '');
+        const waBase = ['https:', '', ['wa', 'me'].join('.')].join('/');
+        return digits ? `${waBase}/${digits}` : waBase;
+      }
+      if (qrType === 'wifi') {
+        const ssid = (document.getElementById('qr-wifi-ssid')?.value || 'SAFeedWiFi').trim();
+        const pass = (document.getElementById('qr-wifi-pass')?.value || '').trim();
+        return `WIFI:T:WPA;S:${ssid};P:${pass};;`;
+      }
+      return (document.getElementById('qr-main-input')?.value || '').trim() || window.location.origin;
+    }
+
+    function isFinder(r, c, count) {
+      return (r < 7 && c < 7) || (r < 7 && c >= count - 7) || (r >= count - 7 && c < 7);
+    }
+
+    function drawEye(ctx, x, y, cs, fg, bg, style) {
+      const s7 = cs * 7, s5 = cs * 5, s3 = cs * 3;
+      ctx.fillStyle = fg; ctx.beginPath();
+      if (style === 'circle') ctx.arc(x + s7 / 2, y + s7 / 2, s7 / 2, 0, Math.PI * 2);
+      else if (style === 'rounded' && ctx.roundRect) ctx.roundRect(x, y, s7, s7, cs * 1.8);
+      else ctx.rect(x, y, s7, s7);
+      ctx.fill();
+
+      ctx.fillStyle = bg; ctx.beginPath();
+      if (style === 'circle') ctx.arc(x + s7 / 2, y + s7 / 2, s5 / 2, 0, Math.PI * 2);
+      else if (style === 'rounded' && ctx.roundRect) ctx.roundRect(x + cs, y + cs, s5, s5, cs * 1.2);
+      else ctx.rect(x + cs, y + cs, s5, s5);
+      ctx.fill();
+
+      ctx.fillStyle = fg; ctx.beginPath();
+      if (style === 'circle') ctx.arc(x + s7 / 2, y + s7 / 2, s3 / 2, 0, Math.PI * 2);
+      else if (style === 'rounded' && ctx.roundRect) ctx.roundRect(x + cs * 2, y + cs * 2, s3, s3, cs * 0.8);
+      else ctx.rect(x + cs * 2, y + cs * 2, s3, s3);
+      ctx.fill();
+    }
+
+    window.generateCustomQR = function() {
+      const canvas = document.getElementById('admin-qr-canvas');
+      if (!canvas || typeof qrcode === 'undefined') return;
+      const ctx = canvas.getContext('2d');
+      const fg = document.getElementById('qr-fg-color')?.value || '#0f172a';
+      const bg = document.getElementById('qr-bg-color')?.value || '#ffffff';
+
+      try {
+        const qr = qrcode(0, 'H');
+        qr.addData(getQrPayload());
+        qr.make();
+
+        const count = qr.getModuleCount(), size = canvas.width, margin = 36;
+        const cs = (size - margin * 2) / count;
+
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, size, size);
+        ctx.fillStyle = fg;
+
+        for (let r = 0; r < count; r++) {
+          for (let c = 0; c < count; c++) {
+            if (!qr.isDark(r, c) || isFinder(r, c, count)) continue;
+            if (showCenterLogo && Math.abs(r - count / 2) < count * 0.14 && Math.abs(c - count / 2) < count * 0.14) continue;
+
+            const x = margin + c * cs, y = margin + r * cs;
+            ctx.beginPath();
+            if (qrShape === 'dots') ctx.arc(x + cs / 2, y + cs / 2, cs * 0.43, 0, Math.PI * 2);
+            else if (qrShape === 'rounded' && ctx.roundRect) ctx.roundRect(x + cs * 0.08, y + cs * 0.08, cs * 0.84, cs * 0.84, cs * 0.35);
+            else if (qrShape === 'diamond') {
+              const cx = x + cs / 2, cy = y + cs / 2, rad = cs * 0.48;
+              ctx.moveTo(cx, cy - rad); ctx.lineTo(cx + rad, cy); ctx.lineTo(cx, cy + rad); ctx.lineTo(cx - rad, cy); ctx.closePath();
+            } else ctx.rect(x, y, cs + 0.3, cs + 0.3);
+            ctx.fill();
+          }
+        }
+
+        drawEye(ctx, margin, margin, cs, fg, bg, qrEyeStyle);
+        drawEye(ctx, margin + (count - 7) * cs, margin, cs, fg, bg, qrEyeStyle);
+        drawEye(ctx, margin, margin + (count - 7) * cs, cs, fg, bg, qrEyeStyle);
+
+        if (showCenterLogo && logoImg.complete && logoImg.naturalWidth > 0) {
+          const ls = size * 0.18, lx = (size - ls) / 2, ly = (size - ls) / 2;
+          ctx.fillStyle = bg;
+          ctx.beginPath();
+          ctx.roundRect ? ctx.roundRect(lx - 6, ly - 6, ls + 12, ls + 12, 16) : ctx.rect(lx - 6, ly - 6, ls + 12, ls + 12);
+          ctx.fill();
+          ctx.drawImage(logoImg, lx, ly, ls, ls);
+        }
+      } catch (e) {}
+    };
+
+    window.downloadCustomQR = function() {
+      const canvas = document.getElementById('admin-qr-canvas');
+      if (!canvas) return;
+      const link = document.createElement('a');
+      link.download = `safeed-qr-${qrType}-${Date.now()}.png`;
+      link.href = canvas.toDataURL('image/png');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      const st = document.getElementById('qr-status-label');
+      if (st) st.innerText = '✅ High-res QR PNG downloaded!';
+    };
+
+    document.addEventListener('DOMContentLoaded', window.generateCustomQR);
+    setTimeout(window.generateCustomQR, 400);
+  })();
+</script>
+{% endif %}
 
 </body>
 </html>

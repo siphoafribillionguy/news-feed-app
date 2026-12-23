@@ -1406,6 +1406,24 @@ def delete_calendar_event(event_id):
     flash('Event removed from calendar.')
     return redirect(url_for('feed'))
 
+@app.route('/api/admin/qr-upload-image', methods=['POST'])
+@login_required
+def api_qr_upload_image():
+    if not current_user.is_admin:
+        return jsonify({'error': 'Admin access required'}), 403
+
+    file = request.files.get('qr_image')
+    if not file or file.filename == '':
+        return jsonify({'error': 'No image selected'}), 400
+
+    try:
+        img_url = save_media(file)
+        if not img_url:
+            return jsonify({'error': 'Could not upload image'}), 500
+        return jsonify({'status': 'ok', 'url': img_url})
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
 
 if __name__ == '__main__':
     from waitress import serve
