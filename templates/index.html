@@ -824,6 +824,108 @@
         </div>
         </div>
         {% endif %}
+        <!-- Annual Events Calendar, Events List & Live Clock Card -->
+        <div class="card" style="padding: 14px; margin-bottom: 14px; border-top: 3px solid #0866ff; text-align: left;">
+          <!-- Top Header with Live Clock & Admin Add Button -->
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid #e4e6eb;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <div style="width: 32px; height: 32px; border-radius: 50%; background: #e7f3ff; color: #0866ff; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                  <line x1="16" y1="2" x2="16" y2="6"/>
+                  <line x1="8" y1="2" x2="8" y2="6"/>
+                  <line x1="3" y1="10" x2="21" y2="10"/>
+                </svg>
+              </div>
+              <div>
+                <div style="font-size: 14.5px; font-weight: 800; color: #050505;">Events Calendar</div>
+                <div id="cal-live-date-label" style="font-size: 11px; color: #65676b; font-weight: 600;"></div>
+              </div>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <!-- Live Digital Clock Pill -->
+              <div style="background: #0f172a; color: #38bdf8; padding: 5px 11px; border-radius: 16px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; font-weight: 800; letter-spacing: 0.5px; display: inline-flex; align-items: center; gap: 5px;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"/>
+                  <polyline points="12 6 12 12 16 14"/>
+                </svg>
+                <span id="cal-live-clock">--:--:--</span>
+              </div>
+
+              {% if current_user.is_authenticated and current_user.is_admin %}
+              <button type="button" onclick="document.getElementById('add-event-modal').style.display='flex'" title="Add Event Date" aria-label="Add Event Date" style="width: 30px; height: 30px; border-radius: 50%; background: #0866ff; color: #ffffff; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="5" x2="12" y2="19"/>
+                  <line x1="5" y1="12" x2="19" y2="12"/>
+                </svg>
+              </button>
+              {% endif %}
+            </div>
+          </div>
+
+          <!-- Split View: Calendar on Left, Events List on Right -->
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; align-items: start;">
+            
+            <!-- PART 1: Interactive Year/Month Calendar -->
+            <div style="background: #f8fafc; border: 1px solid #e4e6eb; border-radius: 10px; padding: 10px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <button type="button" onclick="changeCalMonth(-1)" title="Previous Month" style="width: 26px; height: 26px; border-radius: 50%; background: #ffffff; border: 1px solid #cbd5e1; font-weight: 800; cursor: pointer;">‹</button>
+                <div id="cal-month-year-title" style="font-size: 13px; font-weight: 800; color: #0f172a;"></div>
+                <button type="button" onclick="changeCalMonth(1)" title="Next Month" style="width: 26px; height: 26px; border-radius: 50%; background: #ffffff; border: 1px solid #cbd5e1; font-weight: 800; cursor: pointer;">›</button>
+              </div>
+
+              <div style="display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 10.5px; font-weight: 800; color: #64748b; margin-bottom: 4px;">
+                <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+              </div>
+
+              <div id="cal-days-grid" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center;"></div>
+
+              <div style="margin-top: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; color: #64748b;">
+                <span>● Marked dates have events</span>
+                <button type="button" onclick="resetCalToAllYear()" style="background: none; border: none; color: #0866ff; font-weight: 800; font-size: 11px; cursor: pointer; padding: 0;">Show All</button>
+              </div>
+            </div>
+
+            <!-- PART 2: Events List -->
+            <div style="background: #f8fafc; border: 1px solid #e4e6eb; border-radius: 10px; padding: 10px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <span id="cal-events-heading" style="font-size: 12.5px; font-weight: 800; color: #0f172a;">📌 Annual Events ({{ events|length }})</span>
+              </div>
+
+              <div id="cal-events-list" style="max-height: 215px; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; padding-right: 2px;">
+                {% for ev in events %}
+                <div class="cal-event-row" data-date="{{ ev.event_date }}" style="background: #ffffff; border: 1px solid #e2e8f0; border-left: 4px solid {{ ev.badge_color or '#0866ff' }}; border-radius: 8px; padding: 7px 9px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
+                  <div style="min-width: 0; flex: 1;">
+                    <div style="font-size: 11px; font-weight: 800; color: {{ ev.badge_color or '#0866ff' }};">
+                      {{ ev.event_date }}{% if ev.event_time %} • {{ ev.event_time }}{% endif %}
+                    </div>
+                    <div style="font-size: 13px; font-weight: 800; color: #0f172a; margin-top: 1px;">{{ ev.title }}</div>
+                    {% if ev.details %}
+                      <div style="font-size: 11.5px; color: #475569; margin-top: 2px; word-break: break-word;">{{ ev.details }}</div>
+                    {% endif %}
+                  </div>
+
+                  {% if current_user.is_authenticated and current_user.is_admin %}
+                  <form action="{{ url_for('delete_calendar_event', event_id=ev.id) }}" method="POST" style="margin: 0; flex-shrink: 0;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" onclick="return confirm('Delete this event?')" title="Delete Event" style="width: 22px; height: 22px; border-radius: 50%; background: transparent; color: #94a3b8; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="3 6 5 6 21 6"/>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                      </svg>
+                    </button>
+                  </form>
+                  {% endif %}
+                </div>
+                {% else %}
+                <div style="text-align: center; color: #64748b; font-size: 12px; padding: 18px 8px;">No events scheduled yet.</div>
+                {% endfor %}
+              </div>
+            </div>
+
+          </div>
+        </div>
 
         <div class="card" style="padding: 12px; margin-bottom: 14px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px;">
@@ -4175,6 +4277,170 @@ function renderStorySlide() {
 
 </script>
 {% endif %}
+{% if current_user.is_authenticated and current_user.is_admin %}
+<div id="add-event-modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 2800; align-items: center; justify-content: center; padding: 16px;">
+  <div style="background: #ffffff; border-radius: 14px; max-width: 380px; width: 100%; padding: 18px; position: relative; text-align: left; box-shadow: 0 12px 32px rgba(0,0,0,0.25);">
+    <button type="button" onclick="document.getElementById('add-event-modal').style.display='none'" style="position: absolute; top: 12px; right: 12px; background: #f0f2f5; border: none; border-radius: 50%; width: 28px; height: 28px; font-weight: 700; cursor: pointer;">✕</button>
+    <h3 style="margin: 0 0 12px; font-size: 16.5px; color: #050505;">📅 Add Calendar Event</h3>
+
+    <form action="{{ url_for('add_calendar_event') }}" method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <label style="font-size: 12px; font-weight: 700; color: #475569;">Event Title</label>
+      <input type="text" name="title" required placeholder="e.g. Live Broadcast Special, National Holiday..." style="width: 100%; margin: 5px 0 10px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13.5px; box-sizing: border-box;">
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;">
+        <div>
+          <label style="font-size: 12px; font-weight: 700; color: #475569;">Event Date</label>
+          <input type="date" name="event_date" required style="width: 100%; margin-top: 5px; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; box-sizing: border-box;">
+        </div>
+        <div>
+          <label style="font-size: 12px; font-weight: 700; color: #475569;">Time (Optional)</label>
+          <input type="text" name="event_time" placeholder="e.g. 18:00 CAT" style="width: 100%; margin-top: 5px; padding: 8px 9px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; box-sizing: border-box;">
+        </div>
+      </div>
+
+      <label style="font-size: 12px; font-weight: 700; color: #475569;">Details / Location (Optional)</label>
+      <input type="text" name="details" placeholder="Short note about this event..." style="width: 100%; margin: 5px 0 10px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; box-sizing: border-box;">
+
+      <label style="font-size: 12px; font-weight: 700; color: #475569;">Marker Color</label>
+      <select name="badge_color" style="width: 100%; margin: 5px 0 14px; padding: 8px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px;">
+        <option value="#0866ff">Royal Blue</option>
+        <option value="#dc2626">Urgent Red</option>
+        <option value="#16a34a">Emerald Green</option>
+        <option value="#7c3aed">Royal Purple</option>
+        <option value="#d97706">Amber Gold</option>
+      </select>
+
+      <button type="submit" style="width: 100%; background: #0866ff; color: #ffffff; border: none; padding: 10px; border-radius: 8px; font-weight: 800; font-size: 13.5px; cursor: pointer;">Save Event to Calendar</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+<script>
+  (function() {
+    function updateCalendarClock() {
+      const now = new Date();
+      const clockEl = document.getElementById('cal-live-clock');
+      const dateEl = document.getElementById('cal-live-date-label');
+      if (clockEl) {
+        clockEl.innerText = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      }
+      if (dateEl) {
+        dateEl.innerText = now.toLocaleDateString([], { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
+      }
+    }
+    updateCalendarClock();
+    setInterval(updateCalendarClock, 1000);
+
+    const eventRows = Array.from(document.querySelectorAll('.cal-event-row'));
+    const markedDatesMap = {};
+    eventRows.forEach(row => {
+      const d = row.getAttribute('data-date');
+      if (d) markedDatesMap[d] = row.style.borderLeftColor || '#0866ff';
+    });
+
+    const today = new Date();
+    let viewYear = today.getFullYear();
+    let viewMonth = today.getMonth();
+    let selectedFilterDate = null;
+
+    const monthNames = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'
+    ];
+
+    window.renderEventsCalendar = function() {
+      const titleEl = document.getElementById('cal-month-year-title');
+      const gridEl = document.getElementById('cal-days-grid');
+      if (!titleEl || !gridEl) return;
+
+      titleEl.innerText = `${monthNames[viewMonth]} ${viewYear}`;
+      gridEl.innerHTML = '';
+
+      const firstDayIndex = new Date(viewYear, viewMonth, 1).getDay();
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+      const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+
+      for (let i = 0; i < firstDayIndex; i++) {
+        gridEl.appendChild(document.createElement('div'));
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const markerColor = markedDatesMap[dateStr];
+        const isToday = (dateStr === todayStr);
+        const isSelected = (dateStr === selectedFilterDate);
+
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.onclick = () => filterEventsByDate(dateStr);
+
+        let bg = '#ffffff';
+        let color = '#0f172a';
+        let border = '1px solid #e2e8f0';
+
+        if (isSelected) {
+          bg = '#0f172a';
+          color = '#ffffff';
+          border = '1px solid #0f172a';
+        } else if (markerColor) {
+          bg = markerColor;
+          color = '#ffffff';
+          border = `1px solid ${markerColor}`;
+        } else if (isToday) {
+          bg = '#e7f3ff';
+          color = '#0866ff';
+          border = '1.5px solid #0866ff';
+        }
+
+        cell.style.cssText = `padding: 5px 0; border-radius: 7px; font-size: 11.5px; font-weight: ${markerColor || isToday ? '800' : '600'}; background: ${bg}; color: ${color}; border: ${border}; cursor: pointer; position: relative;`;
+        cell.innerText = day;
+        gridEl.appendChild(cell);
+      }
+    };
+
+    window.changeCalMonth = function(delta) {
+      viewMonth += delta;
+      if (viewMonth < 0) {
+        viewMonth = 11;
+        viewYear--;
+      } else if (viewMonth > 11) {
+        viewMonth = 0;
+        viewYear++;
+      }
+      window.renderEventsCalendar();
+    };
+
+    function filterEventsByDate(dateStr) {
+      selectedFilterDate = (selectedFilterDate === dateStr) ? null : dateStr;
+      const heading = document.getElementById('cal-events-heading');
+      let visibleCount = 0;
+
+      eventRows.forEach(row => {
+        const match = !selectedFilterDate || row.getAttribute('data-date') === selectedFilterDate;
+        row.style.display = match ? 'flex' : 'none';
+        if (match) visibleCount++;
+      });
+
+      if (heading) {
+        heading.innerText = selectedFilterDate
+          ? `📌 Events on ${selectedFilterDate} (${visibleCount})`
+          : `📌 Annual Events (${eventRows.length})`;
+      }
+      window.renderEventsCalendar();
+    }
+
+    window.resetCalToAllYear = function() {
+      selectedFilterDate = null;
+      viewYear = today.getFullYear();
+      viewMonth = today.getMonth();
+      filterEventsByDate(null);
+    };
+
+    window.renderEventsCalendar();
+  })();
+</script>
 
 </body>
 </html>

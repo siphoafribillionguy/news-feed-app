@@ -254,6 +254,16 @@ class BroadcastGuest(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     user = db.relationship('User')
 
+class CalendarEvent(db.Model):
+    __tablename__ = 'calendar_events'
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(150), nullable=False)
+    event_date = db.Column(db.String(10), nullable=False)  # Format: YYYY-MM-DD
+    event_time = db.Column(db.String(20), nullable=True)   # Optional e.g. 14:00 CAT
+    details = db.Column(db.String(300), nullable=True)
+    badge_color = db.Column(db.String(20), default='#0866ff')
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
 from sqlalchemy import text
 
 with app.app_context():
@@ -585,6 +595,7 @@ def feed():
         db.session.commit()
     shared_post_id = request.args.get('post', type=int)
     og_post = Post.query.get(shared_post_id) if shared_post_id else (pagination.items[0] if pagination.items else None)
+    calendar_events = CalendarEvent.query.order_by(CalendarEvent.event_date.asc()).all()
 
     return render_template('index.html', posts=pagination.items, pagination=pagination, notifications=user_notifs, settings=settings, stories=active_stories, reviews=app_reviews, og_post=og_post, broadcast=broadcast, latest_id=latest_id, vapid_public_key=os.environ.get('VAPID_PUBLIC_KEY', ''))
     
@@ -1265,6 +1276,42 @@ def share_post_preview(post_id):
   <script>window.location.replace({dest_url!r});</script>
 </body>
 </html>"""
+
+@app.route('/event/add', methods=['POST'])
+@login_required
+def add_calendar_event():
+    if not current_user.is_admin:
+        abort(403)
+
+    title = request.form.get('title', '').strip()
+    event_date = request.form.get('event_date', '').strip()
+    event_time = request.form.get('event_time', '').strip()
+    details = request.form.get('details', '').strip()
+    badge_color = request.form.get('badge_color', '#0866ff').strip()
+
+    if title and event_date:
+        db.session.add(CalendarEvent(
+            title=title,
+            event_date=event_date,
+            event_time=event_time,
+            details=details,
+            badge_color=badge_color
+        ))
+        db.session.commit()
+        flash('Event added to the annual calendar!')
+    return redirect(url_for('feed'))
+
+@app.route('/event/delete/<int:event_id>', methods=['POST'])
+@login_required
+def delete_calendar_event(event_id):
+    if not current_user.is_admin:
+        abort(403)
+
+    ev = CalendarEvent.query.get_or_404(event_id)
+    db.session.delete(ev)
+    db.session.commit()
+    flash('Event removed from calendar.')
+    return redirect(url_for('feed'))
 
 
 if __name__ == '__main__':
