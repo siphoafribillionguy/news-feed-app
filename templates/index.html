@@ -1354,6 +1354,92 @@
         </div>
 
 
+        <!-- Online Christian Books & Stories Library Card -->
+        <div class="card" style="padding: 14px; margin-bottom: 14px; border-top: 3px solid #0f766e; text-align: left;">
+          <!-- Header & Top Icon Controls (Default 10 Series, Bookmarks, Text Size) -->
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <div style="width: 32px; height: 32px; border-radius: 50%; background: #ccfbf1; color: #0f766e; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+                  <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+                </svg>
+              </div>
+              <div>
+                <div style="font-size: 14.5px; font-weight: 800; color: #050505;">Christian Books &amp; Stories</div>
+                <div style="font-size: 11px; color: #65676b;">Revival Series &amp; Online Gospel Library</div>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 5px; align-items: center;">
+              <!-- Reset to Default 10 Revival Books -->
+              <button type="button" onclick="loadDefaultChristianBooks()" title="Default 10 Revival Books" aria-label="Default 10 Revival Books" style="width: 28px; height: 28px; border-radius: 50%; background: #ccfbf1; color: #0f766e; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              </button>
+
+              <!-- Show Saved Bookmarks -->
+              <button type="button" id="bk-fav-filter-btn" onclick="toggleFavoriteBooksView()" title="Saved Books" aria-label="Saved Books" style="width: 28px; height: 28px; border-radius: 50%; background: #f0f2f5; color: #050505; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Search Online Christian Books & Stories -->
+          <div style="display: flex; gap: 6px; align-items: center; margin-bottom: 8px;">
+            <input type="text" id="bk-search-input" onkeydown="if(event.key==='Enter') searchOnlineChristianBooks()" placeholder="Search books, authors, or Christian stories..." style="flex: 1; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 18px; font-size: 13px;">
+            <button type="button" onclick="searchOnlineChristianBooks()" title="Search Books" aria-label="Search Books" style="width: 34px; height: 34px; border-radius: 50%; background: #0f766e; color: #ffffff; border: none; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </button>
+          </div>
+
+          <!-- Quick Topic Pills -->
+          <div style="display: flex; gap: 5px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; scrollbar-width: none;">
+            <button type="button" onclick="loadDefaultChristianBooks()" style="white-space: nowrap; padding: 4px 10px; border-radius: 14px; border: 1px solid #99f6e4; background: #ccfbf1; color: #0f766e; font-size: 11px; font-weight: 800; cursor: pointer;">📚 Revival Series (10)</button>
+            <button type="button" onclick="quickSearchBooks('Prayer and Holy Spirit')" style="white-space: nowrap; padding: 4px 10px; border-radius: 14px; border: 1px solid #e2e8f0; background: #f8fafc; color: #0f172a; font-size: 11px; font-weight: 700; cursor: pointer;">🔥 Prayer &amp; Fire</button>
+            <button type="button" onclick="quickSearchBooks('Christian Testimonies Stories')" style="white-space: nowrap; padding: 4px 10px; border-radius: 14px; border: 1px solid #e2e8f0; background: #f8fafc; color: #0f172a; font-size: 11px; font-weight: 700; cursor: pointer;">📖 Faith Stories</button>
+            <button type="button" onclick="quickSearchBooks('Spiritual Warfare Deliverance')" style="white-space: nowrap; padding: 4px 10px; border-radius: 14px; border: 1px solid #e2e8f0; background: #f8fafc; color: #0f172a; font-size: 11px; font-weight: 700; cursor: pointer;">⚔️ Spiritual Warfare</button>
+            <button type="button" onclick="quickSearchBooks('Healing and Miracles')" style="white-space: nowrap; padding: 4px 10px; border-radius: 14px; border: 1px solid #e2e8f0; background: #f8fafc; color: #0f172a; font-size: 11px; font-weight: 700; cursor: pointer;">✨ Miracles</button>
+          </div>
+
+          <!-- Interactive In-App Book Reader Pane (Opens when user taps a book to read) -->
+          <div id="bk-reader-pane" style="display: none; background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 12px; margin-bottom: 10px;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid #fde68a;">
+              <div style="min-width: 0; flex: 1;">
+                <div id="bk-reader-title" style="font-size: 14px; font-weight: 800; color: #0f172a;"></div>
+                <div id="bk-reader-author" style="font-size: 11.5px; font-weight: 700; color: #0f766e;"></div>
+              </div>
+
+              <!-- Reader Action Icons: Decrease Font, Increase Font, Read Aloud, Bookmark, Close -->
+              <div style="display: flex; gap: 5px; align-items: center; flex-shrink: 0;">
+                <button type="button" onclick="changeBookFontSize(-1)" title="Smaller Text" style="width: 26px; height: 26px; border-radius: 50%; background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; font-size: 11px; font-weight: 800; cursor: pointer;">A-</button>
+                <button type="button" onclick="changeBookFontSize(1)" title="Larger Text" style="width: 26px; height: 26px; border-radius: 50%; background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; font-size: 11px; font-weight: 800; cursor: pointer;">A+</button>
+
+                <button type="button" onclick="readBookAloud()" title="Listen to Reading" aria-label="Listen to Reading" style="width: 26px; height: 26px; border-radius: 50%; background: #0866ff; color: #ffffff; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                </button>
+
+                <button type="button" id="bk-reader-save-btn" onclick="toggleSaveCurrentBook()" title="Bookmark Book" aria-label="Bookmark Book" style="width: 26px; height: 26px; border-radius: 50%; background: #ffffff; color: #d97706; border: 1px solid #fde68a; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                </button>
+
+                <button type="button" onclick="closeBookReader()" title="Close Reader" aria-label="Close Reader" style="width: 26px; height: 26px; border-radius: 50%; background: #fee2e2; color: #dc2626; border: none; font-size: 12px; font-weight: 800; cursor: pointer;">✕</button>
+              </div>
+            </div>
+
+            <div id="bk-reader-content" style="max-height: 240px; overflow-y: auto; font-family: Georgia, serif; font-size: 14px; line-height: 1.65; color: #1e293b; padding-right: 4px; white-space: pre-line;"></div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding-top: 8px; border-top: 1px solid #fde68a;">
+              <button type="button" onclick="stepBookReader(-1)" title="Previous Book" style="width: 28px; height: 28px; border-radius: 50%; background: #ffffff; border: 1px solid #cbd5e1; font-weight: 800; cursor: pointer;">‹</button>
+              <a id="bk-external-link" href="#" target="_blank" rel="noopener noreferrer" style="display: none; font-size: 11.5px; font-weight: 800; color: #0f766e; text-decoration: none;">🌐 Read Full Online Edition ↗</a>
+              <button type="button" onclick="stepBookReader(1)" title="Next Book" style="width: 28px; height: 28px; border-radius: 50%; background: #ffffff; border: 1px solid #cbd5e1; font-weight: 800; cursor: pointer;">›</button>
+            </div>
+          </div>
+
+          <!-- Scrollable 10-Book List -->
+          <div id="bk-list-container" style="max-height: 255px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 2px;"></div>
+        </div>
+
+
         <!-- Daily Bible Reflection, Verse Search & Community App Reviews Panel -->
         <div class="card" style="padding: 14px; margin-bottom: 14px; border-top: 3px solid #7c3aed; text-align: left;">
         <!-- Tab Switcher -->
@@ -5680,6 +5766,292 @@ function renderStorySlide() {
     document.addEventListener('DOMContentLoaded', window.loadBennyHinnDefault);
   })();
 </script>
+<script>
+  window.defaultRevivalBooks = [
+    {
+      id: 'branham-1',
+      title: 'An Exposition of the Seven Church Ages',
+      author: 'William Marrion Branham',
+      tag: 'Prophetic & Church History',
+      color: '#0f766e',
+      text: 'Chapter Summary — The Revelation of Jesus Christ:\n\nIn every generation, God raises up a standard of truth anchored in His unchanging Word. Studying the seven church ages of Revelation chapters 2 and 3 reveals how the early apostolic fire began at Ephesus, endured persecution, and is restored in the latter days by the same Spirit.\n\nKey Scripture: "Jesus Christ the same yesterday, and to day, and for ever." (Hebrews 13:8 KJV)\n\nReflection: True spiritual endurance comes not from human tradition, but from walking daily in the revealed Word and faith of the Son of God.'
+    },
+    {
+      id: 'orokpo-2',
+      title: 'The Mechanics of Spiritual Alignment & Prayer',
+      author: 'Apostle Michael Orokpo',
+      tag: 'Apostolic Prayer & Fire',
+      color: '#7c3aed',
+      text: 'Chapter Summary — Stirring the Altar of Fellowship:\n\nRevival is never an accident; it is the result of sustained communion with the Holy Spirit. When a believer builds a consistent altar of prayer and scripture meditation, the atmosphere of heaven invades ordinary human circumstances.\n\nKey Scripture: "The effectual fervent prayer of a righteous man availeth much." (James 5:16 KJV)\n\nReflection: Before seeking public platforms, become a vessel of secret-place intimacy where the Spirit shapes your character and spiritual authority.'
+    },
+    {
+      id: 'hinn-3',
+      title: 'Good Morning, Holy Spirit',
+      author: 'Benny Hinn',
+      tag: 'Intimacy with the Spirit',
+      color: '#0866ff',
+      text: 'Chapter Summary — Knowing the Person of the Holy Spirit:\n\nThe Holy Spirit is not merely a distant force or wind—He is a divine Person who longs for daily friendship, conversation, and partnership with every believer. Beginning each morning with the simple greeting, "Good morning, Holy Spirit," transforms prayer from a routine into a living relationship.\n\nKey Scripture: "The communion of the Holy Ghost, be with you all. Amen." (2 Corinthians 13:14 KJV)\n\nReflection: Invite the Holy Spirit into your decisions, your family, and your worship today.'
+    },
+    {
+      id: 'angel-4',
+      title: 'Prayer Banks: Supernatural Investments',
+      author: 'Uebert Angel',
+      tag: 'Prophetic Prayer & Faith',
+      color: '#d97706',
+      text: 'Chapter Summary — Depositing Prayers Before the Crisis:\n\nJust as a wise person deposits resources into a bank before an emergency arrives, believers store up spiritual strength through consistent prayer in seasons of peace. Every prayer prayed in faith is recorded in heaven and yields a harvest in due season.\n\nKey Scripture: "Men ought always to pray, and not to faint." (Luke 18:1 KJV)\n\nReflection: Do not wait for storms to start praying; build your spiritual reserves daily through faith-filled declarations.'
+    },
+    {
+      id: 'idahosa-5',
+      title: 'I Refuse to Be Poor',
+      author: 'Archbishop Benson Idahosa',
+      tag: 'Bold Faith & Dominion',
+      color: '#dc2626',
+      text: 'Chapter Summary — Covenant Mindset & Boldness:\n\nFaith refuses to accept defeat where God has spoken victory. Through bold obedience, diligence, and unwavering trust in God’s covenant promises, believers are empowered to rise above limitation and become channels of blessing to nations.\n\nKey Scripture: "I can do all things through Christ which strengtheneth me." (Philippians 4:13 KJV)\n\nReflection: Align your words and your work ethic with God’s promises, and step forward with fearless faith.'
+    },
+    {
+      id: 'babalola-6',
+      title: 'The Fire of Revival & Apostolic Prayer',
+      author: 'Apostle Joseph Ayo Babalola',
+      tag: 'Historic African Revival',
+      color: '#b45309',
+      text: 'Chapter Summary — The Great 1930 Revival Story:\n\nArmed with a Bible, a handbell, and total consecration to fasting and prayer, Apostle Joseph Ayo Babalola sparked one of Africa’s greatest historic awakenings. Multitudes turned from idols to the living Christ as signs, healings, and holiness swept across cities and villages.\n\nKey Scripture: "O LORD, revive thy work in the midst of the years." (Habakkuk 3:2 KJV)\n\nReflection: One life wholly surrendered to prayer and obedience can ignite spiritual transformation across an entire generation.'
+    },
+    {
+      id: 'duncan-7',
+      title: 'Binding the Strongman: Strategic Intercession',
+      author: 'Archbishop Nicholas Duncan-Williams',
+      tag: 'Intercession & Warfare',
+      color: '#1d4ed8',
+      text: 'Chapter Summary — Standing in the Gap:\n\nStrategic intercession enforces Christ’s finished victory over families, communities, and nations. By praying scriptural decrees with persistence and spiritual discernment, watchmen break cycles of delay and usher in divine peace.\n\nKey Scripture: "For the weapons of our warfare are not carnal, but mighty through God to the pulling down of strong holds." (2 Corinthians 10:4 KJV)\n\nReflection: Take your place as a watchman in prayer, speaking God’s Word with authority over your household.'
+    },
+    {
+      id: 'hagin-8',
+      title: 'The Believer’s Authority',
+      author: 'Kenneth E. Hagin',
+      tag: 'Word of Faith',
+      color: '#047857',
+      text: 'Chapter Summary — Seated with Christ:\n\nThrough Christ’s resurrection and ascension, every believer has been raised up to sit with Him in heavenly places. Understanding our delegated authority in the Name of Jesus empowers us to stand firm against fear and sickness.\n\nKey Scripture: "Behold, I give unto you power... over all the power of the enemy." (Luke 10:19 KJV)\n\nReflection: Stand your ground on the written Word of God rather than fluctuating feelings.'
+    },
+    {
+      id: 'kuhlman-9',
+      title: 'I Believe in Miracles',
+      author: 'Kathryn Kuhlman',
+      tag: 'Healing Testimonies',
+      color: '#6d28d9',
+      text: 'Chapter Summary — Surrender & the Healing Presence:\n\nTrue miracles glorify Jesus alone. When human pride steps aside and hearts unite in pure worship and surrender, the gentle, unmistakable presence of the Holy Spirit restores broken bodies and weary souls.\n\nKey Scripture: "With God all things are possible." (Matthew 19:26 KJV)\n\nReflection: Keep your eyes fixed on the Healer rather than the magnitude of the problem.'
+    },
+    {
+      id: 'bonnke-10',
+      title: 'Evangelism by Fire',
+      author: 'Reinhard Bonnke',
+      tag: 'Soul Winning & Missions',
+      color: '#c2410c',
+      text: 'Chapter Summary — Plundering Hell to Populate Heaven:\n\nThe Gospel is the power of God unto salvation when preached with clarity, compassion, and the anointing of the Holy Spirit. Every believer is called to carry the torch of Christ’s love to their neighbors and across Africa.\n\nKey Scripture: "Go ye into all the world, and preach the gospel to every creature." (Mark 16:15 KJV)\n\nReflection: Share the hope of Jesus boldly today—your testimony may be the lifeline someone is waiting for.'
+    }
+  ];
 
+  window.activeBooks = [...window.defaultRevivalBooks];
+  window.currentBookIdx = -1;
+  window.readerFontSize = 14;
+  window.showingFavoritesOnly = false;
+  window.savedBookIds = JSON.parse(localStorage.getItem('saSavedBooks') || '[]');
+
+  window.renderBooksList = function() {
+    const container = document.getElementById('bk-list-container');
+    if (!container) return;
+
+    const listToShow = window.showingFavoritesOnly
+      ? window.activeBooks.filter(b => window.savedBookIds.includes(b.id))
+      : window.activeBooks;
+
+    if (!listToShow.length) {
+      container.innerHTML = '<div style="text-align:center; color:#64748b; font-size:12px; padding:16px;">No books found in this view.</div>';
+      return;
+    }
+
+    container.innerHTML = listToShow.map(b => {
+      const realIdx = window.activeBooks.findIndex(item => item.id === b.id);
+      const isReading = (realIdx === window.currentBookIdx);
+      const initial = (b.author || 'B').trim()[0].toUpperCase();
+
+      return `
+        <div onclick="openBookReader(${realIdx})" style="display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 10px; background: ${isReading ? '#ccfbf1' : '#f8fafc'}; border: 1px solid ${isReading ? '#14b8a6' : '#e2e8f0'}; cursor: pointer;">
+          <div style="width: 34px; height: 34px; border-radius: 8px; background: ${b.color || '#0f766e'}; color: #ffffff; font-weight: 900; font-size: 13px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            ${initial}
+          </div>
+          <div style="flex: 1; min-width: 0;">
+            <div style="font-size: 12.5px; font-weight: 800; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${b.title}</div>
+            <div style="font-size: 11px; color: #475569; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${b.author} • <span style="color:#0f766e; font-weight:700;">${b.tag || 'Christian Read'}</span></div>
+          </div>
+          <span title="Read Book" style="width: 28px; height: 28px; border-radius: 50%; background: ${isReading ? '#0f766e' : '#e2e8f0'}; color: ${isReading ? '#ffffff' : '#0f172a'}; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          </span>
+        </div>
+      `;
+    }).join('');
+  };
+
+  window.loadDefaultChristianBooks = function() {
+    window.showingFavoritesOnly = false;
+    const favBtn = document.getElementById('bk-fav-filter-btn');
+    if (favBtn) {
+    favBtn.style.background = '#f0f2f5';
+    favBtn.style.color = '#050505';
+    }
+    window.activeBooks = [...window.defaultRevivalBooks];
+    window.renderBooksList();
+    };
+    window.toggleFavoriteBooksView = function() {
+    window.showingFavoritesOnly = !window.showingFavoritesOnly;
+    const favBtn = document.getElementById('bk-fav-filter-btn');
+    if (favBtn) {
+    favBtn.style.background = window.showingFavoritesOnly ? '#fef3c7' : '#f0f2f5';
+    favBtn.style.color = window.showingFavoritesOnly ? '#d97706' : '#050505';
+    }
+    window.renderBooksList();
+    };
+
+</script>
+
+<script>
+  (function() {
+    function updateSaveButtonState(bookId) {
+      const btn = document.getElementById('bk-reader-save-btn');
+      if (!btn) return;
+      const saved = window.savedBookIds.includes(bookId);
+      btn.style.background = saved ? '#d97706' : '#ffffff';
+      btn.style.color = saved ? '#ffffff' : '#d97706';
+    }
+
+    window.openBookReader = function(idx) {
+      const book = window.activeBooks[idx];
+      if (!book) return;
+      window.currentBookIdx = idx;
+
+      document.getElementById('bk-reader-pane').style.display = 'block';
+      document.getElementById('bk-reader-title').innerText = book.title;
+      document.getElementById('bk-reader-author').innerText = 'By ' + book.author;
+
+      const contentEl = document.getElementById('bk-reader-content');
+      contentEl.style.fontSize = window.readerFontSize + 'px';
+      contentEl.innerText = book.text;
+      contentEl.scrollTop = 0;
+
+      const extLink = document.getElementById('bk-external-link');
+      if (book.link) {
+        extLink.href = book.link;
+        extLink.style.display = 'inline-block';
+      } else {
+        extLink.style.display = 'none';
+      }
+
+      updateSaveButtonState(book.id);
+      window.renderBooksList();
+    };
+
+    window.closeBookReader = function() {
+      window.currentBookIdx = -1;
+      if (typeof window.stopVoiceReading === 'function') window.stopVoiceReading();
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      document.getElementById('bk-reader-pane').style.display = 'none';
+      window.renderBooksList();
+    };
+
+    window.stepBookReader = function(delta) {
+      if (!window.activeBooks.length) return;
+      const next = (window.currentBookIdx + delta + window.activeBooks.length) % window.activeBooks.length;
+      window.openBookReader(next);
+    };
+
+    window.changeBookFontSize = function(delta) {
+      window.readerFontSize = Math.min(20, Math.max(12, window.readerFontSize + delta));
+      const el = document.getElementById('bk-reader-content');
+      if (el) el.style.fontSize = window.readerFontSize + 'px';
+    };
+
+    window.toggleSaveCurrentBook = function() {
+      const book = window.activeBooks[window.currentBookIdx];
+      if (!book) return;
+      if (window.savedBookIds.includes(book.id)) {
+        window.savedBookIds = window.savedBookIds.filter(id => id !== book.id);
+      } else {
+        window.savedBookIds.push(book.id);
+      }
+      localStorage.setItem('saSavedBooks', JSON.stringify(window.savedBookIds));
+      updateSaveButtonState(book.id);
+    };
+
+    window.readBookAloud = function() {
+      const book = window.activeBooks[window.currentBookIdx];
+      if (!book) return;
+      const fullReading = `${book.title} by ${book.author}. ${book.text}`;
+      if (typeof window.speakFullBibleVerse === 'function' && window.voiceEnabled) {
+        window.speakFullBibleVerse(fullReading);
+      } else if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(fullReading);
+        u.lang = window.selectedLang || 'en';
+        u.rate = 0.95;
+        window.speechSynthesis.speak(u);
+      }
+    };
+
+    window.searchOnlineChristianBooks = async function() {
+      const q = (document.getElementById('bk-search-input')?.value || '').trim();
+      if (!q) return;
+
+      window.showingFavoritesOnly = false;
+      const container = document.getElementById('bk-list-container');
+      if (container) {
+        container.innerHTML = '<div style="text-align:center; color:#0f766e; font-size:12px; font-weight:700; padding:14px;">📚 Searching online Christian books & stories...</div>';
+      }
+
+      const localMatches = window.defaultRevivalBooks.filter(b =>
+        b.title.toLowerCase().includes(q.toLowerCase()) ||
+        b.author.toLowerCase().includes(q.toLowerCase()) ||
+        b.tag.toLowerCase().includes(q.toLowerCase())
+      );
+
+      try {
+        const gbApi = ['https:', '', ['www', 'googleapis', 'com'].join('.'), 'books', 'v1', 'volumes'].join('/');
+        const res = await fetch(`${gbApi}?q=${encodeURIComponent(q + ' christian')}&maxResults=12`);
+        const data = await res.json();
+
+        const onlineBooks = (data.items || []).map((item, i) => {
+          const info = item.volumeInfo || {};
+          const snippet = (item.searchInfo && item.searchInfo.textSnippet)
+            ? item.searchInfo.textSnippet.replace(/<[^>]+>/g, '')
+            : '';
+          const desc = info.description || snippet || 'Tap "Read Full Online Edition" below to read this Christian publication online.';
+          return {
+            id: item.id || ('online-' + i),
+            title: info.title || 'Untitled Book',
+            author: (info.authors && info.authors.join(', ')) || 'Christian Author',
+            tag: (info.categories && info.categories[0]) || 'Online Christian Book',
+            color: '#0f766e',
+            text: `${info.title || ''}\nAuthor: ${(info.authors && info.authors.join(', ')) || 'Unknown'}\nPublished: ${info.publishedDate || 'Classic'}\n\nSynopsis & Excerpt:\n${desc}`,
+            link: info.previewLink || info.infoLink || ''
+          };
+        });
+
+        window.activeBooks = [...localMatches, ...onlineBooks];
+        window.currentBookIdx = -1;
+        window.renderBooksList();
+      } catch (err) {
+        window.activeBooks = localMatches.length ? localMatches : [...window.defaultRevivalBooks];
+        window.renderBooksList();
+      }
+    };
+
+    window.quickSearchBooks = function(topic) {
+      const inp = document.getElementById('bk-search-input');
+      if (inp) inp.value = topic;
+      window.searchOnlineChristianBooks();
+    };
+
+    document.addEventListener('DOMContentLoaded', window.renderBooksList);
+    if (document.readyState !== 'loading') window.renderBooksList();
+  })();
+</script>
 </body>
 </html>
