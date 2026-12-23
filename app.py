@@ -264,12 +264,19 @@ class CalendarEvent(db.Model):
     event_time = db.Column(db.String(20), nullable=True)   # Optional e.g. 14:00 CAT
     details = db.Column(db.String(300), nullable=True)
     badge_color = db.Column(db.String(20), default='#0866ff')
+    image_url = db.Column(db.String(500), nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
 from sqlalchemy import text
 
 with app.app_context():
     db.create_all()
+
+    try:
+        db.session.execute(db.text("ALTER TABLE calendar_events ADD COLUMN IF NOT EXISTS image_url VARCHAR(500)"))
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
 
     try:
         db.session.execute(db.text("ALTER TABLE posts ADD COLUMN IF NOT EXISTS category VARCHAR(40) DEFAULT 'General'"))
@@ -1382,17 +1389,24 @@ def add_calendar_event():
     details = request.form.get('details', '').strip()
     badge_color = request.form.get('badge_color', '#0866ff').strip()
 
+    image_url = None
+    file = request.files.get('event_image')
+    if file and file.filename != '':
+        image_url = save_media(file)
+
     if title and event_date:
         db.session.add(CalendarEvent(
             title=title,
             event_date=event_date,
             event_time=event_time,
             details=details,
-            badge_color=badge_color
+            badge_color=badge_color,
+            image_url=image_url
         ))
         db.session.commit()
         flash('Event added to the annual calendar!')
     return redirect(url_for('feed'))
+
 
 @app.route('/event/delete/<int:event_id>', methods=['POST'])
 @login_required
