@@ -339,6 +339,11 @@
         #live-broadcast-card.live-fullscreen .live-chat-label {
           color: #f8fafc !important;
         }
+        @keyframes storyDotPulse {
+          0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.75); }
+          70% { transform: scale(1.1); box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+          100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
 
     </style>
     
@@ -352,7 +357,7 @@
 }
 </script>
 
-   <script>
+<script>
   function urlBase64ToUint8Array(base64String) {
     const padding = '='.repeat((4 - base64String.length % 4) % 4);
     const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
@@ -383,10 +388,6 @@
   }
 </script>
 <link rel="stylesheet" href="/static/leaflet.css">
-
-
-
-
 
 
 
@@ -812,7 +813,9 @@
             <div style="position: relative; width: 60px; height: 60px; border-radius: 50%; padding: 2.5px; background: linear-gradient(45deg, #f59e0b, #ef4444, #0866ff);">
 
                 {% if loop.first %}
-                <span class="story-live-badge"><span style="width: 5px; height: 5px; background: #fff; border-radius: 50%;"></span>LIVE</span>
+                <!--<span class="story-live-badge"><span style="width: 5px; height: 5px; background: #fff; border-radius: 50%;"></span>LIVE</span>-->
+                <span title="New Story" aria-label="New Story" style="position: absolute; bottom: 2px; right: 2px; width: 11px; height: 11px; border-radius: 50%; background: #ef4444; border: 2px solid #ffffff; box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.75); animation: storyDotPulse 1.6s infinite;"></span>
+
                 {% endif %}
 
                 {% if thumb %}
