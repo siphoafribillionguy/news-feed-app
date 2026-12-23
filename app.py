@@ -134,6 +134,8 @@ class Post(db.Model):
     image_filename = db.Column(db.String(256), nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    category = db.Column(db.String(40), default='General')
+
     likes = db.relationship('Like', backref='post', cascade='all, delete-orphan', lazy=True)
     comments = db.relationship('Comment', backref='post', cascade='all, delete-orphan', order_by='Comment.created_at', lazy=True)
 
@@ -268,6 +270,13 @@ from sqlalchemy import text
 
 with app.app_context():
     db.create_all()
+
+    try:
+        db.session.execute(db.text("ALTER TABLE posts ADD COLUMN IF NOT EXISTS category VARCHAR(40) DEFAULT 'General'"))
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+
     
     db.session.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP;"))
     db.session.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen TIMESTAMP DEFAULT CURRENT_TIMESTAMP;"))
@@ -617,11 +626,13 @@ def feed():
         if file and file.filename != '' and allowed_file(file.filename, allow_video=current_user.is_admin):
             image_url = save_media(file)
 
+        category = request.form.get('category', 'General').strip() or 'General'
         if content or image_url:
-            new_post = Post(content=content, image_filename=image_url, user_id=current_user.id)
+            new_post = Post(content=content, image_filename=image_url, category=category, user_id=current_user.id)
             db.session.add(new_post)
-
             db.session.commit()
+
+        
             members = User.query.filter(User.id != current_user.id).all()
             for m in members:
                 #db.session.add(Notification(user_id=m.id, message=f"{current_user.username} shared a new post.", post_id=new_post.id))
@@ -635,7 +646,20 @@ def feed():
         return redirect(url_for('feed'))
 
     page = request.args.get('page', 1, type=int)
-    pagination = Post.query.order_by(Post.created_at.desc()).paginate(page=page, per_page=10, error_out=False)
+
+    search_q = request.args.get('q', '').strip()
+    selected_cat = request.args.get('cat', 'All').strip() or 'All'
+
+    posts_query = Post.query
+    if selected_cat != 'All':
+        posts_query = posts_query.filter(Post.category == selected_cat)
+    if search_q:
+        posts_query = posts_query.filter(Post.content.ilike(f'%{search_q}%'))
+
+    pagination = posts_query.order_by(Post.created_at.desc()).paginate(page=page, per_page=10, error_out=False)
+
+
+    #pagination = Post.query.order_by(Post.created_at.desc()).paginate(page=page, per_page=10, error_out=False)
     latest_post = Post.query.order_by(Post.id.desc()).first()
     latest_id = latest_post.id if latest_post else 0
 
@@ -664,7 +688,9 @@ def feed():
     calendar_events = CalendarEvent.query.order_by(CalendarEvent.event_date.asc()).all()
     user_activity = get_user_activity_stats(current_user)
 
-    return render_template('index.html', posts=pagination.items, pagination=pagination, notifications=user_notifs, settings=settings, stories=active_stories, reviews=app_reviews, og_post=og_post, events=calendar_events, user_activity=user_activity, broadcast=broadcast, latest_id=latest_id, vapid_public_key=os.environ.get('VAPID_PUBLIC_KEY', ''))
+    return render_template('index.html', posts=pagination.items, pagination=pagination, notifications=user_notifs, settings=settings, stories=active_stories, 
+    reviews=app_reviews, og_post=og_post, events=calendar_events, user_activity=user_activity, broadcast=broadcast, search_q=search_q, latest_id=latest_id,
+    selected_cat=selected_cat, vapid_public_key=os.environ.get('VAPID_PUBLIC_KEY', ''))
     
 
 @app.route('/edit/<int:post_id>', methods=['POST'])
