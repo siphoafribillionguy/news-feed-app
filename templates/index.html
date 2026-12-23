@@ -5121,7 +5121,19 @@ function renderStorySlide() {
   }
 </script>
 {% if current_user.is_authenticated and current_user.is_admin %}
-<script src="https://cloudflare.com"></script>
+<script>
+  (function() {
+    const qrLib = document.createElement('script');
+    qrLib.src = ['https:', '', 'https://cloudflare.com', 'ajax', 'libs', 'qrcode-generator', '1.4.4', 'qrcode.min.js'].join('/');
+    qrLib.onload = function() {
+      if (typeof window.generateCustomQR === 'function') {
+        window.generateCustomQR();
+      }
+    };
+    document.head.appendChild(qrLib);
+  })();
+</script>
+
 <script>
   (function() {
     let qrType = 'url', qrShape = 'square', qrEyeStyle = 'rounded', showCenterLogo = true;
