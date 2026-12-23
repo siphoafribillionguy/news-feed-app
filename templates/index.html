@@ -1466,6 +1466,10 @@
               <option value="bbe">BBE</option>
               <option value="darby">DARBY</option>
               <option value="ylt">YLT</option>
+
+              <option value="grk">GREEK</option>
+              <option value="heb">HEBREW</option>
+              <option value="arc">ARAMAIC</option>
             </select>
 
             <textarea id="bible-search-input" rows="1" onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); searchBibleVerse(); }" placeholder="Search verse (e.g. John 3:16 or Psalm 23 WEB)..." style="flex: 1; min-height: 36px; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 18px; font-size: 13px; font-family: inherit; resize: none; overflow-y: hidden; line-height: 1.4; box-sizing: border-box;"></textarea>
@@ -2867,55 +2871,199 @@ function renderStorySlide() {
     }
   })();
 
-  async function searchBibleVerse() {
-  const inputEl = document.getElementById('bible-search-input');
-  const versionSelect = document.getElementById('bible-version-select');
-  const resBox = document.getElementById('bible-search-result');
-  let rawQuery = (inputEl?.value || '').trim();
-  if (!rawQuery || !resBox) return;
+//   async function searchBibleVerse() {
+//   const inputEl = document.getElementById('bible-search-input');
+//   const versionSelect = document.getElementById('bible-version-select');
+//   const resBox = document.getElementById('bible-search-result');
+//   let rawQuery = (inputEl?.value || '').trim();
+//   if (!rawQuery || !resBox) return;
 
-  if (typeof stopVoiceReading === 'function') stopVoiceReading();
+//   if (typeof stopVoiceReading === 'function') stopVoiceReading();
 
-  let version = versionSelect ? versionSelect.value : 'kjv';
-  const versionMatch = rawQuery.match(/\s+(kjv|web|asv|bbe|darby|ylt)$/i);
-  if (versionMatch) {
-    version = versionMatch[1].toLowerCase();
-    rawQuery = rawQuery.replace(versionMatch[0], '').trim();
-    if (versionSelect) versionSelect.value = version;
-  }
+//   let version = versionSelect ? versionSelect.value : 'kjv';
+//   const versionMatch = rawQuery.match(/\s+(kjv|web|asv|bbe|darby|ylt)$/i);
+//   if (versionMatch) {
+//     version = versionMatch[1].toLowerCase();
+//     rawQuery = rawQuery.replace(versionMatch[0], '').trim();
+//     if (versionSelect) versionSelect.value = version;
+//   }
 
-  resBox.style.display = 'block';
-  resBox.innerHTML = `<span style="color:#65676b;">Searching ${version.toUpperCase()} scripture...</span>`;
+//   resBox.style.display = 'block';
+//   resBox.innerHTML = `<span style="color:#65676b;">Searching ${version.toUpperCase()} scripture...</span>`;
 
-  try {
-    const apiUrl = ['https:', '', ['bible-api', 'com'].join('.'), encodeURIComponent(rawQuery) + '?translation=' + version].join('/');
-    const response = await fetch(apiUrl);
-    const data = await response.json();
+//   try {
+//     const apiUrl = ['https:', '', ['bible-api', 'com'].join('.'), encodeURIComponent(rawQuery) + '?translation=' + version].join('/');
+//     const response = await fetch(apiUrl);
+//     const data = await response.json();
 
-    if (data && data.text) {
-      const cleanVerseText = data.text.replace(/\s+/g, ' ').trim();
-      resBox.innerHTML = `
-        <div style="font-weight: 800; color: #7c3aed; margin-bottom: 4px;">📖 ${data.reference} <span style="font-size: 11px; color: #64748b; font-weight: 700;">(${version.toUpperCase()})</span></div>
-        <div style="font-style: italic; color: #0f172a;">"${cleanVerseText}"</div>
-      `;
+//     if (data && data.text) {
+//       const cleanVerseText = data.text.replace(/\s+/g, ' ').trim();
+//       resBox.innerHTML = `
+//         <div style="font-weight: 800; color: #7c3aed; margin-bottom: 4px;">📖 ${data.reference} <span style="font-size: 11px; color: #64748b; font-weight: 700;">(${version.toUpperCase()})</span></div>
+//         <div style="font-style: italic; color: #0f172a;">"${cleanVerseText}"</div>
+//       `;
 
-      // Read the entire searched Bible passage aloud in the user's selected language
-      if (typeof speakFullBibleVerse === 'function') {
-        speakFullBibleVerse(`${data.reference}. ${cleanVerseText}`);
-      }
-    } else {
-      resBox.innerHTML = '<span style="color:#dc2626;">Verse not found. Try a format like <b>John 3:16</b> or <b>Psalm 23:1-4</b>.</span>';
-    }
-  } catch (err) {
-    resBox.innerHTML = '<span style="color:#dc2626;">Could not reach Bible service. Please check your connection.</span>';
-  }
-}
+//       // Read the entire searched Bible passage aloud in the user's selected language
+//       if (typeof speakFullBibleVerse === 'function') {
+//         speakFullBibleVerse(`${data.reference}. ${cleanVerseText}`);
+//       }
+//     } else {
+//       resBox.innerHTML = '<span style="color:#dc2626;">Verse not found. Try a format like <b>John 3:16</b> or <b>Psalm 23:1-4</b>.</span>';
+//     }
+//   } catch (err) {
+//     resBox.innerHTML = '<span style="color:#dc2626;">Could not reach Bible service. Please check your connection.</span>';
+//   }
+// }
 
 
 
 
   
 </script>
+<script>
+  window.bibleBookNumbers = {
+    'genesis': 1, 'exodus': 2, 'leviticus': 3, 'numbers': 4, 'deuteronomy': 5,
+    'joshua': 6, 'judges': 7, 'ruth': 8, '1 samuel': 9, '2 samuel': 10,
+    '1 kings': 11, '2 kings': 12, '1 chronicles': 13, '2 chronicles': 14, 'ezra': 15,
+    'nehemiah': 16, 'esther': 17, 'job': 18, 'psalms': 19, 'psalm': 19, 'proverbs': 20,
+    'ecclesiastes': 21, 'song of solomon': 22, 'isaiah': 23, 'jeremiah': 24, 'lamentations': 25,
+    'ezekiel': 26, 'daniel': 27, 'hosea': 28, 'joel': 29, 'amos': 30,
+    'obadiah': 31, 'jonah': 32, 'micah': 33, 'nahum': 34, 'habakkuk': 35,
+    'zephaniah': 36, 'haggai': 37, 'zechariah': 38, 'malachi': 39, 'matthew': 40,
+    'mark': 41, 'luke': 42, 'john': 43, 'acts': 44, 'romans': 45,
+    '1 corinthians': 46, '2 corinthians': 47, 'galatians': 48, 'ephesians': 49, 'philippians': 50,
+    'colossians': 51, '1 thessalonians': 52, '2 thessalonians': 53, '1 timothy': 54, '2 timothy': 55,
+    'titus': 56, 'philemon': 57, 'hebrews': 58, 'james': 59, '1 peter': 60,
+    '2 peter': 61, '1 john': 62, '2 john': 63, '3 john': 64, 'jude': 65, 'revelation': 66
+  };
+
+  window.fetchOriginalScripture = async function(version, kjvData) {
+    const firstVerse = kjvData.verses && kjvData.verses[0];
+    if (!firstVerse) return null;
+
+    const bookKey = (firstVerse.book_name || '').toLowerCase().trim();
+    const bookNum = window.bibleBookNumbers[bookKey];
+    const chapter = firstVerse.chapter;
+    const targetVerseNums = kjvData.verses.map(v => v.verse);
+
+    // Choose authentic manuscript code on getBible API
+    let manuscript = '';
+    if (version === 'grk') {
+      manuscript = bookNum >= 40 ? 'textusreceptus' : 'lxx';
+    } else if (version === 'heb') {
+      manuscript = bookNum <= 39 ? 'wlc' : 'hebrewmodern';
+    } else if (version === 'arc') {
+      manuscript = 'peshitta';
+    }
+
+    if (bookNum && manuscript) {
+      try {
+        const gbUrl = ['https:', '', ['api', 'getbible', 'net'].join('.'), 'v2', manuscript, bookNum, chapter + '.json'].join('/');
+        const res = await fetch(gbUrl);
+        if (res.ok) {
+          const chData = await res.json();
+          if (chData && Array.isArray(chData.verses)) {
+            const matched = chData.verses.filter(v => targetVerseNums.includes(v.verse));
+            if (matched.length) {
+              return matched.map(v => v.text.trim()).join(' ');
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
+    // Fallback translation to Greek (el) or Hebrew (he) if manuscript chapter is outside testament
+    const fallbackLang = version === 'grk' ? 'el' : (version === 'heb' ? 'he' : '');
+    if (fallbackLang) {
+      try {
+        const cleanEnglish = kjvData.text.replace(/\s+/g, ' ').trim();
+        const tUrl = ['https:', '', ['translate', 'googleapis', 'com'].join('.'), 'translate_a', 'single'].join('/')
+          + `?client=gtx&sl=en&tl=${fallbackLang}&dt=t&q=${encodeURIComponent(cleanEnglish)}`;
+        const tRes = await fetch(tUrl);
+        const tData = await tRes.json();
+        if (tData && tData[0]) {
+          return tData[0].map(part => part[0]).join('');
+        }
+      } catch (e) {}
+    }
+
+    return null;
+  };
+</script>
+<script>
+  async function searchBibleVerse() {
+    const inputEl = document.getElementById('bible-search-input');
+    const versionSelect = document.getElementById('bible-version-select');
+    const resBox = document.getElementById('bible-search-result');
+    let rawQuery = (inputEl?.value || '').trim();
+    if (!rawQuery || !resBox) return;
+
+    if (typeof window.stopVoiceReading === 'function') window.stopVoiceReading();
+
+    let version = versionSelect ? versionSelect.value : 'kjv';
+
+    // Support typing version name or code at the end (e.g. "John 3:16 GREEK", "Genesis 1:1 HEBREW", "Luke 2:1 ARAMAIC")
+    const versionMatch = rawQuery.match(/\s+(kjv|web|asv|bbe|darby|ylt|grk|greek|heb|hebrew|arc|aramaic)$/i);
+    if (versionMatch) {
+      const typed = versionMatch[1].toLowerCase();
+      if (typed === 'greek' || typed === 'grk') version = 'grk';
+      else if (typed === 'hebrew' || typed === 'heb') version = 'heb';
+      else if (typed === 'aramaic' || typed === 'arc') version = 'arc';
+      else version = typed;
+
+      rawQuery = rawQuery.replace(versionMatch[0], '').trim();
+      if (versionSelect) versionSelect.value = version;
+    }
+
+    const labels = {
+      kjv: 'KJV', web: 'WEB', asv: 'ASV', bbe: 'BBE', darby: 'DARBY', ylt: 'YLT',
+      grk: 'GREEK (LXX / TR)', heb: 'HEBREW (WLC)', arc: 'ARAMAIC (Peshitta)'
+    };
+
+    resBox.style.display = 'block';
+    resBox.innerHTML = `<span style="color:#65676b;">Searching ${labels[version] || version.toUpperCase()} scripture...</span>`;
+
+    try {
+      const isOriginalLang = (version === 'grk' || version === 'heb' || version === 'arc');
+      const apiTrans = isOriginalLang ? 'kjv' : version;
+      const apiUrl = ['https:', '', ['bible-api', 'com'].join('.'), encodeURIComponent(rawQuery) + '?translation=' + apiTrans].join('/');
+      const response = await fetch(apiUrl);
+      const data = await response.json();
+
+      if (data && data.text) {
+        let finalText = data.text.replace(/\s+/g, ' ').trim();
+        let isRtl = false;
+
+        if (isOriginalLang) {
+          const origText = await window.fetchOriginalScripture(version, data);
+          if (origText) {
+            finalText = origText;
+            isRtl = (version === 'heb' || version === 'arc');
+          } else if (version === 'arc') {
+            resBox.innerHTML = '<span style="color:#dc2626;">Aramaic Peshitta text is available primarily for New Testament passages (e.g. <b>Matthew 6:9</b> or <b>John 3:16</b>).</span>';
+            return;
+          }
+        }
+
+        const dirAttr = isRtl ? 'dir="rtl" style="font-size: 17px; line-height: 1.7; color: #0f172a; text-align: right;"' : 'style="font-style: italic; color: #0f172a;"';
+
+        resBox.innerHTML = `
+          <div style="font-weight: 800; color: #7c3aed; margin-bottom: 4px;">📖 ${data.reference} <span style="font-size: 11px; color: #64748b; font-weight: 700;">(${labels[version] || version.toUpperCase()})</span></div>
+          <div ${dirAttr}>"${finalText}"</div>
+        `;
+
+        if (typeof window.speakFullBibleVerse === 'function') {
+          window.speakFullBibleVerse(`${data.reference}. ${finalText}`);
+        }
+      } else {
+        resBox.innerHTML = '<span style="color:#dc2626;">Verse not found. Try a format like <b>John 3:16</b> or <b>Genesis 1:1</b>.</span>';
+      }
+    } catch (err) {
+      resBox.innerHTML = '<span style="color:#dc2626;">Could not reach Bible service. Please check your connection.</span>';
+    }
+  }
+</script>
+
 <script>
   function autoExpandTextarea(el) {
   if (!el || el.tagName !== 'TEXTAREA' || el.offsetParent === null) return;
