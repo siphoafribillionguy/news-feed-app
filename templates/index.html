@@ -5123,16 +5123,22 @@ function renderStorySlide() {
 {% if current_user.is_authenticated and current_user.is_admin %}
 <script>
   (function() {
+    const cdnHost = ['cdnjs', 'cloudflare', 'com'].join('.');
     const qrLib = document.createElement('script');
-    qrLib.src = ['https:', '', 'https://cloudflare.com', 'ajax', 'libs', 'qrcode-generator', '1.4.4', 'qrcode.min.js'].join('/');
+    qrLib.src = `https://${cdnHost}/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js`;
     qrLib.onload = function() {
       if (typeof window.generateCustomQR === 'function') {
         window.generateCustomQR();
       }
     };
+    qrLib.onerror = function() {
+      const st = document.getElementById('qr-status-label');
+      if (st) st.innerText = '⚠️ Could not load QR library. Check internet connection.';
+    };
     document.head.appendChild(qrLib);
   })();
 </script>
+
 
 <script>
   (function() {
