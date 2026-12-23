@@ -6053,5 +6053,234 @@ function renderStorySlide() {
     if (document.readyState !== 'loading') window.renderBooksList();
   })();
 </script>
+
+<script>
+  window.kjvCanon = [
+    ['Genesis',50],['Exodus',40],['Leviticus',27],['Numbers',36],['Deuteronomy',34],
+    ['Joshua',24],['Judges',21],['Ruth',4],['1 Samuel',31],['2 Samuel',24],
+    ['1 Kings',22],['2 Kings',25],['1 Chronicles',29],['2 Chronicles',36],['Ezra',10],
+    ['Nehemiah',13],['Esther',10],['Job',42],['Psalms',150],['Proverbs',31],
+    ['Ecclesiastes',12],['Song of Solomon',8],['Isaiah',66],['Jeremiah',52],['Lamentations',5],
+    ['Ezekiel',48],['Daniel',12],['Hosea',14],['Joel',3],['Amos',9],
+    ['Obadiah',1],['Jonah',4],['Micah',7],['Nahum',3],['Habakkuk',3],
+    ['Zephaniah',3],['Haggai',2],['Zechariah',14],['Malachi',4],['Matthew',28],
+    ['Mark',16],['Luke',24],['John',21],['Acts',28],['Romans',16],
+    ['1 Corinthians',16],['2 Corinthians',13],['Galatians',6],['Ephesians',6],['Philippians',4],
+    ['Colossians',4],['1 Thessalonians',5],['2 Thessalonians',3],['1 Timothy',6],['2 Timothy',4],
+    ['Titus',3],['Philemon',1],['Hebrews',13],['James',5],['1 Peter',5],
+    ['2 Peter',3],['1 John',5],['2 John',1],['3 John',1],['Jude',1],['Revelation',22]
+  ];
+
+  // 100% vetted wildlife & pure nature topics only (zero people/indecent content)
+  window.safeNatureWhitelist = [
+    { topic: 'Lion', keys: /\b(lion|lions|roar|judah|beast|beasts)\b/i },
+    { topic: 'African_fish_eagle', keys: /\b(eagle|eagles|wings|mount up|soar)\b/i },
+    { topic: 'Lilac-breasted_roller', keys: /\b(bird|birds|fowl|fowls|sparrow|dove|raven)\b/i },
+    { topic: 'Impala', keys: /\b(hart|deer|hind|gazelle|roe|flock|sheep|lamb|pasture)\b/i },
+    { topic: 'African_bush_elephant', keys: /\b(elephant|behemoth|strength|mighty|earth|creatures)\b/i },
+    { topic: 'Victoria_Falls', keys: /\b(water|waters|river|rivers|brook|fountain|flood|rain|dew)\b/i },
+    { topic: 'Lake_Malawi', keys: /\b(sea|seas|ocean|wave|waves|deep|fish|boat|ship)\b/i },
+    { topic: 'Mount_Mulanje', keys: /\b(mountain|mountains|hill|hills|rock|rocks|stone|high places)\b/i },
+    { topic: 'Adansonia_digitata', keys: /\b(tree|trees|cedar|cedars|olive|vine|branch|leaf|forest|wood)\b/i },
+    { topic: 'Sunrise', keys: /\b(light|sun|morning|dawn|day|glory|shine|brightness)\b/i },
+    { topic: 'Milky_Way', keys: /\b(star|stars|heaven|heavens|night|moon|sky|firmament)\b/i },
+    { topic: 'Savanna', keys: /\b(field|fields|harvest|wheat|seed|grass|flower|lily|wilderness)\b/i }
+  ];
+
+  window.naturePhotoCache = {};
+
+  window.pickSafeNatureTopic = function(verseText, fallbackIdx) {
+    for (let i = 0; i < window.safeNatureWhitelist.length; i++) {
+      if (window.safeNatureWhitelist[i].keys.test(verseText)) {
+        return window.safeNatureWhitelist[i].topic;
+      }
+    }
+    return window.safeNatureWhitelist[fallbackIdx % window.safeNatureWhitelist.length].topic;
+  };
+
+  window.fetchSafeNatureImage = async function(topic) {
+    if (window.naturePhotoCache[topic]) return window.naturePhotoCache[topic];
+    try {
+      const api = ['https:', '', ['en', 'wikipedia', 'org'].join('.'), 'w', 'api.php'].join('/');
+      const res = await fetch(`${api}?action=query&titles=${encodeURIComponent(topic)}&prop=pageimages&format=json&pithumbsize=1000&origin=*`);
+      const data = await res.json();
+      const pages = (data && data.query && data.query.pages) ? Object.values(data.query.pages) : [];
+      if (pages[0] && pages[0].thumbnail && pages[0].thumbnail.source) {
+        window.naturePhotoCache[topic] = pages[0].thumbnail.source;
+        return pages[0].thumbnail.source;
+      }
+    } catch (e) {}
+    return '';
+  };
+
+  window.buildScriptureReflectionNote = function(text) {
+    const t = text.toLowerCase();
+    if (/\b(fear not|afraid|trouble|peace|rest|comfort)\b/.test(t)) {
+      return 'Reflection: Let God’s unchanging Word quiet every anxious thought and anchor your heart in His peace today.';
+    }
+    if (/\b(pray|prayer|ask|seek|knock|call upon)\b/.test(t)) {
+      return 'Reflection: God hears every sincere prayer—bring your needs before Him with faith and thanksgiving.';
+    }
+    if (/\b(strength|strong|power|lord|almighty|shield|refuge)\b/.test(t)) {
+      return 'Reflection: Our strength comes from the Creator of heaven and earth; walk boldly under His protection.';
+    }
+    if (/\b(love|mercy|grace|forgive|kindness|goodness)\b/.test(t)) {
+      return 'Reflection: God’s mercy is renewed every morning—receive His grace and share that same kindness with others.';
+    }
+    if (/\b(wisdom|understanding|truth|word|law|commandment|way|path)\b/.test(t)) {
+      return 'Reflection: Meditating on Scripture illuminates your path and brings clarity to every decision you face.';
+    }
+    return 'Reflection: Every verse of Scripture reveals God’s faithful character and invites you to walk closer with Him today.';
+  };
+</script>
+<script>
+  (function() {
+    const readDurationMs = 14000; // 14 seconds per scripture reflection
+    let slideStartTime = Date.now();
+    let chapterCache = {};
+    let slideHistory = [];
+    let historyPos = -1;
+    let isLoadingNext = false;
+
+    // Resume from user's last KJV Bible position (starts at Genesis 1:1 for new visitors)
+    let cursor = JSON.parse(localStorage.getItem('saKjvReflectionPos') || '{"b":0,"c":1,"v":0}');
+    if (!window.kjvCanon[cursor.b]) cursor = { b: 0, c: 1, v: 0 };
+
+    function saveCursor() {
+      localStorage.setItem('saKjvReflectionPos', JSON.stringify(cursor));
+    }
+
+    function advanceCursor(versesCount) {
+      cursor.v++;
+      if (cursor.v >= versesCount) {
+        cursor.v = 0;
+        cursor.c++;
+        const maxChapters = window.kjvCanon[cursor.b][1];
+        if (cursor.c > maxChapters) {
+          cursor.c = 1;
+          cursor.b = (cursor.b + 1) % window.kjvCanon.length;
+        }
+      }
+      saveCursor();
+    }
+
+    async function getChapterVerses(bookIdx, chapterNum) {
+      const bookName = window.kjvCanon[bookIdx][0];
+      const key = `${bookName}:${chapterNum}`;
+      if (chapterCache[key]) return chapterCache[key];
+
+      const apiUrl = ['https:', '', ['bible-api', 'com'].join('.'), encodeURIComponent(`${bookName} ${chapterNum}`) + '?translation=kjv'].join('/');
+      const res = await fetch(apiUrl);
+      const data = await res.json();
+      if (data && data.verses && data.verses.length) {
+        chapterCache[key] = data.verses;
+        return data.verses;
+      }
+      return null;
+    }
+
+    async function buildNextBibleSlide() {
+      const bookName = window.kjvCanon[cursor.b][0];
+      const chapterNum = cursor.c;
+      const verses = await getChapterVerses(cursor.b, chapterNum);
+
+      if (!verses || !verses.length) {
+        advanceCursor(1);
+        return {
+          ref: 'Psalm 23:1 (KJV)',
+          verse: '"The LORD is my shepherd; I shall not want."',
+          note: 'Reflection: The Good Shepherd guides, protects, and provides for His people in every season.',
+          img: await window.fetchSafeNatureImage('Impala')
+        };
+      }
+
+      const vObj = verses[Math.min(cursor.v, verses.length - 1)];
+      const cleanText = vObj.text.replace(/\s+/g, ' ').trim();
+      const topic = window.pickSafeNatureTopic(cleanText, cursor.b + cursor.c + cursor.v);
+      const imgUrl = await window.fetchSafeNatureImage(topic);
+
+      const slide = {
+        ref: `${bookName} ${chapterNum}:${vObj.verse} (KJV)`,
+        verse: `"${cleanText}"`,
+        note: window.buildScriptureReflectionNote(cleanText),
+        img: imgUrl
+      };
+
+      advanceCursor(verses.length);
+      return slide;
+    }
+
+    function applySlideToCard(slide) {
+      const imgEl = document.getElementById('wildlife-bg-img');
+      const wrapEl = document.getElementById('wildlife-text-wrap');
+      if (!imgEl || !wrapEl || !slide) return;
+
+      wrapEl.style.opacity = '0.2';
+
+      setTimeout(() => {
+        imgEl.style.transition = 'none';
+        imgEl.style.transform = 'scale(1.0)';
+        if (slide.img) imgEl.src = slide.img;
+
+        document.getElementById('wildlife-verse-ref').innerText = slide.ref;
+        document.getElementById('wildlife-verse-text').innerText = slide.verse;
+        document.getElementById('wildlife-reflection-body').innerText = slide.note;
+
+        void imgEl.offsetWidth;
+        imgEl.style.transition = `opacity 1s ease-in-out, transform ${readDurationMs / 1000}s linear`;
+        imgEl.style.opacity = '1';
+        imgEl.style.transform = 'scale(1.12)';
+        wrapEl.style.opacity = '1';
+      }, 260);
+
+      slideStartTime = Date.now();
+    }
+
+    window.stepWildlifeSlide = async function(delta) {
+      if (isLoadingNext) return;
+
+      // Navigate backward in already-read history
+      if (delta < 0 && historyPos > 0) {
+        historyPos--;
+        applySlideToCard(slideHistory[historyPos]);
+        return;
+      }
+
+      // Navigate forward in history if already loaded
+      if (delta > 0 && historyPos < slideHistory.length - 1) {
+        historyPos++;
+        applySlideToCard(slideHistory[historyPos]);
+        return;
+      }
+
+      // Otherwise fetch the next sequential verse in the KJV Bible
+      isLoadingNext = true;
+      try {
+        const nextSlide = await buildNextBibleSlide();
+        slideHistory.push(nextSlide);
+        if (slideHistory.length > 50) slideHistory.shift();
+        historyPos = slideHistory.length - 1;
+        applySlideToCard(nextSlide);
+      } finally {
+        isLoadingNext = false;
+      }
+    };
+
+    // Start immediately with the user's current KJV Bible verse
+    window.stepWildlifeSlide(1);
+
+    setInterval(() => {
+      const elapsed = Date.now() - slideStartTime;
+      const pct = Math.min(100, (elapsed / readDurationMs) * 100);
+      const bar = document.getElementById('wildlife-progress-bar');
+      if (bar) bar.style.width = pct + '%';
+
+      if (elapsed >= readDurationMs && !isLoadingNext) {
+        window.stepWildlifeSlide(1);
+      }
+    }, 100);
+  })();
+</script>
+
 </body>
 </html>
