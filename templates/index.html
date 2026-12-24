@@ -7527,7 +7527,6 @@ function renderStorySlide() {
     };
   })();
 </script>-->
-
 <script>
   (function() {
     // 1. Require Voice Action Translator ON before starting Sign Interpreter
@@ -7558,30 +7557,51 @@ function renderStorySlide() {
       if (typeof origToggleSign === 'function') origToggleSign(true);
     };
 
-    // 2. Read the ENTIRE searched scripture (never search keywords, never button actions)
-    const bibleResBox = document.getElementById('bible-search-result');
+    // 2. Hook directly into Bible Voice Reader + #bible-search-result so EVERY searched verse signs in full
     let lastSignedVerse = '';
 
-    if (bibleResBox) {
-      const bibleObserver = new MutationObserver(() => {
-        if (!window.slState || !window.slState.enabled || !window.slState.sync.bible) return;
-        const fullVerseText = (bibleResBox.innerText || '').replace(/\s+/g, ' ').trim();
-        if (
-          fullVerseText &&
-          fullVerseText !== lastSignedVerse &&
-          !fullVerseText.startsWith('Searching') &&
-          !fullVerseText.startsWith('Verse not found') &&
-          !fullVerseText.startsWith('Could not reach')
-        ) {
-          lastSignedVerse = fullVerseText;
-          window.triggerVisualFlash('#0284c7');
-          window.queueSignPhrase(fullVerseText, false);
-        }
-      });
-      bibleObserver.observe(bibleResBox, { childList: true, subtree: true, characterData: true });
+    function sendBibleToInterpreter(rawText) {
+      if (!window.slState || !window.slState.enabled || !window.slState.sync.bible) return;
+      const cleanVerse = (rawText || '').replace(/\s+/g, ' ').trim();
+      if (
+        !cleanVerse ||
+        cleanVerse === lastSignedVerse ||
+        cleanVerse.startsWith('Searching') ||
+        cleanVerse.startsWith('Verse not found') ||
+        cleanVerse.startsWith('Could not reach')
+      ) return;
+
+      lastSignedVerse = cleanVerse;
+      window.triggerVisualFlash('#0284c7');
+      window.queueSignPhrase(cleanVerse, false);
     }
+
+    function hookBibleReader() {
+      if (typeof window.speakFullBibleVerse === 'function' && !window.speakFullBibleVerse._slBibleHooked) {
+        const origSpeakBible = window.speakFullBibleVerse;
+        window.speakFullBibleVerse = function(verseText) {
+          origSpeakBible.apply(this, arguments);
+          sendBibleToInterpreter(verseText);
+        };
+        window.speakFullBibleVerse._slBibleHooked = true;
+      }
+
+      const bibleResBox = document.getElementById('bible-search-result');
+      if (bibleResBox && !bibleResBox._slObserved) {
+        const observer = new MutationObserver(() => {
+          sendBibleToInterpreter(bibleResBox.innerText);
+        });
+        observer.observe(bibleResBox, { childList: true, subtree: true, characterData: true });
+        bibleResBox._slObserved = true;
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', hookBibleReader);
+    setTimeout(hookBibleReader, 500);
+    setTimeout(hookBibleReader, 1500);
   })();
 </script>
+
 <script>
   (function() {
     const pwAudioEl = document.getElementById('pw-audio-el');
@@ -7589,7 +7609,7 @@ function renderStorySlide() {
     let musicAnalyser = null;
     let toneTimer = null;
 
-    // Fetch real sung lyrics for the playing song
+    // 1. Fetch real sung lyrics for the playing song
     async function fetchSungLyrics(artist, title) {
       const cleanArtist = artist.split('•')[0].split(',')[0].trim();
       const cleanTitle = title.replace(/\(.*?\)|\[.*?\]/g, '').trim();
@@ -7606,7 +7626,7 @@ function renderStorySlide() {
       return null;
     }
 
-    // Analyze real-time musical tone (Soft / Gentle / Joyful / Powerful Worship)
+    // 2. Analyze real-time musical tone (Soft / Gentle / Joyful / Powerful Worship)
     function startMusicToneMonitor() {
       if (!pwAudioEl) return;
       try {
@@ -7645,7 +7665,6 @@ function renderStorySlide() {
       }, 650);
     }
 
-    // Trigger ONLY when user manually plays a song (never on homepage refresh)
     if (pwAudioEl) {
       pwAudioEl.addEventListener('play', async () => {
         if (!window.slState || !window.slState.enabled || !window.slState.sync.songs) return;
@@ -7675,23 +7694,96 @@ function renderStorySlide() {
       });
     }
 
-    // Video Caption Reader
+    // 3. Real-Time Spoken Video Speech-to-Sign & Subtitle Reader
+    let videoSpeechRec = null;
+    let activeVideoEl = null;
+
+    function stopVideoSpeechListener() {
+      if (videoSpeechRec) {
+        try { videoSpeechRec.onend = null; videoSpeechRec.stop(); } catch (e) {}
+        videoSpeechRec = null;
+      }
+      activeVideoEl = null;
+    }
+
     document.addEventListener('play', function(e) {
       const media = e.target;
       if (!media || media.tagName !== 'VIDEO') return;
       if (!window.slState || !window.slState.enabled || !window.slState.sync.videos) return;
 
       window.triggerVisualFlash('#38bdf8');
-      const postCard = media.closest('[id^="post-"]') || media.closest('.card');
-      if (postCard) {
-        const cloned = postCard.cloneNode(true);
-        cloned.querySelectorAll('button, form, script, style, select').forEach(el => el.remove());
-        const captionText = (cloned.innerText || '').replace(/\s+/g, ' ').trim();
-        if (captionText) window.queueSignPhrase(captionText, false);
+      activeVideoEl = media;
+
+      // Read embedded subtitle tracks (<track>) if present
+      let hasCaptionsTrack = false;
+      if (media.textTracks && media.textTracks.length > 0) {
+        hasCaptionsTrack = true;
+        const track = media.textTracks[0];
+        track.mode = 'hidden';
+        track.oncuechange = function() {
+          const cue = track.activeCues && track.activeCues[0];
+          if (cue && cue.text && window.slState.enabled) {
+            window.queueSignPhrase(cue.text.replace(/<[^>]+>/g, ''), false);
+          }
+        };
+      }
+
+      // Transcribe spoken words inside the video audio in real time
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (SpeechRec && !hasCaptionsTrack) {
+        stopVideoSpeechListener();
+        activeVideoEl = media;
+        videoSpeechRec = new SpeechRec();
+        videoSpeechRec.lang = window.selectedLang || 'en-US';
+        videoSpeechRec.continuous = true;
+        videoSpeechRec.interimResults = true;
+
+        videoSpeechRec.onstart = () => {
+          const badge = document.getElementById('sl-badge-label');
+          if (badge) badge.innerText = '🎬 LISTENING TO VIDEO';
+        };
+
+        videoSpeechRec.onresult = (event) => {
+          if (!window.slState || !window.slState.enabled || !activeVideoEl || activeVideoEl.paused) return;
+          const last = event.results[event.results.length - 1];
+          if (last && last[0] && last[0].transcript) {
+            const spokenWords = last[0].transcript.trim();
+            if (last.isFinal) {
+              window.queueSignPhrase(spokenWords, false);
+            } else {
+              const capEl = document.getElementById('sl-caption-line');
+              if (capEl) capEl.innerText = '🎬 ' + spokenWords;
+            }
+          }
+        };
+
+        videoSpeechRec.onend = () => {
+          if (activeVideoEl && !activeVideoEl.paused && window.slState && window.slState.enabled) {
+            try { videoSpeechRec.start(); } catch (err) {}
+          } else if (window.updateSignInterpreterUI) {
+            window.updateSignInterpreterUI();
+          }
+        };
+
+        try { videoSpeechRec.start(); } catch (err) {}
       }
     }, true);
 
-    // Live Speech-to-Sign Microphone
+    document.addEventListener('pause', function(e) {
+      if (e.target && e.target.tagName === 'VIDEO') {
+        stopVideoSpeechListener();
+        if (window.updateSignInterpreterUI) window.updateSignInterpreterUI();
+      }
+    }, true);
+
+    document.addEventListener('ended', function(e) {
+      if (e.target && e.target.tagName === 'VIDEO') {
+        stopVideoSpeechListener();
+        if (window.updateSignInterpreterUI) window.updateSignInterpreterUI();
+      }
+    }, true);
+
+    // 4. Live Speech-to-Sign Microphone Button
     let speechRec = null;
     let isMicListening = false;
 
@@ -7740,6 +7832,7 @@ function renderStorySlide() {
     };
   })();
 </script>
+
 
 </body>
 </html>
