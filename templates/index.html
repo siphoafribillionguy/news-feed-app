@@ -890,6 +890,114 @@
           }
         </style>
 
+        <!-- Sign Language Interpreter & Accessibility Card -->
+        <div class="card" style="padding: 14px; margin-bottom: 14px; border-top: 3px solid #0284c7; text-align: left;">
+          <!-- Header & Master Power / Gender Selector Icons -->
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <div style="width: 34px; height: 34px; border-radius: 50%; background: #e0f2fe; color: #0284c7; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <!-- Sign Language Hands Icon -->
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"/>
+                  <path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"/>
+                  <path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"/>
+                  <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>
+                </svg>
+              </div>
+              <div>
+                <div style="font-size: 14.5px; font-weight: 800; color: #050505;">Sign Language Interpreter</div>
+                <div style="font-size: 11px; color: #65676b;">Live visual signing for Bible, songs, videos &amp; actions</div>
+              </div>
+            </div>
+
+            <!-- Icon Controls: Female Interpreter, Male Interpreter, Power ON/OFF -->
+            <div style="display: flex; gap: 5px; align-items: center;">
+              <button type="button" id="sl-gender-female" onclick="setSignInterpreterGender('female')" title="Lady Interpreter" aria-label="Lady Interpreter" style="width: 30px; height: 30px; border-radius: 50%; background: #0284c7; color: #ffffff; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M12 13v8"/><path d="M9 18h6"/></svg>
+              </button>
+
+              <button type="button" id="sl-gender-male" onclick="setSignInterpreterGender('male')" title="Male Interpreter" aria-label="Male Interpreter" style="width: 30px; height: 30px; border-radius: 50%; background: #f0f2f5; color: #050505; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="14" r="5"/><path d="M19 5l-5.4 5.4"/><path d="M15 5h4v4"/></svg>
+              </button>
+
+              <button type="button" id="sl-power-btn" onclick="toggleSignInterpreter()" title="Turn Interpreter ON / OFF" aria-label="Toggle Sign Interpreter" style="width: 32px; height: 32px; border-radius: 50%; background: #cbd5e1; color: #0f172a; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Icon-Only Auto-Interpret Mode Toggles: Bible, Songs, Videos, User Actions, Live Mic, Visual Flash -->
+          <div style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 10px;">
+            <button type="button" id="sl-sync-bible" onclick="toggleSignSync('bible')" title="Interpret Bible" aria-label="Interpret Bible" style="height: 34px; border-radius: 10px; border: none; background: #e0f2fe; color: #0284c7; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            </button>
+
+            <button type="button" id="sl-sync-songs" onclick="toggleSignSync('songs')" title="Interpret Praise & Worship Songs" aria-label="Interpret Songs" style="height: 34px; border-radius: 10px; border: none; background: #e0f2fe; color: #0284c7; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            </button>
+
+            <button type="button" id="sl-sync-videos" onclick="toggleSignSync('videos')" title="Interpret Videos & Live Stream" aria-label="Interpret Videos" style="height: 34px; border-radius: 10px; border: none; background: #e0f2fe; color: #0284c7; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+            </button>
+
+            <button type="button" id="sl-sync-actions" onclick="toggleSignSync('actions')" title="Interpret User Actions" aria-label="Interpret User Actions" style="height: 34px; border-radius: 10px; border: none; background: #e0f2fe; color: #0284c7; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>
+            </button>
+
+            <button type="button" id="sl-mic-btn" onclick="toggleLiveSpeechToSign()" title="Live Speech-to-Sign Mic (Listen to people around you)" aria-label="Live Speech to Sign Mic" style="height: 34px; border-radius: 10px; border: none; background: #f0f2f5; color: #050505; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+            </button>
+
+            <button type="button" id="sl-flash-btn" onclick="toggleVisualAlertFlash()" title="Visual Screen Flash Alerts" aria-label="Visual Screen Flash Alerts" style="height: 34px; border-radius: 10px; border: none; background: #f0f2f5; color: #050505; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            </button>
+          </div>
+
+          <!-- Custom Text-to-Sign Input & Quick Visual Communication Board -->
+          <div style="display: flex; gap: 6px; align-items: center; margin-bottom: 8px;">
+            <input type="text" id="sl-custom-input" onkeydown="if(event.key==='Enter') signCustomPhrase()" placeholder="Type any words to sign & display large..." style="flex: 1; padding: 7px 12px; border: 1px solid #cbd5e1; border-radius: 18px; font-size: 12.5px;">
+            <button type="button" onclick="signCustomPhrase()" title="Interpret Now" aria-label="Interpret Now" style="width: 32px; height: 32px; border-radius: 50%; background: #0284c7; color: #ffffff; border: none; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </button>
+          </div>
+
+          <!-- Quick Communication Pills for Deaf/Speech-Impaired Users -->
+          <div style="display: flex; gap: 5px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none;">
+            <button type="button" onclick="triggerQuickSign('Hello, peace be with you')" style="white-space: nowrap; padding: 4px 9px; border-radius: 12px; border: 1px solid #bae6fd; background: #f0f9ff; color: #0369a1; font-size: 11px; font-weight: 700; cursor: pointer;">👋 Hello</button>
+            <button type="button" onclick="triggerQuickSign('Amen, praise the Lord')" style="white-space: nowrap; padding: 4px 9px; border-radius: 12px; border: 1px solid #bae6fd; background: #f0f9ff; color: #0369a1; font-size: 11px; font-weight: 700; cursor: pointer;">🙏 Amen</button>
+            <button type="button" onclick="triggerQuickSign('Thank you very much')" style="white-space: nowrap; padding: 4px 9px; border-radius: 12px; border: 1px solid #bae6fd; background: #f0f9ff; color: #0369a1; font-size: 11px; font-weight: 700; cursor: pointer;">🤝 Thank You</button>
+            <button type="button" onclick="triggerQuickSign('I am deaf, please write or sign')" style="white-space: nowrap; padding: 4px 9px; border-radius: 12px; border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; font-size: 11px; font-weight: 700; cursor: pointer;">🤟 I Am Deaf</button>
+            <button type="button" onclick="triggerQuickSign('Please help me')" style="white-space: nowrap; padding: 4px 9px; border-radius: 12px; border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; font-size: 11px; font-weight: 700; cursor: pointer;">🆘 Need Help</button>
+          </div>
+        </div>
+
+        <!-- Floating Sign Language Interpreter Overlay (Stays visible across screen while scrolling/watching) -->
+        <div id="sign-interpreter-overlay" style="display: none; position: fixed; bottom: 16px; right: 14px; z-index: 9500; width: 175px; background: rgba(15, 23, 42, 0.94); border: 2px solid #38bdf8; border-radius: 16px; box-shadow: 0 12px 30px rgba(0,0,0,0.42); overflow: hidden; backdrop-filter: blur(8px);">
+          <!-- Top Mini Control Bar: Gender Switch, Corner Move, Size Toggle, Close -->
+          <div style="background: #1e293b; padding: 5px 7px; display: flex; justify-content: space-between; align-items: center; gap: 4px;">
+            <span id="sl-badge-label" style="font-size: 9.5px; font-weight: 800; color: #38bdf8; letter-spacing: 0.3px;">🤟 LADY SIGN</span>
+            <div style="display: flex; gap: 4px; align-items: center;">
+              <button type="button" onclick="toggleSignGenderQuick()" title="Switch Lady / Male" style="width: 20px; height: 20px; border-radius: 50%; background: #334155; color: #fff; border: none; font-size: 10px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;">⇄</button>
+              <button type="button" onclick="moveSignOverlayCorner()" title="Move Corner" style="width: 20px; height: 20px; border-radius: 50%; background: #334155; color: #fff; border: none; font-size: 10px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;">✥</button>
+              <button type="button" onclick="cycleSignOverlaySize()" title="Resize Interpreter" style="width: 20px; height: 20px; border-radius: 50%; background: #334155; color: #fff; border: none; font-size: 10px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;">⤢</button>
+              <button type="button" onclick="toggleSignInterpreter(false)" title="Hide Interpreter" style="width: 20px; height: 20px; border-radius: 50%; background: #dc2626; color: #fff; border: none; font-size: 10px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;">✕</button>
+            </div>
+          </div>
+
+          <!-- Articulated Lady / Male Interpreter Animation Stage -->
+          <canvas id="sign-interpreter-canvas" width="220" height="210" style="width: 100%; height: auto; display: block;"></canvas>
+
+          <!-- Live Sign Gloss & High-Contrast Caption Strip -->
+          <div style="background: #020617; padding: 6px 8px; border-top: 1px solid #1e293b; text-align: center;">
+            <div id="sl-gloss-tag" style="font-size: 9.5px; font-weight: 900; color: #fbbf24; letter-spacing: 0.8px; text-transform: uppercase;">READY</div>
+            <div id="sl-caption-line" style="font-size: 11px; font-weight: 700; color: #f8fafc; line-height: 1.3; max-height: 30px; overflow: hidden;">Watching feed &amp; audio...</div>
+          </div>
+        </div>
+
+        <!-- Visual Screen-Edge Flash Border for Deaf Notifications -->
+        <div id="sl-visual-flash-ring" style="display: none; position: fixed; inset: 0; border: 6px solid #38bdf8; pointer-events: none; z-index: 9998; box-shadow: inset 0 0 28px rgba(56, 189, 248, 0.85);"></div>
+
+
         <!-- User Activity Graph & Registration Usage Percentage Card -->
         <div class="card" style="padding: 14px; margin-bottom: 14px; border-top: 3px solid #0866ff; text-align: left;">
           <!-- Header with Icon-Only Chart Mode Selectors -->
@@ -6582,6 +6690,412 @@ function renderStorySlide() {
         window.stepWildlifeSlide(1);
       }
     }, 100);
+  })();
+</script>
+<script>
+  (function() {
+    window.slActive = true;
+    window.slGender = localStorage.getItem('saSignGender') || 'lady';
+    window.slSignActions = true;
+    window.slWordQueue = [];
+    window.slCurrentGloss = 'WELCOME';
+    let wordTick = 0;
+    let globalTick = 0;
+
+    // Sign posture presets (left/right wrist coordinates, elbow angles, handshape, head nod)
+    const signLexicon = {
+      'JESUS':   { lx: -24, ly: -5,  rx: 24,  ry: -22, shape: 'point', nod: 0.05 },
+      'GOD':     { lx: -35, ly: -10, rx: 14,  ry: -65, shape: 'open',  nod: -0.06 },
+      'LORD':    { lx: -22, ly: -45, rx: 28,  ry: 10,  shape: 'open',  nod: 0.04 },
+      'KING':    { lx: -25, ly: -52, rx: 25,  ry: -52, shape: 'open',  nod: -0.04 },
+      'LOVE':    { lx: 16,  ly: -18, rx: -16, ry: -18, shape: 'fist',  nod: 0.06 },
+      'PEACE':   { lx: -32, ly: -15, rx: 32,  ry: -15, shape: 'open',  nod: 0.03 },
+      'PRAY':    { lx: -7,  ly: -24, rx: 7,   ry: -24, shape: 'flat',  nod: 0.08 },
+      'AMEN':    { lx: -8,  ly: -20, rx: 8,   ry: -20, shape: 'flat',  nod: 0.08 },
+      'BIBLE':   { lx: -14, ly: -10, rx: 14,  ry: -10, shape: 'flat',  nod: 0.04 },
+      'SONG':    { lx: -26, ly: -18, rx: 28,  ry: -32, shape: 'open',  nod: 0.05 },
+      'VIDEO':   { lx: -20, ly: -35, rx: 26,  ry: -28, shape: 'open',  nod: 0.02 },
+      'LIKE':    { lx: -30, ly: -5,  rx: 20,  ry: -26, shape: 'thumb', nod: 0.05 },
+      'COMMENT': { lx: -28, ly: -12, rx: 18,  ry: -42, shape: 'point', nod: 0.04 },
+      'SHARE':   { lx: -18, ly: -16, rx: 34,  ry: -22, shape: 'flat',  nod: 0.03 },
+      'HELP':    { lx: -12, ly: -12, rx: 12,  ry: -20, shape: 'thumb', nod: 0.06 },
+      'HELLO':   { lx: -32, ly: -8,  rx: 34,  ry: -52, shape: 'open',  nod: 0.05 }
+    };
+
+    function getPoseForWord(word) {
+      const clean = (word || '').toUpperCase().replace(/[^A-Z]/g, '');
+      if (signLexicon[clean]) return signLexicon[clean];
+      // Generate expressive rhythmic signing motion for any English/African word
+      const hash = clean.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+      return {
+        lx: -28 + (hash % 18),
+        ly: -35 + ((hash * 3) % 28),
+        rx: 28 - ((hash * 5) % 18),
+        ry: -42 + ((hash * 7) % 32),
+        shape: ['open', 'point', 'flat', 'thumb'][hash % 4],
+        nod: ((hash % 3) - 1) * 0.04
+      };
+    }
+
+    function drawHand(ctx, x, y, shape, isLeft, phase) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate((isLeft ? -0.25 : 0.25) + Math.sin(phase) * 0.18);
+
+      // Palm
+      ctx.fillStyle = '#c68642';
+      ctx.beginPath();
+      ctx.arc(0, 0, 9.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Articulated Fingers by Handshape
+      ctx.strokeStyle = '#c68642';
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+
+      if (shape === 'point') {
+        ctx.beginPath();
+        ctx.moveTo(0, -6);
+        ctx.lineTo(isLeft ? 4 : -4, -22);
+        ctx.stroke();
+      } else if (shape === 'thumb') {
+        ctx.beginPath();
+        ctx.moveTo(0, -4);
+        ctx.lineTo(isLeft ? 12 : -12, -16);
+        ctx.stroke();
+      } else if (shape === 'open' || shape === 'flat') {
+        const spread = shape === 'open' ? 0.24 : 0.08;
+        [-1.5, -0.5, 0.5, 1.5].forEach(f => {
+          const ang = f * spread;
+          ctx.beginPath();
+          ctx.moveTo(Math.sin(ang) * 6, -6);
+          ctx.lineTo(Math.sin(ang) * 14, -20);
+          ctx.stroke();
+        });
+      }
+      ctx.restore();
+    }
+
+    function drawInterpreterAvatar(ctx, w, h) {
+      ctx.clearRect(0, 0, w, h);
+
+      // Soft Studio Backdrop Glow
+      const bg = ctx.createRadialGradient(w / 2, h * 0.42, 15, w / 2, h * 0.45, w * 0.65);
+      bg.addColorStop(0, '#1e293b');
+      bg.addColorStop(1, '#090d16');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      const isLady = (window.slGender === 'lady');
+      const isSigning = window.slWordQueue.length > 0;
+      const pose = getPoseForWord(window.slCurrentGloss);
+      const motion = isSigning ? Math.sin(globalTick * 0.28) : Math.sin(globalTick * 0.06) * 0.25;
+
+      const cx = w / 2;
+      const cy = h * 0.52;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(1.85, 1.85);
+
+      // Back Hair for Lady Interpreter
+      if (isLady) {
+        ctx.fillStyle = '#1c1917';
+        ctx.beginPath();
+        ctx.ellipse(0, -34, 29, 36, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Torso / Attire (High-contrast solid dark studio top for clear hand visibility)
+      ctx.fillStyle = isLady ? '#0369a1' : '#1e3a8a';
+      ctx.beginPath();
+      ctx.moveTo(-36, 55);
+      ctx.lineTo(-28, -8);
+      ctx.quadraticCurveTo(0, -16, 28, -8);
+      ctx.lineTo(36, 55);
+      ctx.closePath();
+      ctx.fill();
+
+      // Collar / Neckline Accent
+      ctx.fillStyle = isLady ? '#38bdf8' : '#e2e8f0';
+      ctx.beginPath();
+      ctx.moveTo(-11, -11);
+      ctx.lineTo(0, 4);
+      ctx.lineTo(11, -11);
+      ctx.closePath();
+      ctx.fill();
+
+      // Neck & Head with Expressive Grammar Nod
+      ctx.fillStyle = '#c68642';
+      ctx.fillRect(-7, -24, 14, 15);
+
+      ctx.save();
+      ctx.translate(0, -40);
+      ctx.rotate(isSigning ? Math.sin(globalTick * 0.16) * pose.nod : 0);
+
+      ctx.fillStyle = '#d19254';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 18, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Hair Styling
+      ctx.fillStyle = '#1c1917';
+      ctx.beginPath();
+      ctx.arc(0, -5, 19, Math.PI, Math.PI * 2);
+      ctx.fill();
+
+      if (isLady) {
+        // Golden Earrings
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(-18, 5, 2.5, 0, Math.PI * 2);
+        ctx.arc(18, 5, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Expressive Eyebrows & Eyes (Crucial in Sign Language Grammar)
+      const browLift = isSigning ? Math.abs(Math.sin(globalTick * 0.2)) * 2.2 : 0;
+      ctx.strokeStyle = '#1c1917';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(-10, -6 - browLift);
+      ctx.lineTo(-4, -7 - browLift);
+      ctx.moveTo(4, -7 - browLift);
+      ctx.lineTo(10, -6 - browLift);
+      ctx.stroke();
+
+      const blink = (globalTick % 95) < 4;
+      ctx.fillStyle = '#1c1917';
+      if (blink) {
+        ctx.fillRect(-9, -2, 5, 1.5);
+        ctx.fillRect(4, -2, 5, 1.5);
+      } else {
+        ctx.beginPath();
+        ctx.arc(-6.5, -2, 2.1, 0, Math.PI * 2);
+        ctx.arc(6.5, -2, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Expressive Mouthing (Deaf/Hard-of-Hearing Lip-Reading Aid)
+      ctx.fillStyle = isLady ? '#be123c' : '#7f1d1d';
+      const mouthH = isSigning ? Math.abs(Math.sin(globalTick * 0.35)) * 3.5 + 1.2 : 1.5;
+      ctx.beginPath();
+      ctx.ellipse(0, 9, 4.8, mouthH, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Animated Arms & Signing Hands
+      const targetLx = isSigning ? pose.lx + motion * 7 : -26;
+      const targetLy = isSigning ? pose.ly + Math.cos(globalTick * 0.28) * 6 : 24;
+      const targetRx = isSigning ? pose.rx - motion * 7 : 26;
+      const targetRy = isSigning ? pose.ry + Math.sin(globalTick * 0.28) * 6 : 24;
+
+      ctx.strokeStyle = isLady ? '#0284c7' : '#1d4ed8';
+      ctx.lineWidth = 9;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // Left Arm
+      ctx.beginPath();
+      ctx.moveTo(-27, -4);
+      ctx.quadraticCurveTo(-40, 14, targetLx, targetLy);
+      ctx.stroke();
+
+      // Right Arm
+      ctx.beginPath();
+      ctx.moveTo(27, -4);
+      ctx.quadraticCurveTo(40, 14, targetRx, targetRy);
+      ctx.stroke();
+
+      // Hands & Fingers
+      drawHand(ctx, targetLx, targetLy, isSigning ? pose.shape : 'flat', true, globalTick * 0.25);
+      drawHand(ctx, targetRx, targetRy, isSigning ? pose.shape : 'flat', false, globalTick * 0.25 + 1);
+
+      ctx.restore();
+    }
+
+    function stepInterpreterLoop() {
+      globalTick++;
+      if (window.slWordQueue.length > 0) {
+        wordTick++;
+        if (wordTick >= 22) {
+          wordTick = 0;
+          window.slCurrentGloss = window.slWordQueue.shift();
+          const wordEl = document.getElementById('sl-active-word');
+          if (wordEl) wordEl.innerText = window.slCurrentGloss;
+        }
+      } else if (wordTick > 0) {
+        wordTick++;
+        if (wordTick > 35) {
+          wordTick = 0;
+          window.slCurrentGloss = 'READY';
+          const wordEl = document.getElementById('sl-active-word');
+          if (wordEl) wordEl.innerText = 'READY TO SIGN';
+        }
+      }
+
+      const canvas = document.getElementById('sign-interpreter-canvas');
+      if (canvas && window.slActive) {
+        drawInterpreterAvatar(canvas.getContext('2d'), canvas.width, canvas.height);
+      }
+      requestAnimationFrame(stepInterpreterLoop);
+    }
+
+    stepInterpreterLoop();
+  })();
+</script>
+<script>
+  (function() {
+    let largeTextOn = false;
+    let highContrastOn = false;
+
+    window.signPhrase = function(text, sourceLabel = 'Interpreting') {
+      if (!text) return;
+      const box = document.getElementById('floating-sign-interpreter');
+      if (box && !window.slActive) {
+        window.toggleSignInterpreter();
+      }
+      const badge = document.getElementById('sl-source-badge');
+      if (badge) badge.innerText = sourceLabel;
+
+      const words = text
+        .replace(/[^\w\s']/g, ' ')
+        .split(/\s+/)
+        .filter(w => w.length > 1)
+        .slice(0, 45);
+
+      window.slWordQueue = words;
+      if (words.length) {
+        window.slCurrentGloss = words[0].toUpperCase();
+        const wordEl = document.getElementById('sl-active-word');
+        if (wordEl) wordEl.innerText = window.slCurrentGloss;
+      }
+
+      // Subtle visual flash on the interpreter border for deaf/hard-of-hearing alerts
+      if (box) {
+        box.style.borderColor = '#fbbf24';
+        setTimeout(() => { box.style.borderColor = '#38bdf8'; }, 550);
+      }
+    };
+
+    window.setSignInterpreterGender = function(gender) {
+      window.slGender = gender;
+      localStorage.setItem('saSignGender', gender);
+      const ladyBtn = document.getElementById('sl-gender-lady');
+      const maleBtn = document.getElementById('sl-gender-male');
+      if (ladyBtn && maleBtn) {
+        ladyBtn.style.background = gender === 'lady' ? '#0284c7' : '#f0f2f5';
+        ladyBtn.style.color = gender === 'lady' ? '#ffffff' : '#050505';
+        maleBtn.style.background = gender === 'male' ? '#0284c7' : '#f0f2f5';
+        maleBtn.style.color = gender === 'male' ? '#ffffff' : '#050505';
+      }
+      window.signPhrase('Hello, I am your sign language interpreter', gender === 'lady' ? 'Lady Interpreter' : 'Male Interpreter');
+    };
+
+    window.toggleSignInterpreter = function() {
+      window.slActive = !window.slActive;
+      const box = document.getElementById('floating-sign-interpreter');
+      const btn = document.getElementById('sl-power-btn');
+      if (box) box.style.display = window.slActive ? 'block' : 'none';
+      if (btn) btn.style.background = window.slActive ? '#16a34a' : '#94a3b8';
+    };
+
+    window.toggleSignUserActions = function() {
+      window.slSignActions = !window.slSignActions;
+      const btn = document.getElementById('sl-actions-btn');
+      if (btn) {
+        btn.style.background = window.slSignActions ? '#0284c7' : '#f0f2f5';
+        btn.style.color = window.slSignActions ? '#ffffff' : '#050505';
+      }
+    };
+
+    // 1. Interpret Current Bible Verse (from Search or Wildlife Reflection)
+    window.interpretCurrentBible = function() {
+      const searchRes = document.getElementById('bible-search-result');
+      const reflText = document.getElementById('wildlife-verse-text');
+      const reflRef = document.getElementById('wildlife-verse-ref');
+
+      let scripture = '';
+      if (searchRes && searchRes.style.display !== 'none' && searchRes.innerText.trim()) {
+        scripture = searchRes.innerText.trim();
+      } else if (reflText && reflText.innerText.trim()) {
+        scripture = `${reflRef?.innerText || ''} ${reflText.innerText}`.trim();
+      } else {
+        scripture = 'John 3 16 For God so loved the world that he gave his only begotten Son';
+      }
+      window.signPhrase(scripture, '📖 Bible Scripture');
+    };
+
+    // 2. Interpret Current Praise & Worship Song
+    window.interpretCurrentSong = function() {
+      const songTitle = document.getElementById('pw-now-title')?.innerText || 'Holy Spirit Thou Art Welcome';
+      const songArtist = document.getElementById('pw-now-artist')?.innerText || 'Praise and Worship';
+      window.signPhrase(`Song ${songTitle} by ${songArtist} Hallelujah Praise the Lord`, '🎵 Worship Song');
+    };
+
+    // 3. Interpret Current Video / Live Stream
+    window.interpretCurrentVideo = function() {
+      const liveTitle = document.querySelector('#live-broadcast-card .live-title')?.innerText
+        || document.getElementById('bible-video-cast-label')?.innerText
+        || 'Live Gospel Broadcast and Video Stream';
+      window.signPhrase(`Video Broadcast ${liveTitle}`, '🎬 Video / Live Stream');
+    };
+
+    // 4. AAC Speech-Impaired Helper: Speaks aloud AND signs simultaneously
+    window.assistiveSpeakAndSign = function(phrase) {
+      window.signPhrase(phrase, '💬 Speech-Assist');
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(phrase);
+        u.lang = window.selectedLang || 'en';
+        u.rate = 0.95;
+        window.speechSynthesis.speak(u);
+      }
+    };
+
+    // 5. Vision Impairment Aids: Large Text & High Contrast
+    window.toggleAssistiveLargeText = function() {
+      largeTextOn = !largeTextOn;
+      document.documentElement.style.fontSize = largeTextOn ? '118%' : '';
+      const btn = document.getElementById('sl-zoom-btn');
+      if (btn) {
+        btn.style.background = largeTextOn ? '#0284c7' : '#f0f2f5';
+        btn.style.color = largeTextOn ? '#ffffff' : '#050505';
+      }
+    };
+
+    window.toggleAssistiveContrast = function() {
+      highContrastOn = !highContrastOn;
+      document.body.style.filter = highContrastOn ? 'contrast(1.22) saturate(1.1)' : '';
+      const btn = document.getElementById('sl-contrast-btn');
+      if (btn) {
+        btn.style.background = highContrastOn ? '#0284c7' : '#f0f2f5';
+        btn.style.color = highContrastOn ? '#ffffff' : '#050505';
+      }
+    };
+
+    // Automatically interpret user actions across the app
+    document.addEventListener('click', function(e) {
+      if (!window.slActive || !window.slSignActions) return;
+      const t = e.target;
+      if (t.closest('#floating-sign-interpreter')) return;
+
+      const btn = t.closest('button, a');
+      if (!btn) return;
+      const lbl = (btn.getAttribute('aria-label') || btn.getAttribute('title') || btn.innerText || '').trim();
+      if (!lbl) return;
+
+      if (/like/i.test(lbl)) window.signPhrase('Like Post', '👆 User Action');
+      else if (/comment/i.test(lbl)) window.signPhrase('Open Comment', '👆 User Action');
+      else if (/share/i.test(lbl)) window.signPhrase('Share Post', '👆 User Action');
+      else if (/bible/i.test(lbl)) window.signPhrase('Read Bible', '👆 User Action');
+      else if (/play|song|worship/i.test(lbl)) window.signPhrase('Play Song', '👆 User Action');
+      else if (/video|live/i.test(lbl)) window.signPhrase('Watch Video', '👆 User Action');
+    }, true);
+
+    document.addEventListener('DOMContentLoaded', function() {
+      window.setSignInterpreterGender(window.slGender);
+    });
   })();
 </script>
 
