@@ -7602,7 +7602,7 @@ function renderStorySlide() {
   })();
 </script>
 
-<script>
+<!--<script>
   (function() {
     const pwAudioEl = document.getElementById('pw-audio-el');
     let musicCtx = null;
@@ -7831,8 +7831,329 @@ function renderStorySlide() {
       try { speechRec.start(); } catch (e) {}
     };
   })();
-</script>
+</script>-->
+<script>
+  (function() {
+    const pwAudioEl = document.getElementById('pw-audio-el');
+    let musicCtx = null;
+    let musicAnalyser = null;
+    let toneTimer = null;
 
+    // 1. Fetch real sung lyrics for the playing song
+    async function fetchSungLyrics(artist, title) {
+      const cleanArtist = artist.split('•')[0].split(',')[0].trim();
+      const cleanTitle = title.replace(/\(.*?\)|\[.*?\]/g, '').trim();
+      try {
+        const api = ['https:', '', ['api', 'lyrics', 'ovh'].join('.'), 'v1', encodeURIComponent(cleanArtist), encodeURIComponent(cleanTitle)].join('/');
+        const res = await fetch(api);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.lyrics) {
+            return data.lyrics.replace(/\r?\n+/g, ' ').replace(/\s+/g, ' ').trim();
+          }
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    // 2. Analyze real-time musical tone
+    function startMusicToneMonitor() {
+      if (!pwAudioEl) return;
+      try {
+        if (!musicCtx) {
+          pwAudioEl.crossOrigin = 'anonymous';
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          musicCtx = new AC();
+          const src = musicCtx.createMediaElementSource(pwAudioEl);
+          musicAnalyser = musicCtx.createAnalyser();
+          musicAnalyser.fftSize = 128;
+          src.connect(musicAnalyser);
+          musicAnalyser.connect(musicCtx.destination);
+        }
+        if (musicCtx.state === 'suspended') musicCtx.resume();
+      } catch (e) {}
+
+      clearInterval(toneTimer);
+      toneTimer = setInterval(() => {
+        if (!pwAudioEl || pwAudioEl.paused || !window.slState || !window.slState.enabled) return;
+        let toneLabel = '🎵 TONE: MELODIC WORSHIP';
+
+        if (musicAnalyser) {
+          const bins = new Uint8Array(musicAnalyser.frequencyBinCount);
+          musicAnalyser.getByteFrequencyData(bins);
+          const avg = bins.reduce((a, b) => a + b, 0) / bins.length;
+          const bass = (bins[1] + bins[2] + bins[3]) / 3;
+
+          if (avg > 115 || bass > 165) toneLabel = '🔥 TONE: POWERFUL & JOYFUL';
+          else if (avg > 60) toneLabel = '🎶 TONE: UPLIFTING PRAISE';
+          else if (avg > 15) toneLabel = '🕊️ TONE: SOFT & REVERENT';
+        }
+
+        const badge = document.getElementById('sl-badge-label');
+        if (badge) badge.innerText = toneLabel;
+      }, 650);
+    }
+
+    if (pwAudioEl) {
+      pwAudioEl.addEventListener('play', async () => {
+        if (!window.slState || !window.slState.enabled || !window.slState.sync.songs) return;
+        const title = (document.getElementById('pw-now-title')?.innerText || '').trim();
+        const artist = (document.getElementById('pw-now-artist')?.innerText || '').trim();
+        if (!title || title === 'Select a Worship Song') return;
+
+        window.triggerVisualFlash('#a855f7');
+        startMusicToneMonitor();
+
+        const capEl = document.getElementById('sl-caption-line');
+        if (capEl) capEl.innerText = `🎵 Loading sung lyrics for "${title}"...`;
+
+        const lyrics = await fetchSungLyrics(artist, title);
+        if (pwAudioEl.paused || !window.slState.enabled) return;
+
+        if (lyrics) {
+          window.queueSignPhrase(lyrics, false);
+        } else {
+          window.queueSignPhrase(`Singing worship to the Lord: ${title} by ${artist}. Hallelujah, praise and glory to Jesus!`, false);
+        }
+      });
+
+      pwAudioEl.addEventListener('pause', () => {
+        clearInterval(toneTimer);
+        if (window.updateSignInterpreterUI) window.updateSignInterpreterUI();
+      });
+    }
+
+    // 3. Spoken Video Speech-to-Sign with Native Language Guard (No Loop, No Noise Signing)
+    let videoSpeechRec = null;
+    let activeVideoEl = null;
+    let videoPickTimeout = null;
+    let videoCanListen = true;
+
+    // Local/native languages not supported by browser speech-to-text engines
+    const unsupportedSpeechLangs = ['ny', 'tum', 'nso', 'ts', 'ss', 've', 'sn', 'rw', 'lg', 'ln', 'mg', 'om', 'ti', 'so', 'ha', 'ig', 'yo', 'ak', 'ee', 'bm', 'kri'];
+
+    function stopVideoSpeechListener() {
+      clearTimeout(videoPickTimeout);
+      if (videoSpeechRec) {
+        try {
+          videoSpeechRec.onend = null;
+          videoSpeechRec.onerror = null;
+          videoSpeechRec.stop();
+        } catch (e) {}
+        videoSpeechRec = null;
+      }
+      activeVideoEl = null;
+    }
+
+    function reportCannotPickAudio(videoEl, reasonText) {
+      videoCanListen = false;
+      stopVideoSpeechListener();
+
+      // Clear any noisy/partial hand movements immediately
+      if (window.slState) {
+        window.slState.queue = [];
+        window.slState.activeSign = null;
+        window.slState.signFramesLeft = 0;
+      }
+
+      const badge = document.getElementById('sl-badge-label');
+      const glossEl = document.getElementById('sl-gloss-tag');
+      const capEl = document.getElementById('sl-caption-line');
+
+      if (badge) badge.innerText = '⚠️ AUDIO NOT PICKED';
+      if (glossEl) glossEl.innerText = 'UNSUPPORTED LANGUAGE';
+      if (capEl) capEl.innerText = reasonText;
+
+      // Fall back cleanly to reading the post's written caption if one exists
+      if (videoEl) {
+        const postCard = videoEl.closest('[id^="post-"]') || videoEl.closest('.card');
+        if (postCard) {
+          const cloned = postCard.cloneNode(true);
+          cloned.querySelectorAll('button, form, script, style, select').forEach(el => el.remove());
+          const writtenCaption = (cloned.innerText || '').replace(/\s+/g, ' ').trim();
+          if (writtenCaption) {
+            setTimeout(() => {
+              if (window.slState && window.slState.enabled && capEl) {
+                capEl.innerText = `${reasonText} — Post note: ${writtenCaption}`;
+              }
+            }, 1800);
+          }
+        }
+      }
+    }
+
+    document.addEventListener('play', function(e) {
+      const media = e.target;
+      if (!media || media.tagName !== 'VIDEO') return;
+      if (!window.slState || !window.slState.enabled || !window.slState.sync.videos) return;
+
+      window.triggerVisualFlash('#38bdf8');
+      stopVideoSpeechListener();
+      activeVideoEl = media;
+      videoCanListen = true;
+
+      // Check for embedded subtitle tracks (<track>) first
+      if (media.textTracks && media.textTracks.length > 0) {
+        const track = media.textTracks[0];
+        track.mode = 'hidden';
+        track.oncuechange = function() {
+          const cue = track.activeCues && track.activeCues[0];
+          if (cue && cue.text && window.slState.enabled) {
+            window.queueSignPhrase(cue.text.replace(/<[^>]+>/g, ''), false);
+          }
+        };
+        return;
+      }
+
+      const currentLang = (window.selectedLang || 'en').toLowerCase().split('-')[0];
+      if (unsupportedSpeechLangs.includes(currentLang)) {
+        reportCannotPickAudio(media, 'I cannot pick native language speech (e.g. Chichewa) from video audio.');
+        return;
+      }
+
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        reportCannotPickAudio(media, 'I cannot pick video speech on this browser.');
+        return;
+      }
+
+      let gotValidSpeech = false;
+      let restartCount = 0;
+
+      videoSpeechRec = new SpeechRec();
+      videoSpeechRec.lang = window.selectedLang || 'en-US';
+      videoSpeechRec.continuous = true;
+      videoSpeechRec.interimResults = false;
+
+      videoSpeechRec.onstart = () => {
+        if (restartCount === 0) {
+          const badge = document.getElementById('sl-badge-label');
+          const capEl = document.getElementById('sl-caption-line');
+          if (badge) badge.innerText = '🎬 CHECKING VIDEO AUDIO';
+          if (capEl) capEl.innerText = 'Listening to video speech...';
+        }
+      };
+
+      // If no recognizable language is picked within 7 seconds (e.g. Chichewa video), stop cleanly
+      videoPickTimeout = setTimeout(() => {
+        if (!gotValidSpeech && activeVideoEl && !activeVideoEl.paused) {
+          reportCannotPickAudio(activeVideoEl, 'I cannot pick this native language speech from the video.');
+        }
+      }, 7000);
+
+      videoSpeechRec.onresult = (event) => {
+        if (!window.slState || !window.slState.enabled || !activeVideoEl || activeVideoEl.paused) return;
+        const last = event.results[event.results.length - 1];
+        if (last && last[0] && last[0].transcript) {
+          const spokenWords = last[0].transcript.trim();
+          const confidence = last[0].confidence;
+
+          // Reject low-confidence phonetic noise from unrecognized local languages
+          if (typeof confidence === 'number' && confidence > 0 && confidence < 0.45) {
+            if (!gotValidSpeech) {
+              reportCannotPickAudio(activeVideoEl, 'I cannot pick this native language speech clearly.');
+            }
+            return;
+          }
+
+          if (spokenWords.length >= 2) {
+            gotValidSpeech = true;
+            clearTimeout(videoPickTimeout);
+            const badge = document.getElementById('sl-badge-label');
+            if (badge) badge.innerText = '🎬 INTERPRETING VIDEO';
+            window.queueSignPhrase(spokenWords, false);
+          }
+        }
+      };
+
+      videoSpeechRec.onerror = (err) => {
+        const code = err && err.error;
+        if (code === 'language-not-supported' || code === 'no-speech' || code === 'not-allowed') {
+          reportCannotPickAudio(activeVideoEl, 'I cannot pick native language audio from this video.');
+        }
+      };
+
+      videoSpeechRec.onend = () => {
+        // Only continue if valid speech was recognized and limit restarts to prevent loops
+        if (videoCanListen && gotValidSpeech && restartCount < 6 && activeVideoEl && !activeVideoEl.paused && window.slState && window.slState.enabled) {
+          restartCount++;
+          try { videoSpeechRec.start(); } catch (err) {}
+        } else if (!gotValidSpeech && activeVideoEl && !activeVideoEl.paused) {
+          reportCannotPickAudio(activeVideoEl, 'I cannot pick this native language speech from the video.');
+        }
+        };
+        try {
+        videoSpeechRec.start();
+        } catch (err) {
+        reportCannotPickAudio(media, 'I cannot pick audio from this video.');
+        }
+        }, true);
+        document.addEventListener('pause', function(e) {
+        if (e.target && e.target.tagName === 'VIDEO') {
+        stopVideoSpeechListener();
+        if (window.updateSignInterpreterUI) window.updateSignInterpreterUI();
+        }
+        }, true);
+        document.addEventListener('ended', function(e) {
+        if (e.target && e.target.tagName === 'VIDEO') {
+        stopVideoSpeechListener();
+        if (window.updateSignInterpreterUI) window.updateSignInterpreterUI();
+        }
+        }, true);
+        // 4. Live Speech-to-Sign Microphone Button
+        let speechRec = null;
+        let isMicListening = false;
+        window.toggleLiveSpeechToSign = function() {
+        const micBtn = document.getElementById('sl-mic-btn');
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) {
+        alert('Live speech-to-sign microphone requires Chrome on Android or Desktop.');
+        return;
+        }
+        if (isMicListening && speechRec) {
+        isMicListening = false;
+        try { speechRec.stop(); } catch (e) {}
+        if (micBtn) { micBtn.style.background = '#f0f2f5'; micBtn.style.color = '#050505'; }
+        return;
+        }
+        const currentLang = (window.selectedLang || 'en').toLowerCase().split('-')[0];
+        if (unsupportedSpeechLangs.includes(currentLang)) {
+        const capEl = document.getElementById('sl-caption-line');
+        if (capEl) capEl.innerText = 'I cannot pick native language speech (e.g. Chichewa) on the mic.';
+        return;
+        }
+        if (!window.slState.enabled) window.enableVoiceAndSignTogether();
+        speechRec = new SpeechRec();
+        speechRec.lang = window.selectedLang || 'en-US';
+        speechRec.continuous = false;
+        speechRec.interimResults = false;
+        speechRec.onstart = () => {
+        isMicListening = true;
+        if (micBtn) { micBtn.style.background = '#dc2626'; micBtn.style.color = '#ffffff'; }
+        const capEl = document.getElementById('sl-caption-line');
+        if (capEl) capEl.innerText = '🎙️ Speak clearly now...';
+        };
+        speechRec.onresult = (event) => {
+        const last = event.results[event.results.length - 1];
+        if (last && last[0] && last[0].transcript) {
+        window.queueSignPhrase(last[0].transcript.trim(), false);
+        }
+        };
+        speechRec.onerror = () => {
+        isMicListening = false;
+        if (micBtn) { micBtn.style.background = '#f0f2f5'; micBtn.style.color = '#050505'; }
+        const capEl = document.getElementById('sl-caption-line');
+        if (capEl) capEl.innerText = 'I cannot pick that speech clearly.';
+        };
+        speechRec.onend = () => {
+        isMicListening = false;
+        if (micBtn) { micBtn.style.background = '#f0f2f5'; micBtn.style.color = '#050505'; }
+        };
+        try { speechRec.start(); } catch (e) {}
+        };
+        })();
+</script>
 
 </body>
 </html>
