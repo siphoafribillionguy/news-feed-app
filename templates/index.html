@@ -920,6 +920,12 @@
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="14" r="5"/><path d="M19 5l-5.4 5.4"/><path d="M15 5h4v4"/></svg>
               </button>
 
+              <label title="Use Your Real Photo as Interpreter" aria-label="Upload Interpreter Photo" style="width: 30px; height: 30px; border-radius: 50%; background: #e0f2fe; color: #0284c7; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                <input type="file" accept="image/*" onchange="uploadSignInterpreterPhoto(this)" style="display: none;">
+              </label>
+
+
               <button type="button" id="sl-power-btn" onclick="toggleSignInterpreter()" title="Turn Interpreter ON / OFF" aria-label="Toggle Sign Interpreter" style="width: 32px; height: 32px; border-radius: 50%; background: #cbd5e1; color: #0f172a; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
               </button>
@@ -983,27 +989,36 @@
 
 
         <!-- Floating Sign Language Interpreter Overlay (Stays visible across screen while scrolling/watching) -->
-        <div id="sign-interpreter-overlay" style="display: none; position: fixed; bottom: 16px; right: 14px; z-index: 9500; width: 175px; background: rgba(15, 23, 42, 0.94); border: 2px solid #38bdf8; border-radius: 16px; box-shadow: 0 12px 30px rgba(0,0,0,0.42); overflow: hidden; backdrop-filter: blur(8px);">
-          <!-- Top Mini Control Bar: Gender Switch, Corner Move, Size Toggle, Close -->
-          <div style="background: #1e293b; padding: 5px 7px; display: flex; justify-content: space-between; align-items: center; gap: 4px;">
-            <span id="sl-badge-label" style="font-size: 9.5px; font-weight: 800; color: #38bdf8; letter-spacing: 0.3px;">🤟 LADY SIGN</span>
-            <div style="display: flex; gap: 4px; align-items: center;">
-              <button type="button" onclick="toggleSignGenderQuick()" title="Switch Lady / Male" style="width: 20px; height: 20px; border-radius: 50%; background: #334155; color: #fff; border: none; font-size: 10px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;">⇄</button>
-              <button type="button" onclick="moveSignOverlayCorner()" title="Move Corner" style="width: 20px; height: 20px; border-radius: 50%; background: #334155; color: #fff; border: none; font-size: 10px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;">✥</button>
-              <button type="button" onclick="cycleSignOverlaySize()" title="Resize Interpreter" style="width: 20px; height: 20px; border-radius: 50%; background: #334155; color: #fff; border: none; font-size: 10px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;">⤢</button>
-              <button type="button" onclick="toggleSignInterpreter(false)" title="Hide Interpreter" style="width: 20px; height: 20px; border-radius: 50%; background: #dc2626; color: #fff; border: none; font-size: 10px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;">✕</button>
-            </div>
-          </div>
-
-          <!-- Articulated Lady / Male Interpreter Animation Stage -->
-          <canvas id="sign-interpreter-canvas" width="220" height="210" style="width: 100%; height: auto; display: block;"></canvas>
-
-          <!-- Live Sign Gloss & High-Contrast Caption Strip -->
-          <div style="background: #020617; padding: 6px 8px; border-top: 1px solid #1e293b; text-align: center;">
-            <div id="sl-gloss-tag" style="font-size: 9.5px; font-weight: 900; color: #fbbf24; letter-spacing: 0.8px; text-transform: uppercase;">READY</div>
-            <div id="sl-caption-line" style="font-size: 11px; font-weight: 700; color: #f8fafc; line-height: 1.3; max-height: 30px; overflow: hidden;">Watching feed &amp; audio...</div>
+        <div id="sign-interpreter-overlay" style="display: none; position: fixed; bottom: 16px; right: 14px; z-index: 9500; width: 195px; background: rgba(15, 23, 42, 0.96); border: 2px solid #38bdf8; border-radius: 16px; box-shadow: 0 12px 30px rgba(0,0,0,0.45); overflow: hidden; backdrop-filter: blur(8px);">
+        <!-- Top Control Bar -->
+        <div style="background: #1e293b; padding: 5px 7px; display: flex; justify-content: space-between; align-items: center; gap: 3px;">
+          <span id="sl-badge-label" style="font-size: 9.5px; font-weight: 800; color: #38bdf8;">🤟 INTERPRETER</span>
+          <div style="display: flex; gap: 3px; align-items: center;">
+            <button type="button" onclick="cycleHandSkinTone()" title="Match Hand Skin Tone" style="width: 20px; height: 20px; border-radius: 50%; background: #334155; color: #fde047; border: none; font-size: 10px; cursor: pointer;">🖐</button>
+            <button type="button" onclick="moveSignOverlayCorner()" title="Move Corner" style="width: 20px; height: 20px; border-radius: 50%; background: #334155; color: #fff; border: none; font-size: 10px; cursor: pointer;">✥</button>
+            <button type="button" onclick="cycleSignOverlaySize()" title="Resize" style="width: 20px; height: 20px; border-radius: 50%; background: #334155; color: #fff; border: none; font-size: 10px; font-weight: 800; cursor: pointer;">⤢</button>
+            <button type="button" onclick="toggleSignInterpreter(false)" title="Hide" style="width: 20px; height: 20px; border-radius: 50%; background: #dc2626; color: #fff; border: none; font-size: 10px; font-weight: 800; cursor: pointer;">✕</button>
           </div>
         </div>
+
+        <!-- Real Interpreter Photo Header (Shows Your Uploaded Photo or Realistic Portrait) -->
+        <div style="display: flex; align-items: center; gap: 8px; padding: 7px 9px; background: #0f172a; border-bottom: 1px solid #1e293b;">
+          <img id="sl-real-portrait" src="" alt="Interpreter" style="width: 42px; height: 42px; border-radius: 50%; object-fit: cover; border: 2px solid #38bdf8; flex-shrink: 0; background: #1e293b;">
+          <div style="min-width: 0; flex: 1; text-align: left;">
+            <div id="sl-interpreter-name" style="font-size: 11px; font-weight: 800; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Lady Interpreter</div>
+            <div id="sl-gloss-tag" style="font-size: 10px; font-weight: 900; color: #fbbf24; letter-spacing: 0.5px; text-transform: uppercase;">READY</div>
+          </div>
+        </div>
+
+        <!-- Zoomed-In HD Lifelike Anatomical Human Hands Stage -->
+        <canvas id="sign-interpreter-canvas" width="260" height="200" style="width: 100%; height: auto; display: block; background: #0b1120;"></canvas>
+
+        <!-- High-Contrast Live Caption Strip -->
+        <div style="background: #020617; padding: 6px 8px; border-top: 1px solid #1e293b; text-align: center;">
+          <div id="sl-caption-line" style="font-size: 11px; font-weight: 700; color: #f8fafc; line-height: 1.3; max-height: 30px; overflow: hidden;">Ready when you play or read...</div>
+        </div>
+      </div>
+
 
         <!-- Visual Screen-Edge Flash Border for Deaf Notifications -->
         <div id="sl-visual-flash-ring" style="display: none; position: fixed; inset: 0; border: 6px solid #38bdf8; pointer-events: none; z-index: 9998; box-shadow: inset 0 0 28px rgba(56, 189, 248, 0.85);"></div>
@@ -5372,119 +5387,7 @@ function renderStorySlide() {
   })();
 </script>
 
-<!--<script>
-  (function() {
-    const wildlifeSlides = [
-      {
-        topic: 'Lion',
-        img: '',
-        ref: 'Revelation 5:5 (KJV)',
-        verse: '"And one of the elders saith unto me, Weep not: behold, the Lion of the tribe of Juda, the Root of David, hath prevailed..."',
-        note: 'Reflection: Just as the lion stands unshaken in strength, Christ reigns victorious over every trial you face today.'
-      },
-      {
-        topic: 'African_fish_eagle',
-        img: '',
-        ref: 'Isaiah 40:31 (KJV)',
-        verse: '"But they that wait upon the LORD shall renew their strength; they shall mount up with wings as eagles..."',
-        note: 'Reflection: Eagles rise above the storm using the wind itself—wait on God and let Him lift you above today’s pressures.'
-      },
-      {
-        topic: 'Impala',
-        img: '',
-        ref: 'Psalm 42:1 (KJV)',
-        verse: '"As the hart panteth after the water brooks, so panteth my soul after thee, O God."',
-        note: 'Reflection: True peace is never found in noise or hurry, but in a heart that earnestly seeks the living God.'
-      },
-      {
-        topic: 'African_bush_elephant',
-        img: '',
-        ref: 'Job 12:7–10 (KJV)',
-        verse: '"But ask now the beasts, and they shall teach thee; and the fowls of the air, and they shall tell thee... In whose hand is the soul of every living thing."',
-        note: 'Reflection: All of creation testifies to the wisdom, power, and faithful care of our Creator.'
-      },
-      {
-        topic: 'Lilac-breasted_roller',
-        img: '',
-        ref: 'Matthew 6:26 (KJV)',
-        verse: '"Behold the fowls of the air: for they sow not, neither do they reap... yet your heavenly Father feedeth them. Are ye not much better than they?"',
-        note: 'Reflection: If God faithfully sustains every creature across the earth, He will surely provide for you and your family.'
-      }
-    ];
 
-    let slideIdx = 0;
-    const readDurationMs = 14000;
-    let slideStartTime = Date.now();
-
-    (async function loadRealWildlifePhotos() {
-      try {
-        const titles = wildlifeSlides.map(s => s.topic).join('|');
-        const api = ['https:', '', ['en', 'wikipedia', 'org'].join('.'), 'w', 'api.php'].join('/');
-        const res = await fetch(`${api}?action=query&titles=${encodeURIComponent(titles)}&prop=pageimages&format=json&pithumbsize=1000&origin=*`);
-        const data = await res.json();
-        const pages = (data && data.query && data.query.pages) ? Object.values(data.query.pages) : [];
-
-        wildlifeSlides.forEach(slide => {
-          const cleanTitle = slide.topic.replace(/_/g, ' ');
-          const match = pages.find(p => p.title && p.title.toLowerCase() === cleanTitle.toLowerCase());
-          if (match && match.thumbnail && match.thumbnail.source) {
-            slide.img = match.thumbnail.source;
-          }
-        });
-
-        const imgEl = document.getElementById('wildlife-bg-img');
-        if (imgEl && wildlifeSlides[slideIdx].img) {
-          imgEl.src = wildlifeSlides[slideIdx].img;
-        }
-      } catch (e) {}
-    })();
-
-    function renderWildlifeSlide(idx) {
-      const item = wildlifeSlides[idx];
-      const imgEl = document.getElementById('wildlife-bg-img');
-      const wrapEl = document.getElementById('wildlife-text-wrap');
-      if (!imgEl || !wrapEl) return;
-
-      wrapEl.style.opacity = '0.2';
-
-      setTimeout(() => {
-        imgEl.style.transition = 'none';
-        imgEl.style.transform = 'scale(1.0)';
-        if (item.img) imgEl.src = item.img;
-
-        document.getElementById('wildlife-verse-ref').innerText = item.ref;
-        document.getElementById('wildlife-verse-text').innerText = item.verse;
-        document.getElementById('wildlife-reflection-body').innerText = item.note;
-
-        void imgEl.offsetWidth;
-        imgEl.style.transition = `opacity 1s ease-in-out, transform ${readDurationMs / 1000}s linear`;
-        imgEl.style.opacity = '1';
-        imgEl.style.transform = 'scale(1.12)';
-        wrapEl.style.opacity = '1';
-      }, 280);
-
-      slideStartTime = Date.now();
-    }
-
-    window.stepWildlifeSlide = function(delta) {
-      slideIdx = (slideIdx + delta + wildlifeSlides.length) % wildlifeSlides.length;
-      renderWildlifeSlide(slideIdx);
-    };
-
-    renderWildlifeSlide(0);
-
-    setInterval(() => {
-      const elapsed = Date.now() - slideStartTime;
-      const pct = Math.min(100, (elapsed / readDurationMs) * 100);
-      const bar = document.getElementById('wildlife-progress-bar');
-      if (bar) bar.style.width = pct + '%';
-
-      if (elapsed >= readDurationMs) {
-        window.stepWildlifeSlide(1);
-      }
-    }, 100);
-  })();
-</script>-->
 <script>
   (function() {
     const fireCanvas = document.getElementById('jesus-king-fire-canvas');
@@ -6703,412 +6606,8 @@ function renderStorySlide() {
     }, 100);
   })();
 </script>
-<!--<script>
-  (function() {
-    window.slActive = true;
-    window.slGender = localStorage.getItem('saSignGender') || 'lady';
-    window.slSignActions = true;
-    window.slWordQueue = [];
-    window.slCurrentGloss = 'WELCOME';
-    let wordTick = 0;
-    let globalTick = 0;
 
-    // Sign posture presets (left/right wrist coordinates, elbow angles, handshape, head nod)
-    const signLexicon = {
-      'JESUS':   { lx: -24, ly: -5,  rx: 24,  ry: -22, shape: 'point', nod: 0.05 },
-      'GOD':     { lx: -35, ly: -10, rx: 14,  ry: -65, shape: 'open',  nod: -0.06 },
-      'LORD':    { lx: -22, ly: -45, rx: 28,  ry: 10,  shape: 'open',  nod: 0.04 },
-      'KING':    { lx: -25, ly: -52, rx: 25,  ry: -52, shape: 'open',  nod: -0.04 },
-      'LOVE':    { lx: 16,  ly: -18, rx: -16, ry: -18, shape: 'fist',  nod: 0.06 },
-      'PEACE':   { lx: -32, ly: -15, rx: 32,  ry: -15, shape: 'open',  nod: 0.03 },
-      'PRAY':    { lx: -7,  ly: -24, rx: 7,   ry: -24, shape: 'flat',  nod: 0.08 },
-      'AMEN':    { lx: -8,  ly: -20, rx: 8,   ry: -20, shape: 'flat',  nod: 0.08 },
-      'BIBLE':   { lx: -14, ly: -10, rx: 14,  ry: -10, shape: 'flat',  nod: 0.04 },
-      'SONG':    { lx: -26, ly: -18, rx: 28,  ry: -32, shape: 'open',  nod: 0.05 },
-      'VIDEO':   { lx: -20, ly: -35, rx: 26,  ry: -28, shape: 'open',  nod: 0.02 },
-      'LIKE':    { lx: -30, ly: -5,  rx: 20,  ry: -26, shape: 'thumb', nod: 0.05 },
-      'COMMENT': { lx: -28, ly: -12, rx: 18,  ry: -42, shape: 'point', nod: 0.04 },
-      'SHARE':   { lx: -18, ly: -16, rx: 34,  ry: -22, shape: 'flat',  nod: 0.03 },
-      'HELP':    { lx: -12, ly: -12, rx: 12,  ry: -20, shape: 'thumb', nod: 0.06 },
-      'HELLO':   { lx: -32, ly: -8,  rx: 34,  ry: -52, shape: 'open',  nod: 0.05 }
-    };
 
-    function getPoseForWord(word) {
-      const clean = (word || '').toUpperCase().replace(/[^A-Z]/g, '');
-      if (signLexicon[clean]) return signLexicon[clean];
-      // Generate expressive rhythmic signing motion for any English/African word
-      const hash = clean.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-      return {
-        lx: -28 + (hash % 18),
-        ly: -35 + ((hash * 3) % 28),
-        rx: 28 - ((hash * 5) % 18),
-        ry: -42 + ((hash * 7) % 32),
-        shape: ['open', 'point', 'flat', 'thumb'][hash % 4],
-        nod: ((hash % 3) - 1) * 0.04
-      };
-    }
-
-    function drawHand(ctx, x, y, shape, isLeft, phase) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate((isLeft ? -0.25 : 0.25) + Math.sin(phase) * 0.18);
-
-      // Palm
-      ctx.fillStyle = '#c68642';
-      ctx.beginPath();
-      ctx.arc(0, 0, 9.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Articulated Fingers by Handshape
-      ctx.strokeStyle = '#c68642';
-      ctx.lineWidth = 3.2;
-      ctx.lineCap = 'round';
-
-      if (shape === 'point') {
-        ctx.beginPath();
-        ctx.moveTo(0, -6);
-        ctx.lineTo(isLeft ? 4 : -4, -22);
-        ctx.stroke();
-      } else if (shape === 'thumb') {
-        ctx.beginPath();
-        ctx.moveTo(0, -4);
-        ctx.lineTo(isLeft ? 12 : -12, -16);
-        ctx.stroke();
-      } else if (shape === 'open' || shape === 'flat') {
-        const spread = shape === 'open' ? 0.24 : 0.08;
-        [-1.5, -0.5, 0.5, 1.5].forEach(f => {
-          const ang = f * spread;
-          ctx.beginPath();
-          ctx.moveTo(Math.sin(ang) * 6, -6);
-          ctx.lineTo(Math.sin(ang) * 14, -20);
-          ctx.stroke();
-        });
-      }
-      ctx.restore();
-    }
-
-    function drawInterpreterAvatar(ctx, w, h) {
-      ctx.clearRect(0, 0, w, h);
-
-      // Soft Studio Backdrop Glow
-      const bg = ctx.createRadialGradient(w / 2, h * 0.42, 15, w / 2, h * 0.45, w * 0.65);
-      bg.addColorStop(0, '#1e293b');
-      bg.addColorStop(1, '#090d16');
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, w, h);
-
-      const isLady = (window.slGender === 'lady');
-      const isSigning = window.slWordQueue.length > 0;
-      const pose = getPoseForWord(window.slCurrentGloss);
-      const motion = isSigning ? Math.sin(globalTick * 0.28) : Math.sin(globalTick * 0.06) * 0.25;
-
-      const cx = w / 2;
-      const cy = h * 0.52;
-
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.scale(1.85, 1.85);
-
-      // Back Hair for Lady Interpreter
-      if (isLady) {
-        ctx.fillStyle = '#1c1917';
-        ctx.beginPath();
-        ctx.ellipse(0, -34, 29, 36, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Torso / Attire (High-contrast solid dark studio top for clear hand visibility)
-      ctx.fillStyle = isLady ? '#0369a1' : '#1e3a8a';
-      ctx.beginPath();
-      ctx.moveTo(-36, 55);
-      ctx.lineTo(-28, -8);
-      ctx.quadraticCurveTo(0, -16, 28, -8);
-      ctx.lineTo(36, 55);
-      ctx.closePath();
-      ctx.fill();
-
-      // Collar / Neckline Accent
-      ctx.fillStyle = isLady ? '#38bdf8' : '#e2e8f0';
-      ctx.beginPath();
-      ctx.moveTo(-11, -11);
-      ctx.lineTo(0, 4);
-      ctx.lineTo(11, -11);
-      ctx.closePath();
-      ctx.fill();
-
-      // Neck & Head with Expressive Grammar Nod
-      ctx.fillStyle = '#c68642';
-      ctx.fillRect(-7, -24, 14, 15);
-
-      ctx.save();
-      ctx.translate(0, -40);
-      ctx.rotate(isSigning ? Math.sin(globalTick * 0.16) * pose.nod : 0);
-
-      ctx.fillStyle = '#d19254';
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 18, 22, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Hair Styling
-      ctx.fillStyle = '#1c1917';
-      ctx.beginPath();
-      ctx.arc(0, -5, 19, Math.PI, Math.PI * 2);
-      ctx.fill();
-
-      if (isLady) {
-        // Golden Earrings
-        ctx.fillStyle = '#fbbf24';
-        ctx.beginPath();
-        ctx.arc(-18, 5, 2.5, 0, Math.PI * 2);
-        ctx.arc(18, 5, 2.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Expressive Eyebrows & Eyes (Crucial in Sign Language Grammar)
-      const browLift = isSigning ? Math.abs(Math.sin(globalTick * 0.2)) * 2.2 : 0;
-      ctx.strokeStyle = '#1c1917';
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.moveTo(-10, -6 - browLift);
-      ctx.lineTo(-4, -7 - browLift);
-      ctx.moveTo(4, -7 - browLift);
-      ctx.lineTo(10, -6 - browLift);
-      ctx.stroke();
-
-      const blink = (globalTick % 95) < 4;
-      ctx.fillStyle = '#1c1917';
-      if (blink) {
-        ctx.fillRect(-9, -2, 5, 1.5);
-        ctx.fillRect(4, -2, 5, 1.5);
-      } else {
-        ctx.beginPath();
-        ctx.arc(-6.5, -2, 2.1, 0, Math.PI * 2);
-        ctx.arc(6.5, -2, 2.1, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Expressive Mouthing (Deaf/Hard-of-Hearing Lip-Reading Aid)
-      ctx.fillStyle = isLady ? '#be123c' : '#7f1d1d';
-      const mouthH = isSigning ? Math.abs(Math.sin(globalTick * 0.35)) * 3.5 + 1.2 : 1.5;
-      ctx.beginPath();
-      ctx.ellipse(0, 9, 4.8, mouthH, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      // Animated Arms & Signing Hands
-      const targetLx = isSigning ? pose.lx + motion * 7 : -26;
-      const targetLy = isSigning ? pose.ly + Math.cos(globalTick * 0.28) * 6 : 24;
-      const targetRx = isSigning ? pose.rx - motion * 7 : 26;
-      const targetRy = isSigning ? pose.ry + Math.sin(globalTick * 0.28) * 6 : 24;
-
-      ctx.strokeStyle = isLady ? '#0284c7' : '#1d4ed8';
-      ctx.lineWidth = 9;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-
-      // Left Arm
-      ctx.beginPath();
-      ctx.moveTo(-27, -4);
-      ctx.quadraticCurveTo(-40, 14, targetLx, targetLy);
-      ctx.stroke();
-
-      // Right Arm
-      ctx.beginPath();
-      ctx.moveTo(27, -4);
-      ctx.quadraticCurveTo(40, 14, targetRx, targetRy);
-      ctx.stroke();
-
-      // Hands & Fingers
-      drawHand(ctx, targetLx, targetLy, isSigning ? pose.shape : 'flat', true, globalTick * 0.25);
-      drawHand(ctx, targetRx, targetRy, isSigning ? pose.shape : 'flat', false, globalTick * 0.25 + 1);
-
-      ctx.restore();
-    }
-
-    function stepInterpreterLoop() {
-      globalTick++;
-      if (window.slWordQueue.length > 0) {
-        wordTick++;
-        if (wordTick >= 22) {
-          wordTick = 0;
-          window.slCurrentGloss = window.slWordQueue.shift();
-          const wordEl = document.getElementById('sl-active-word');
-          if (wordEl) wordEl.innerText = window.slCurrentGloss;
-        }
-      } else if (wordTick > 0) {
-        wordTick++;
-        if (wordTick > 35) {
-          wordTick = 0;
-          window.slCurrentGloss = 'READY';
-          const wordEl = document.getElementById('sl-active-word');
-          if (wordEl) wordEl.innerText = 'READY TO SIGN';
-        }
-      }
-
-      const canvas = document.getElementById('sign-interpreter-canvas');
-      if (canvas && window.slActive) {
-        drawInterpreterAvatar(canvas.getContext('2d'), canvas.width, canvas.height);
-      }
-      requestAnimationFrame(stepInterpreterLoop);
-    }
-
-    stepInterpreterLoop();
-  })();
-</script>
-<script>
-  (function() {
-    let largeTextOn = false;
-    let highContrastOn = false;
-
-    window.signPhrase = function(text, sourceLabel = 'Interpreting') {
-      if (!text) return;
-      const box = document.getElementById('floating-sign-interpreter');
-      if (box && !window.slActive) {
-        window.toggleSignInterpreter();
-      }
-      const badge = document.getElementById('sl-source-badge');
-      if (badge) badge.innerText = sourceLabel;
-
-      const words = text
-        .replace(/[^\w\s']/g, ' ')
-        .split(/\s+/)
-        .filter(w => w.length > 1)
-        .slice(0, 45);
-
-      window.slWordQueue = words;
-      if (words.length) {
-        window.slCurrentGloss = words[0].toUpperCase();
-        const wordEl = document.getElementById('sl-active-word');
-        if (wordEl) wordEl.innerText = window.slCurrentGloss;
-      }
-
-      // Subtle visual flash on the interpreter border for deaf/hard-of-hearing alerts
-      if (box) {
-        box.style.borderColor = '#fbbf24';
-        setTimeout(() => { box.style.borderColor = '#38bdf8'; }, 550);
-      }
-    };
-
-    window.setSignInterpreterGender = function(gender) {
-      window.slGender = gender;
-      localStorage.setItem('saSignGender', gender);
-      const ladyBtn = document.getElementById('sl-gender-lady');
-      const maleBtn = document.getElementById('sl-gender-male');
-      if (ladyBtn && maleBtn) {
-        ladyBtn.style.background = gender === 'lady' ? '#0284c7' : '#f0f2f5';
-        ladyBtn.style.color = gender === 'lady' ? '#ffffff' : '#050505';
-        maleBtn.style.background = gender === 'male' ? '#0284c7' : '#f0f2f5';
-        maleBtn.style.color = gender === 'male' ? '#ffffff' : '#050505';
-      }
-      window.signPhrase('Hello, I am your sign language interpreter', gender === 'lady' ? 'Lady Interpreter' : 'Male Interpreter');
-    };
-
-    window.toggleSignInterpreter = function() {
-      window.slActive = !window.slActive;
-      const box = document.getElementById('floating-sign-interpreter');
-      const btn = document.getElementById('sl-power-btn');
-      if (box) box.style.display = window.slActive ? 'block' : 'none';
-      if (btn) btn.style.background = window.slActive ? '#16a34a' : '#94a3b8';
-    };
-
-    window.toggleSignUserActions = function() {
-      window.slSignActions = !window.slSignActions;
-      const btn = document.getElementById('sl-actions-btn');
-      if (btn) {
-        btn.style.background = window.slSignActions ? '#0284c7' : '#f0f2f5';
-        btn.style.color = window.slSignActions ? '#ffffff' : '#050505';
-      }
-    };
-
-    // 1. Interpret Current Bible Verse (from Search or Wildlife Reflection)
-    window.interpretCurrentBible = function() {
-      const searchRes = document.getElementById('bible-search-result');
-      const reflText = document.getElementById('wildlife-verse-text');
-      const reflRef = document.getElementById('wildlife-verse-ref');
-
-      let scripture = '';
-      if (searchRes && searchRes.style.display !== 'none' && searchRes.innerText.trim()) {
-        scripture = searchRes.innerText.trim();
-      } else if (reflText && reflText.innerText.trim()) {
-        scripture = `${reflRef?.innerText || ''} ${reflText.innerText}`.trim();
-      } else {
-        scripture = 'John 3 16 For God so loved the world that he gave his only begotten Son';
-      }
-      window.signPhrase(scripture, '📖 Bible Scripture');
-    };
-
-    // 2. Interpret Current Praise & Worship Song
-    window.interpretCurrentSong = function() {
-      const songTitle = document.getElementById('pw-now-title')?.innerText || 'Holy Spirit Thou Art Welcome';
-      const songArtist = document.getElementById('pw-now-artist')?.innerText || 'Praise and Worship';
-      window.signPhrase(`Song ${songTitle} by ${songArtist} Hallelujah Praise the Lord`, '🎵 Worship Song');
-    };
-
-    // 3. Interpret Current Video / Live Stream
-    window.interpretCurrentVideo = function() {
-      const liveTitle = document.querySelector('#live-broadcast-card .live-title')?.innerText
-        || document.getElementById('bible-video-cast-label')?.innerText
-        || 'Live Gospel Broadcast and Video Stream';
-      window.signPhrase(`Video Broadcast ${liveTitle}`, '🎬 Video / Live Stream');
-    };
-
-    // 4. AAC Speech-Impaired Helper: Speaks aloud AND signs simultaneously
-    window.assistiveSpeakAndSign = function(phrase) {
-      window.signPhrase(phrase, '💬 Speech-Assist');
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(phrase);
-        u.lang = window.selectedLang || 'en';
-        u.rate = 0.95;
-        window.speechSynthesis.speak(u);
-      }
-    };
-
-    // 5. Vision Impairment Aids: Large Text & High Contrast
-    window.toggleAssistiveLargeText = function() {
-      largeTextOn = !largeTextOn;
-      document.documentElement.style.fontSize = largeTextOn ? '118%' : '';
-      const btn = document.getElementById('sl-zoom-btn');
-      if (btn) {
-        btn.style.background = largeTextOn ? '#0284c7' : '#f0f2f5';
-        btn.style.color = largeTextOn ? '#ffffff' : '#050505';
-      }
-    };
-
-    window.toggleAssistiveContrast = function() {
-      highContrastOn = !highContrastOn;
-      document.body.style.filter = highContrastOn ? 'contrast(1.22) saturate(1.1)' : '';
-      const btn = document.getElementById('sl-contrast-btn');
-      if (btn) {
-        btn.style.background = highContrastOn ? '#0284c7' : '#f0f2f5';
-        btn.style.color = highContrastOn ? '#ffffff' : '#050505';
-      }
-    };
-
-    // Automatically interpret user actions across the app
-    document.addEventListener('click', function(e) {
-      if (!window.slActive || !window.slSignActions) return;
-      const t = e.target;
-      if (t.closest('#floating-sign-interpreter')) return;
-
-      const btn = t.closest('button, a');
-      if (!btn) return;
-      const lbl = (btn.getAttribute('aria-label') || btn.getAttribute('title') || btn.innerText || '').trim();
-      if (!lbl) return;
-
-      if (/like/i.test(lbl)) window.signPhrase('Like Post', '👆 User Action');
-      else if (/comment/i.test(lbl)) window.signPhrase('Open Comment', '👆 User Action');
-      else if (/share/i.test(lbl)) window.signPhrase('Share Post', '👆 User Action');
-      else if (/bible/i.test(lbl)) window.signPhrase('Read Bible', '👆 User Action');
-      else if (/play|song|worship/i.test(lbl)) window.signPhrase('Play Song', '👆 User Action');
-      else if (/video|live/i.test(lbl)) window.signPhrase('Watch Video', '👆 User Action');
-    }, true);
-
-    document.addEventListener('DOMContentLoaded', function() {
-      window.setSignInterpreterGender(window.slGender);
-    });
-  })();
-</script>-->
 <script>
   window.slState = {
     enabled: localStorage.getItem('saSignEnabled') === 'true',
@@ -7233,7 +6732,7 @@ function renderStorySlide() {
     window.queueSignPhrase(phrase, true);
   };
 </script>
-<script>
+<!--<script>
   (function() {
     const signLexicon = {
       hello: { gloss: 'HELLO / WAVE', pose: 'wave' },
@@ -7459,6 +6958,310 @@ function renderStorySlide() {
     document.addEventListener('DOMContentLoaded', window.updateSignInterpreterUI);
     renderInterpreterFrame();
   })();
+</script>-->
+<script>
+  (function() {
+    // Realistic default portraits + support for your own uploaded photo
+    const defaultPortraits = {
+      female: 'https://unsplash.com',
+      male: 'https://unsplash.com'
+    };
+
+    const skinPalettes = [
+      { base: '#8d5524', light: '#a86b36', shadow: '#5c3412', nail: '#cfa082' }, // Rich Brown (Default)
+      { base: '#5c3818', light: '#784c24', shadow: '#3b210b', nail: '#9e7256' }, // Deep Ebony
+      { base: '#c68642', light: '#dea05d', shadow: '#8f5b24', nail: '#eabfa0' }, // Warm Caramel
+      { base: '#f1c27d', light: '#ffdbac', shadow: '#c9934b', nail: '#f7d7c4' }  // Fair
+    ];
+    let skinIdx = parseInt(localStorage.getItem('saSignSkinIdx') || '0', 10) || 0;
+
+    window.cycleHandSkinTone = function() {
+      skinIdx = (skinIdx + 1) % skinPalettes.length;
+      localStorage.setItem('saSignSkinIdx', String(skinIdx));
+    };
+
+    window.uploadSignInterpreterPhoto = function(inputEl) {
+      if (!inputEl.files || !inputEl.files[0]) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          // Resize photo cleanly so it fits in localStorage
+          const c = document.createElement('canvas');
+          c.width = 180; c.height = 180;
+          c.getContext('2d').drawImage(img, 0, 0, 180, 180);
+          const dataUrl = c.toDataURL('image/jpeg', 0.85);
+          localStorage.setItem('saCustomInterpreterPhoto', dataUrl);
+          localStorage.setItem('saSignGender', 'custom');
+          window.slState.gender = 'custom';
+          refreshInterpreterPortrait();
+          if (!window.slState.enabled) window.toggleSignInterpreter(true);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(inputEl.files[0]);
+    };
+
+    function refreshInterpreterPortrait() {
+      const imgEl = document.getElementById('sl-real-portrait');
+      const nameEl = document.getElementById('sl-interpreter-name');
+      if (!imgEl) return;
+
+      const customPhoto = localStorage.getItem('saCustomInterpreterPhoto');
+      if (window.slState.gender === 'custom' && customPhoto) {
+        imgEl.src = customPhoto;
+        if (nameEl) nameEl.innerText = 'My Real Interpreter';
+      } else if (window.slState.gender === 'male') {
+        imgEl.src = defaultPortraits.male;
+        if (nameEl) nameEl.innerText = 'Male Interpreter';
+      } else {
+        imgEl.src = defaultPortraits.female;
+        if (nameEl) nameEl.innerText = 'Lady Interpreter';
+      }
+    }
+
+    const origUpdateUI = window.updateSignInterpreterUI;
+    window.updateSignInterpreterUI = function() {
+      if (typeof origUpdateUI === 'function') origUpdateUI();
+      refreshInterpreterPortrait();
+    };
+
+    // Finger states: 1 = fully extended, 0.45 = hooked/bent, 0.12 = closed fist
+    // [Thumb, Index, Middle, Ring, Pinky] + motion arrow
+    const aslShapes = {
+      // Whole Word Signs
+      HELLO:   { f:, spread: 0.14, motion: 'wave',  twoHands: false },
+      PEACE:   { f: [0.15, 1, 1, 0.12, 0.12], spread: 0.22, motion: 'none', twoHands: false },
+      AMEN:    { f:, spread: 0.04, motion: 'pray',  twoHands: true },
+      PRAY:    { f:, spread: 0.04, motion: 'pray',  twoHands: true },
+      JESUS:   { f: [0.2, 0.2, 1, 0.2, 0.2], spread: 0.08, motion: 'pulse', twoHands: true },
+      LOVE:    { f: [1, 1, 0.12, 0.12, 1], spread: 0.18, motion: 'pulse', twoHands: false },
+      DEAF:    { f: [0.2, 1, 0.12, 0.12, 0.12], spread: 0.08, motion: 'nod',   twoHands: false },
+      THANK:   { f:, spread: 0.05, motion: 'out',   twoHands: false },
+      HELP:    { f: [1, 0.2, 0.2, 0.2, 0.2], spread: 0.08, motion: 'up',    twoHands: true },
+      BIBLE:   { f:, spread: 0.06, motion: 'open',  twoHands: true },
+      PRAISE:  { f:, spread: 0.12, motion: 'up',    twoHands: true },
+      WORSHIP: { f:, spread: 0.12, motion: 'up',    twoHands: true },
+      // ASL Fingerspelling Alphabet (A–Z) for clear letter-by-letter accuracy
+      A: { f: [0.9, 0.12, 0.12, 0.12, 0.12], spread: 0.05 },
+      B: { f: [0.15, 1, 1, 1, 1], spread: 0.04 },
+      C: { f: [0.55, 0.55, 0.55, 0.55, 0.55], spread: 0.1 },
+      D: { f: [0.2, 1, 0.2, 0.2, 0.2], spread: 0.08 },
+      E: { f: [0.15, 0.28, 0.28, 0.28, 0.28], spread: 0.05 },
+      F: { f: [0.25, 0.25, 1, 1, 1], spread: 0.14 },
+      G: { f: [0.85, 0.9, 0.12, 0.12, 0.12], spread: 0.12 },
+      H: { f: [0.2, 0.95, 0.95, 0.12, 0.12], spread: 0.06 },
+      I: { f: [0.15, 0.12, 0.12, 0.12, 1], spread: 0.08 },
+      K: { f: [0.8, 1, 0.9, 0.12, 0.12], spread: 0.18 },
+      L: { f: [1, 1, 0.12, 0.12, 0.12], spread: 0.25 },
+      M: { f: [0.15, 0.22, 0.22, 0.22, 0.12], spread: 0.05 },
+      N: { f: [0.15, 0.22, 0.22, 0.12, 0.12], spread: 0.05 },
+      O: { f: [0.4, 0.4, 0.4, 0.4, 0.4], spread: 0.05 },
+      R: { f: [0.15, 1, 0.95, 0.12, 0.12], spread: 0.02 },
+      S: { f: [0.12, 0.12, 0.12, 0.12, 0.12], spread: 0.05 },
+      U: { f: [0.15, 1, 1, 0.12, 0.12], spread: 0.03 },
+      V: { f: [0.15, 1, 1, 0.12, 0.12], spread: 0.22 },
+      W: { f: [0.15, 1, 1, 1, 0.12], spread: 0.18 },
+      X: { f: [0.15, 0.5, 0.12, 0.12, 0.12], spread: 0.08 },
+      Y: { f: [1, 0.12, 0.12, 0.12, 1], spread: 0.22 }
+    };
+
+    const wordMap = {
+      hello: 'HELLO', hi: 'HELLO', peace: 'PEACE', amen: 'AMEN', pray: 'PRAY', prayer: 'PRAY',
+      jesus: 'JESUS', christ: 'JESUS', lord: 'WORSHIP', god: 'WORSHIP', love: 'LOVE',
+      deaf: 'DEAF', thank: 'THANK', thanks: 'THANK', help: 'HELP', bible: 'BIBLE',
+      scripture: 'BIBLE', book: 'BIBLE', praise: 'PRAISE', song: 'PRAISE', worship: 'WORSHIP'
+    };
+
+    window.queueSignPhrase = function(text, speakOut = false) {
+      if (!text) return;
+      const clean = text.replace(/\s+/g, ' ').trim();
+      window.slState.caption = clean;
+      const capEl = document.getElementById('sl-caption-line');
+      if (capEl) capEl.innerText = clean;
+
+      const tokens = [];
+      clean.split(' ').slice(0, 18).forEach(rawWord => {
+        const key = rawWord.toLowerCase().replace(/[^a-z]/g, '');
+        if (!key) return;
+        if (wordMap[key]) {
+          tokens.push({ gloss: wordMap[key], shapeKey: wordMap[key], frames: 34 });
+        } else {
+          // Fingerspell key letters clearly so every word is readable
+          key.toUpperCase().split('').slice(0, 6).forEach(ch => {
+            tokens.push({ gloss: `${key.toUpperCase()} (${ch})`, shapeKey: aslShapes[ch] ? ch : 'B', frames: 18 });
+          });
+        }
+      });
+
+      window.slState.queue = tokens;
+      window.slState.signFramesLeft = 0;
+
+      if (speakOut && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(clean);
+        u.lang = window.selectedLang || 'en';
+        window.speechSynthesis.speak(u);
+      }
+    };
+
+    function drawLifelikeHand(ctx, cx, cy, scale, mirror, shape, tick) {
+      const skin = skinPalettes[skinIdx] || skinPalettes[0];
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(mirror ? -scale : scale, scale);
+
+      // Forearm & Wrist
+      const armGrad = ctx.createLinearGradient(-22, 20, 22, 95);
+      armGrad.addColorStop(0, skin.base);
+      armGrad.addColorStop(1, skin.shadow);
+      ctx.fillStyle = armGrad;
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(-20, 22, 40, 75, 14) : ctx.rect(-20, 22, 40, 75);
+      ctx.fill();
+
+      // 4 Articulated Fingers (Index, Middle, Ring, Pinky)
+      const fingerSpecs = [
+        { x: -19, len: 48, w: 10.5, ang: -shape.spread * 1.3, ext: shape.f[1] },
+        { x: -6.5, len: 54, w: 11, ang: -shape.spread * 0.4, ext: shape.f[2] },
+        { x: 6.5, len: 50, w: 10.5, ang: shape.spread * 0.5, ext: shape.f[3] },
+        { x: 18.5, len: 40, w: 9.5, ang: shape.spread * 1.4, ext: shape.f[4] }
+      ];
+
+      fingerSpecs.forEach(fg => {
+        ctx.save();
+        ctx.translate(fg.x, -16);
+        ctx.rotate(fg.ang);
+        const h = Math.max(15, fg.len * fg.ext);
+
+        const fGrad = ctx.createLinearGradient(-fg.w / 2, -h, fg.w / 2, 0);
+        fGrad.addColorStop(0, skin.light);
+        fGrad.addColorStop(0.7, skin.base);
+        fGrad.addColorStop(1, skin.shadow);
+
+        ctx.fillStyle = fGrad;
+        ctx.strokeStyle = skin.shadow;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(-fg.w / 2, -h, fg.w, h + 6, fg.w / 2) : ctx.rect(-fg.w / 2, -h, fg.w, h + 6);
+        ctx.fill();
+        ctx.stroke();
+
+        // Joint creases & fingernail when extended
+        ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+        ctx.beginPath();
+        ctx.moveTo(-fg.w * 0.3, -h * 0.45); ctx.lineTo(fg.w * 0.3, -h * 0.45);
+        ctx.moveTo(-fg.w * 0.3, -h * 0.72); ctx.lineTo(fg.w * 0.3, -h * 0.72);
+        ctx.stroke();
+
+        if (fg.ext > 0.7) {
+          ctx.fillStyle = skin.nail;
+          ctx.beginPath();
+          ctx.ellipse(0, -h + 4.5, fg.w * 0.3, 3.8, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      });
+
+      // Sculpted Human Palm
+      const palmGrad = ctx.createRadialGradient(-6, -4, 4, 0, 4, 34);
+      palmGrad.addColorStop(0, skin.light);
+      palmGrad.addColorStop(0.75, skin.base);
+      palmGrad.addColorStop(1, skin.shadow);
+      ctx.fillStyle = palmGrad;
+      ctx.strokeStyle = skin.shadow;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(-25, -20, 50, 52, 16) : ctx.rect(-25, -20, 50, 52);
+      ctx.fill();
+      ctx.stroke();
+
+      // Natural Palm Crease Lines
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.24)';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(-16, -6); ctx.quadraticCurveTo(0, -2, 18, -9);
+      ctx.moveTo(-14, 6); ctx.quadraticCurveTo(-2, 12, 4, 24);
+      ctx.stroke();
+      // Articulated Opposable Thumb
+      ctx.save();
+      ctx.translate(-23, 12);
+      const thumbAngle = shape.f[0] > 0.6 ? -0.78 : 0.45;
+      const thumbLen = shape.f[0] > 0.6 ? 36 : 26;
+      ctx.rotate(thumbAngle);
+      ctx.fillStyle = skin.light;
+      ctx.strokeStyle = skin.shadow;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(-6.5, -thumbLen, 13, thumbLen + 6, 6.5) : ctx.rect(-6.5, -thumbLen, 13, thumbLen + 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+      ctx.restore();
+      }
+      function renderHdHandStage() {
+      const canvas = document.getElementById('sign-interpreter-canvas');
+      if (canvas && window.slState.enabled) {
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      const tick = performance.now() * 0.012;
+      if (window.slState.signFramesLeft <= 0) {
+      if (window.slState.queue.length > 0) {
+      window.slState.activeSign = window.slState.queue.shift();
+      window.slState.signFramesLeft = window.slState.activeSign.frames || 24;
+      const gEl = document.getElementById('sl-gloss-tag');
+      if (gEl) gEl.innerText = window.slState.activeSign.gloss;
+      } else {
+      window.slState.activeSign = null;
+      const gEl = document.getElementById('sl-gloss-tag');
+      if (gEl && gEl.innerText !== 'READY') gEl.innerText = 'READY';
+      }
+      } else {
+      window.slState.signFramesLeft--;
+      }
+      ctx.clearRect(0, 0, w, h);
+      // Subtle Studio Spotlight Backdrop
+      const spot = ctx.createRadialGradient(w / 2, h * 0.55, 12, w / 2, h * 0.55, 130);
+      spot.addColorStop(0, '#1e293b');
+      spot.addColorStop(1, '#090d16');
+      ctx.fillStyle = spot;
+      ctx.fillRect(0, 0, w, h);
+      const active = window.slState.activeSign;
+      const shape = active ? (aslShapes[active.shapeKey] || aslShapes.B) : aslShapes.HELLO;
+      let dx = 0, dy = 0;
+      if (active) {
+      if (shape.motion === 'wave') dx = Math.sin(tick * 0.55) * 18;
+      else if (shape.motion === 'up') dy = -Math.abs(Math.sin(tick * 0.4)) * 16;
+      else if (shape.motion === 'pulse') dy = Math.sin(tick * 0.5) * 7;
+      }
+      if (shape.twoHands) {
+      drawLifelikeHand(ctx, w * 0.34 - dx * 0.5, h * 0.58 + dy, 0.92, true, shape, tick);
+      drawLifelikeHand(ctx, w * 0.66 + dx * 0.5, h * 0.58 + dy, 0.92, false, shape, tick);
+      } else {
+      drawLifelikeHand(ctx, w * 0.5 + dx, h * 0.58 + dy, 1.15, false, shape, tick);
+      }
+      // Draw Clear Directional Motion Indicator Arrow
+      if (active && shape.motion && shape.motion !== 'none') {
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      if (shape.motion === 'wave') {
+      ctx.arc(w * 0.5, h * 0.3, 46, Math.PI * 1.2, Math.PI * 1.8);
+      } else if (shape.motion === 'up') {
+      ctx.moveTo(w * 0.84, h * 0.68); ctx.lineTo(w * 0.84, h * 0.25);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+      }
+      }
+      requestAnimationFrame(renderHdHandStage);
+      }
+      document.addEventListener('DOMContentLoaded', refreshInterpreterPortrait);
+      refreshInterpreterPortrait();
+      renderHdHandStage();
+      })();
+
 </script>
 <script>
   (function() {
@@ -7531,6 +7334,20 @@ function renderStorySlide() {
 </script>
 <script>
   (function() {
+
+    // 1. Interpret Praise & Worship Songs ONLY when user presses Play (not on page refresh)
+    const pwAudioEl = document.getElementById('pw-audio-el');
+    if (pwAudioEl) {
+      pwAudioEl.addEventListener('play', () => {
+        if (!window.slState.enabled || !window.slState.sync.songs) return;
+        const title = (document.getElementById('pw-now-title')?.innerText || '').trim();
+        const artist = (document.getElementById('pw-now-artist')?.innerText || '').trim();
+        if (title && title !== 'Select a Worship Song') {
+          window.triggerVisualFlash('#a855f7');
+          window.queueSignPhrase(`Praise Song: ${title} by ${artist}. Worship the Lord!`, false);
+        }
+      });
+    }
     // 1. Interpret Praise & Worship Songs (Title, Artist & Worship Theme)
     const pwTitleEl = document.getElementById('pw-now-title');
     if (pwTitleEl) {
