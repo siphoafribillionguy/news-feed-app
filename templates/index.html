@@ -969,7 +969,18 @@
             <button type="button" onclick="triggerQuickSign('I am deaf, please write or sign')" style="white-space: nowrap; padding: 4px 9px; border-radius: 12px; border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; font-size: 11px; font-weight: 700; cursor: pointer;">🤟 I Am Deaf</button>
             <button type="button" onclick="triggerQuickSign('Please help me')" style="white-space: nowrap; padding: 4px 9px; border-radius: 12px; border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; font-size: 11px; font-weight: 700; cursor: pointer;">🆘 Need Help</button>
           </div>
+          
         </div>
+          <!-- Prerequisite Warning: Prompts user to enable Voice Action Translator first -->
+          <div id="sl-voice-required-banner" style="display: none; background: #fef3c7; border: 1px solid #f59e0b; border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; justify-content: space-between; align-items: center; gap: 8px;">
+            <span style="font-size: 11.5px; font-weight: 700; color: #92400e; line-height: 1.35;">
+              ⚠️ Turn ON <b>Voice Action Translator</b> first so the interpreter can read Bible verses &amp; actions.
+            </span>
+            <button type="button" onclick="enableVoiceAndSignTogether()" style="background: #d97706; color: #ffffff; border: none; border-radius: 12px; padding: 5px 10px; font-size: 11px; font-weight: 800; white-space: nowrap; cursor: pointer; flex-shrink: 0;">
+              Turn Both ON
+            </button>
+          </div>
+
 
         <!-- Floating Sign Language Interpreter Overlay (Stays visible across screen while scrolling/watching) -->
         <div id="sign-interpreter-overlay" style="display: none; position: fixed; bottom: 16px; right: 14px; z-index: 9500; width: 175px; background: rgba(15, 23, 42, 0.94); border: 2px solid #38bdf8; border-radius: 16px; box-shadow: 0 12px 30px rgba(0,0,0,0.42); overflow: hidden; backdrop-filter: blur(8px);">
@@ -7447,6 +7458,196 @@ function renderStorySlide() {
 
     document.addEventListener('DOMContentLoaded', window.updateSignInterpreterUI);
     renderInterpreterFrame();
+  })();
+</script>
+<script>
+  (function() {
+    // 1. Enforce Voice Action Translator prerequisite before starting Sign Interpreter
+    const origToggleSign = window.toggleSignInterpreter;
+    window.toggleSignInterpreter = function(force) {
+      const nextState = (typeof force === 'boolean') ? force : !window.slState.enabled;
+      const banner = document.getElementById('sl-voice-required-banner');
+
+      if (nextState && !window.voiceEnabled) {
+        if (banner) banner.style.display = 'flex';
+        window.triggerVisualFlash('#f59e0b');
+        return;
+      }
+
+      if (banner) banner.style.display = 'none';
+      if (typeof origToggleSign === 'function') origToggleSign(nextState);
+    };
+
+    window.enableVoiceAndSignTogether = function() {
+      if (!window.voiceEnabled && typeof window.toggleVoiceNarrator === 'function') {
+        window.toggleVoiceNarrator();
+      }
+      const banner = document.getElementById('sl-voice-required-banner');
+      if (banner) banner.style.display = 'none';
+      if (typeof origToggleSign === 'function') origToggleSign(true);
+    };
+
+    // 2. Hook into Voice Action Translator (User Actions & Full Bible Verses)
+    function attachVoiceTranslatorHooks() {
+      if (typeof window.speakAction === 'function' && !window.speakAction._slHooked) {
+        const origSpeakAction = window.speakAction;
+        window.speakAction = function(text) {
+          origSpeakAction.apply(this, arguments);
+          if (window.slState.enabled && window.slState.sync.actions && text) {
+            window.queueSignPhrase(text, false);
+          }
+        };
+        window.speakAction._slHooked = true;
+      }
+
+      if (typeof window.speakFullBibleVerse === 'function' && !window.speakFullBibleVerse._slHooked) {
+        const origSpeakBible = window.speakFullBibleVerse;
+        window.speakFullBibleVerse = function(verseText) {
+          origSpeakBible.apply(this, arguments);
+          if (window.slState.enabled && window.slState.sync.bible && verseText) {
+            window.queueSignPhrase(verseText, false);
+          }
+        };
+        window.speakFullBibleVerse._slHooked = true;
+      }
+    }
+
+    // 3. Also watch #bible-search-result directly so full verses are signed (never search keywords)
+    const bibleResBox = document.getElementById('bible-search-result');
+    if (bibleResBox) {
+      const bibleObserver = new MutationObserver(() => {
+        if (!window.slState.enabled || !window.slState.sync.bible) return;
+        const verseText = (bibleResBox.innerText || '').trim();
+        if (verseText && !verseText.startsWith('Searching') && !verseText.startsWith('Verse not found')) {
+          window.queueSignPhrase(verseText, false);
+        }
+      });
+      bibleObserver.observe(bibleResBox, { childList: true, subtree: true, characterData: true });
+    }
+
+    document.addEventListener('DOMContentLoaded', attachVoiceTranslatorHooks);
+    setTimeout(attachVoiceTranslatorHooks, 600);
+  })();
+</script>
+<script>
+  (function() {
+    // 1. Interpret Praise & Worship Songs (Title, Artist & Worship Theme)
+    const pwTitleEl = document.getElementById('pw-now-title');
+    if (pwTitleEl) {
+      const songObserver = new MutationObserver(() => {
+        if (!window.slState.enabled || !window.slState.sync.songs) return;
+        const title = (pwTitleEl.innerText || '').trim();
+        const artist = (document.getElementById('pw-now-artist')?.innerText || '').trim();
+        if (title && title !== 'Select a Worship Song') {
+          window.triggerVisualFlash('#a855f7');
+          window.queueSignPhrase(`Worship Song: ${title} by ${artist}. Praise the Lord!`, false);
+        }
+      });
+      songObserver.observe(pwTitleEl, { childList: true, characterData: true, subtree: true });
+    }
+
+    // 2. Interpret Feed Videos via Subtitles (<track>) & Post Captions
+    document.addEventListener('play', function(e) {
+      const media = e.target;
+      if (!media || media.tagName !== 'VIDEO') return;
+      if (!window.slState.enabled || !window.slState.sync.videos) return;
+
+      window.triggerVisualFlash('#38bdf8');
+
+      // Read any embedded closed-caption tracks (<track>) in real time
+      if (media.textTracks && media.textTracks.length > 0) {
+        const track = media.textTracks[0];
+        track.mode = 'hidden';
+        track.oncuechange = function() {
+          const cue = track.activeCues && track.activeCues[0];
+          if (cue && cue.text && window.slState.enabled) {
+            window.queueSignPhrase(cue.text.replace(/<[^>]+>/g, ''), false);
+          }
+        };
+      }
+
+      // Read the post's written caption so deaf viewers understand the video context immediately
+      const postCard = media.closest('[id^="post-"]') || media.closest('.card');
+      if (postCard) {
+        const cloned = postCard.cloneNode(true);
+        cloned.querySelectorAll('button, form, script, style, select').forEach(el => el.remove());
+        const captionText = (cloned.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 220);
+        if (captionText) {
+          window.queueSignPhrase('Video Caption: ' + captionText, false);
+        }
+      }
+    }, true);
+
+    // 3. Working Live Speech-to-Sign Microphone Button (#sl-mic-btn)
+    let speechRec = null;
+    let isMicListening = false;
+
+    window.toggleLiveSpeechToSign = function() {
+      const micBtn = document.getElementById('sl-mic-btn');
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+      if (!SpeechRec) {
+        alert('Live speech-to-sign microphone is not supported in this browser. Try Chrome on Android or Desktop.');
+        return;
+      }
+
+      if (isMicListening && speechRec) {
+        isMicListening = false;
+        try { speechRec.stop(); } catch (e) {}
+        if (micBtn) {
+          micBtn.style.background = '#f0f2f5';
+          micBtn.style.color = '#050505';
+        }
+        return;
+      }
+
+      if (!window.slState.enabled) {
+        window.enableVoiceAndSignTogether();
+      }
+
+      speechRec = new SpeechRec();
+      speechRec.lang = window.selectedLang || 'en-US';
+      speechRec.continuous = true;
+      speechRec.interimResults = false;
+
+      speechRec.onstart = function() {
+        isMicListening = true;
+        if (micBtn) {
+          micBtn.style.background = '#dc2626';
+          micBtn.style.color = '#ffffff';
+        }
+        const capEl = document.getElementById('sl-caption-line');
+        if (capEl) capEl.innerText = '🎙️ Listening to live speech...';
+      };
+
+      speechRec.onresult = function(event) {
+        const last = event.results[event.results.length - 1];
+        if (last && last[0] && last[0].transcript) {
+          window.queueSignPhrase(last[0].transcript.trim(), false);
+        }
+      };
+
+      speechRec.onerror = function() {
+        isMicListening = false;
+        if (micBtn) {
+          micBtn.style.background = '#f0f2f5';
+          micBtn.style.color = '#050505';
+        }
+      };
+
+      speechRec.onend = function() {
+        if (isMicListening) {
+          try { speechRec.start(); } catch (e) {}
+        } else if (micBtn) {
+          micBtn.style.background = '#f0f2f5';
+          micBtn.style.color = '#050505';
+        }
+      };
+
+      try {
+        speechRec.start();
+      } catch (e) {}
+    };
   })();
 </script>
 
