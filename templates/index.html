@@ -3136,7 +3136,7 @@ function renderStorySlide() {
   };
 </script>
 <script>
-  async function searchBibleVerse() {
+    async function searchBibleVerse() {
     const inputEl = document.getElementById('bible-search-input');
     const versionSelect = document.getElementById('bible-version-select');
     const resBox = document.getElementById('bible-search-result');
@@ -3193,12 +3193,23 @@ function renderStorySlide() {
         const dirAttr = isRtl ? 'dir="rtl" style="font-size: 17px; line-height: 1.7; color: #0f172a; text-align: right;"' : 'style="font-style: italic; color: #0f172a;"';
 
         resBox.innerHTML = `
-          <div style="font-weight: 800; color: #7c3aed; margin-bottom: 4px;">📖 ${data.reference} <span style="font-size: 11px; color: #64748b; font-weight: 700;">(${labels[version] || version.toUpperCase()})</span></div>
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px;">
+            <div style="font-weight: 800; color: #7c3aed;">📖 ${data.reference} <span style="font-size: 11px; color: #64748b; font-weight: 700;">(${labels[version] || version.toUpperCase()})</span></div>
+            <button type="button" onclick="signCurrentBibleResult()" title="Sign This Scripture" aria-label="Sign This Scripture" style="width: 26px; height: 26px; border-radius: 50%; background: #e0f2fe; color: #0284c7; border: none; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">🤟</button>
+          </div>
           <div ${dirAttr}>"${finalText}"</div>
         `;
 
+        window.lastSearchedScriptureFull = `${data.reference}. ${finalText}`;
+
         if (typeof window.speakFullBibleVerse === 'function') {
-          window.speakFullBibleVerse(`${data.reference}. ${finalText}`);
+          window.speakFullBibleVerse(window.lastSearchedScriptureFull);
+        }
+
+        // Send full searched scripture directly to the Sign Language Interpreter
+        if (window.slState && window.slState.enabled && window.slState.sync.bible && typeof window.queueSignPhrase === 'function') {
+          window.triggerVisualFlash('#0284c7');
+          window.queueSignPhrase(window.lastSearchedScriptureFull, false);
         }
       } else {
         resBox.innerHTML = '<span style="color:#dc2626;">Verse not found. Try a format like <b>John 3:16</b> or <b>Genesis 1:1</b>.</span>';
@@ -3207,6 +3218,20 @@ function renderStorySlide() {
       resBox.innerHTML = '<span style="color:#dc2626;">Could not reach Bible service. Please check your connection.</span>';
     }
   }
+
+  window.signCurrentBibleResult = function() {
+    if (!window.lastSearchedScriptureFull) return;
+    if (!window.slState || !window.slState.enabled) {
+      if (typeof window.enableVoiceAndSignTogether === 'function') {
+        window.enableVoiceAndSignTogether();
+      }
+    }
+    if (window.slState && window.slState.enabled && typeof window.queueSignPhrase === 'function') {
+      window.triggerVisualFlash('#0284c7');
+      window.queueSignPhrase(window.lastSearchedScriptureFull, false);
+    }
+  };
+
 </script>
 
 <script>
