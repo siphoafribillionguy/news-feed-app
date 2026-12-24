@@ -23,6 +23,9 @@ cloudinary.config(
 
 
 app = Flask(__name__)
+from werkzeug.middleware.proxy_fix import ProxyFix
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
+
 app.secret_key = os.environ.get('SECRET_KEY') 
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
@@ -521,41 +524,57 @@ def is_strong_password(password):
 #     return google.authorize_redirect(redirect_uri)
 @app.route('/login/google')
 def login_google():
-    redirect_uri = "https" + "://" + "news-feed-app-v7lm." + "onrender.com" + "/auth/google/callback"
+    active_base = BASE_URL or request.url_root.rstrip('/')
+    redirect_uri = f"{active_base}/auth/google/callback"
     return google.authorize_redirect(redirect_uri)
+
 
 @app.route('/auth/google/callback')
 def google_callback():
-    token = google.authorize_access_token()
-    user_info = token.get('userinfo')
-    email = user_info['email']
-    name = user_info.get('name', email.split('@')[0])
-    picture = user_info.get('picture')
+    try:
+        token = google.authorize_access_token()
+        user_info = token.get('userinfo') or google.userinfo()
+        email = (user_info.get('email') or '').strip().lower()
+        name = (user_info.get('name') or email.split('@')[0]).strip()
+        picture = user_info.get('picture')
 
-    user = User.query.filter_by(email=email).first()
-    if not user:
-        if is_user_limit_reached():
-            flash('Registration is currently full. Maximum user limit reached.')
+        if not email:
+            flash('Google did not provide an email address.')
             return redirect(url_for('login'))
-        base_username = name
-        counter = 1
-        while User.query.filter_by(username=name).first():
-            name = f"{base_username}{counter}"
-            counter += 1
-        user = User(username=name, email=email, avatar_url=picture)
-        db.session.add(user)
-        db.session.add(AuthEvent(user_id=user.id, event_type='signup'))
 
-        db.session.commit()
-        flash('Google account linked and created! Welcome to SA Feed Malawi.')
-    else:
-        db.session.add(AuthEvent(user_id=user.id, event_type='login'))
-        db.session.commit()
+        user = User.query.filter_by(email=email).first()
+        if not user:
+            if is_user_limit_reached():
+                flash('Registration is currently full. Maximum user limit reached.')
+                return redirect(url_for('login'))
 
-        flash(f'Account already exists! Welcome back, {user.username}.')
+            base_username = name
+            counter = 1
+            while User.query.filter_by(username=name).first():
+                name = f"{base_username}{counter}"
+                counter += 1
 
-    login_user(user)
-    return redirect(url_for('feed'))
+            user = User(username=name, email=email, avatar_url=picture)
+            db.session.add(user)
+            db.session.flush()  # Generates user.id before creating AuthEvent
+            db.session.add(AuthEvent(user_id=user.id, event_type='signup'))
+            db.session.commit()
+            flash('Google account linked and created! Welcome to SA Feed.')
+        else:
+            if picture and not user.avatar_url:
+                user.avatar_url = picture
+            db.session.add(AuthEvent(user_id=user.id, event_type='login'))
+            db.session.commit()
+            flash(f'Account already exists! Welcome back, {user.username}.')
+
+        login_user(user)
+        return redirect(url_for('feed'))
+
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Google login error: {str(e)}')
+        return redirect(url_for('login'))
+
 def is_user_limit_reached():
     settings = DonationSettings.query.first()
     limit = settings.max_users if (settings and settings.max_users is not None) else 0
@@ -901,7 +920,8 @@ def google_site_verify():
 
 from flask import Response
 
-BASE_URL = "https" + "://" + "news-feed-app-v7lm." + "onrender.com"
+BASE_URL = os.environ.get('BASE_URL', '').rstrip('/')
+
 
 @app.route('/robots.txt')
 def robots_txt():
