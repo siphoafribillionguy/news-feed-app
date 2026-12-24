@@ -6619,357 +6619,7 @@ function renderStorySlide() {
 </script>
 
 
-<!--<script>
-  window.slState = {
-    enabled: localStorage.getItem('saSignEnabled') === 'true',
-    gender: localStorage.getItem('saSignGender') || 'female',
-    corner: 0,
-    sizeIdx: 0,
-    flashEnabled: true,
-    sync: { bible: true, songs: true, videos: true, actions: true },
-    gloss: 'READY',
-    caption: 'Watching feed & audio...',
-    queue: [],
-    activeSign: null,
-    signFramesLeft: 0
-  };
 
-  window.triggerVisualFlash = function(color = '#38bdf8') {
-    if (!window.slState.flashEnabled) return;
-    const ring = document.getElementById('sl-visual-flash-ring');
-    if (!ring) return;
-    ring.style.borderColor = color;
-    ring.style.boxShadow = `inset 0 0 28px ${color}`;
-    ring.style.display = 'block';
-    setTimeout(() => { ring.style.display = 'none'; }, 380);
-  };
-
-  window.updateSignInterpreterUI = function() {
-    const ov = document.getElementById('sign-interpreter-overlay');
-    const pwr = document.getElementById('sl-power-btn');
-    const fBtn = document.getElementById('sl-gender-female');
-    const mBtn = document.getElementById('sl-gender-male');
-    const badge = document.getElementById('sl-badge-label');
-
-    if (ov) ov.style.display = window.slState.enabled ? 'block' : 'none';
-    if (pwr) {
-      pwr.style.background = window.slState.enabled ? '#16a34a' : '#cbd5e1';
-      pwr.style.color = window.slState.enabled ? '#ffffff' : '#0f172a';
-    }
-    const isFem = window.slState.gender === 'female';
-    if (fBtn && mBtn) {
-      fBtn.style.background = isFem ? '#0284c7' : '#f0f2f5';
-      fBtn.style.color = isFem ? '#ffffff' : '#050505';
-      mBtn.style.background = !isFem ? '#0284c7' : '#f0f2f5';
-      mBtn.style.color = !isFem ? '#ffffff' : '#050505';
-    }
-    if (badge) {
-      badge.innerText = isFem ? '🤟 LADY SIGN' : '🤟 MALE SIGN';
-    }
-  };
-
-  window.toggleSignInterpreter = function(force) {
-    window.slState.enabled = (typeof force === 'boolean') ? force : !window.slState.enabled;
-    localStorage.setItem('saSignEnabled', window.slState.enabled ? 'true' : 'false');
-    window.updateSignInterpreterUI();
-    if (window.slState.enabled) {
-      window.triggerVisualFlash('#38bdf8');
-      window.queueSignPhrase('Hello, sign interpreter active');
-    }
-  };
-
-  window.setSignInterpreterGender = function(g) {
-    window.slState.gender = g;
-    localStorage.setItem('saSignGender', g);
-    window.updateSignInterpreterUI();
-    if (window.slState.enabled) {
-      window.queueSignPhrase(g === 'female' ? 'Lady interpreter ready' : 'Male interpreter ready');
-    }
-  };
-
-  window.toggleSignGenderQuick = function() {
-    window.setSignInterpreterGender(window.slState.gender === 'female' ? 'male' : 'female');
-  };
-
-  window.toggleSignSync = function(mode) {
-    window.slState.sync[mode] = !window.slState.sync[mode];
-    const btn = document.getElementById('sl-sync-' + mode);
-    if (btn) {
-      btn.style.background = window.slState.sync[mode] ? '#e0f2fe' : '#f0f2f5';
-      btn.style.color = window.slState.sync[mode] ? '#0284c7' : '#64748b';
-    }
-  };
-
-  window.toggleVisualAlertFlash = function() {
-    window.slState.flashEnabled = !window.slState.flashEnabled;
-    const btn = document.getElementById('sl-flash-btn');
-    if (btn) {
-      btn.style.background = window.slState.flashEnabled ? '#fef3c7' : '#f0f2f5';
-      btn.style.color = window.slState.flashEnabled ? '#d97706' : '#050505';
-    }
-    if (window.slState.flashEnabled) window.triggerVisualFlash('#fbbf24');
-  };
-
-  window.moveSignOverlayCorner = function() {
-    const ov = document.getElementById('sign-interpreter-overlay');
-    if (!ov) return;
-    window.slState.corner = (window.slState.corner + 1) % 4;
-    ov.style.top = 'auto'; ov.style.bottom = 'auto'; ov.style.left = 'auto'; ov.style.right = 'auto';
-    if (window.slState.corner === 0) { ov.style.bottom = '16px'; ov.style.right = '14px'; }
-    else if (window.slState.corner === 1) { ov.style.bottom = '16px'; ov.style.left = '14px'; }
-    else if (window.slState.corner === 2) { ov.style.top = '64px'; ov.style.left = '14px'; }
-    else { ov.style.top = '64px'; ov.style.right = '14px'; }
-  };
-
-  window.cycleSignOverlaySize = function() {
-    const ov = document.getElementById('sign-interpreter-overlay');
-    if (!ov) return;
-    const widths = ['175px', '225px', '145px'];
-    window.slState.sizeIdx = (window.slState.sizeIdx + 1) % widths.length;
-    ov.style.width = widths[window.slState.sizeIdx];
-  };
-
-  window.signCustomPhrase = function() {
-    const inp = document.getElementById('sl-custom-input');
-    const txt = (inp?.value || '').trim();
-    if (!txt) return;
-    if (!window.slState.enabled) window.toggleSignInterpreter(true);
-    window.queueSignPhrase(txt, true);
-    if (inp) inp.value = '';
-  };
-
-  window.triggerQuickSign = function(phrase) {
-    if (!window.slState.enabled) window.toggleSignInterpreter(true);
-    window.queueSignPhrase(phrase, true);
-  };
-</script>-->
-<!--<script>
-  (function() {
-    const signLexicon = {
-      hello: { gloss: 'HELLO / WAVE', pose: 'wave' },
-      peace: { gloss: 'PEACE', pose: 'peace' },
-      amen: { gloss: 'AMEN / PRAY', pose: 'pray' },
-      pray: { gloss: 'PRAYER', pose: 'pray' },
-      lord: { gloss: 'LORD / GOD', pose: 'heaven' },
-      god: { gloss: 'GOD', pose: 'heaven' },
-      jesus: { gloss: 'JESUS CHRIST', pose: 'jesus' },
-      love: { gloss: 'LOVE (ILY)', pose: 'ily' },
-      deaf: { gloss: 'DEAF / SIGN', pose: 'ily' },
-      thank: { gloss: 'THANK YOU', pose: 'thank' },
-      help: { gloss: 'HELP', pose: 'help' },
-      bible: { gloss: 'SCRIPTURE / BOOK', pose: 'book' },
-      word: { gloss: 'WORD OF GOD', pose: 'book' },
-      song: { gloss: 'PRAISE / SONG', pose: 'music' },
-      worship: { gloss: 'WORSHIP', pose: 'heaven' },
-      praise: { gloss: 'PRAISE', pose: 'music' },
-      video: { gloss: 'WATCH VIDEO', pose: 'point' },
-      live: { gloss: 'LIVE BROADCAST', pose: 'music' },
-      like: { gloss: 'LIKE / GOOD', pose: 'thank' },
-      comment: { gloss: 'COMMENT / WRITE', pose: 'book' },
-      share: { gloss: 'SHARE', pose: 'wave' }
-    };
-
-    window.queueSignPhrase = function(text, speakOut = false) {
-      if (!text) return;
-      const clean = text.replace(/\s+/g, ' ').trim();
-      window.slState.caption = clean;
-      const capEl = document.getElementById('sl-caption-line');
-      if (capEl) capEl.innerText = clean;
-
-      const words = clean.split(' ').slice(0, 28);
-      window.slState.queue = words.map(w => {
-        const key = w.toLowerCase().replace(/[^a-z]/g, '');
-        const match = signLexicon[key];
-        return match
-          ? { gloss: match.gloss, pose: match.pose, word: w }
-          : { gloss: w.toUpperCase().replace(/[^A-Z0-9]/g, '') || 'SIGN', pose: 'speak', word: w };
-      });
-      window.slState.signFramesLeft = 0;
-
-      if (speakOut && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(clean);
-        u.lang = window.selectedLang || 'en';
-        window.speechSynthesis.speak(u);
-      }
-    };
-
-    function drawHand(ctx, x, y, pose, isLeft, tick) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.fillStyle = '#e0a96d';
-      ctx.strokeStyle = '#9a6332';
-      ctx.lineWidth = 1.2;
-
-      // Palm
-      ctx.beginPath();
-      ctx.arc(0, 0, 8.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // Fingers by Sign Pose
-      const dir = isLeft ? 1 : -1;
-      ctx.lineWidth = 2.6;
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = '#e0a96d';
-
-      if (pose === 'ily') {
-        // 🤟 Thumb, Index, Pinky extended
-        ctx.beginPath();
-        ctx.moveTo(dir * 5, -2); ctx.lineTo(dir * 13, -6);
-        ctx.moveTo(-3, -6); ctx.lineTo(-4, -18);
-        ctx.moveTo(5, -5); ctx.lineTo(8, -16);
-        ctx.stroke();
-      } else if (pose === 'point' || pose === 'heaven' || pose === 'jesus') {
-        ctx.beginPath();
-        ctx.moveTo(0, -6); ctx.lineTo(0, -19);
-        ctx.stroke();
-      } else {
-        // Open expressive signing fingers
-        const splay = Math.sin(tick * 0.25) * 1.5;
-        [-5, -1.8, 1.8, 5].forEach((fx, i) => {
-          ctx.beginPath();
-          ctx.moveTo(fx, -6);
-          ctx.lineTo(fx * 1.35 + splay, -16 - (i % 2) * 2);
-          ctx.stroke();
-        });
-      }
-      ctx.restore();
-    }
-
-    function renderInterpreterFrame() {
-      const canvas = document.getElementById('sign-interpreter-canvas');
-      if (canvas && window.slState.enabled) {
-        const ctx = canvas.getContext('2d');
-        const w = canvas.width, h = canvas.height;
-        const tick = performance.now() * 0.015;
-        const isFem = window.slState.gender === 'female';
-
-        // Advance sign queue
-        if (window.slState.signFramesLeft <= 0) {
-          if (window.slState.queue.length > 0) {
-            window.slState.activeSign = window.slState.queue.shift();
-            window.slState.signFramesLeft = 22;
-            const gEl = document.getElementById('sl-gloss-tag');
-            if (gEl) gEl.innerText = window.slState.activeSign.gloss;
-          } else {
-            window.slState.activeSign = null;
-            const gEl = document.getElementById('sl-gloss-tag');
-            if (gEl && gEl.innerText !== 'READY') gEl.innerText = 'READY';
-          }
-        } else {
-          window.slState.signFramesLeft--;
-        }
-
-        const isSigning = Boolean(window.slState.activeSign);
-        const pose = isSigning ? window.slState.activeSign.pose : 'idle';
-
-        // Studio backdrop
-        const bg = ctx.createLinearGradient(0, 0, 0, h);
-        bg.addColorStop(0, '#0f172a');
-        bg.addColorStop(1, '#1e293b');
-        ctx.fillStyle = bg;
-        ctx.fillRect(0, 0, w, h);
-
-        const cx = w / 2;
-        const bob = Math.sin(tick * 0.12) * 1.8;
-
-        // Back Hair for Lady Interpreter
-        if (isFem) {
-          ctx.fillStyle = '#1c1917';
-          ctx.beginPath();
-          ctx.ellipse(cx, 78 + bob, 31, 42, 0, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // Torso / Attire (High contrast against skin for clear hand visibility)
-        ctx.fillStyle = isFem ? '#0369a1' : '#1e3a8a';
-        ctx.beginPath();
-        ctx.moveTo(cx - 46, 210);
-        ctx.lineTo(cx - 38, 114 + bob);
-        ctx.quadraticCurveTo(cx, 102 + bob, cx + 38, 114 + bob);
-        ctx.lineTo(cx + 46, 210);
-        ctx.closePath();
-        ctx.fill();
-
-        // Collar / Neckline
-        ctx.fillStyle = '#f8fafc';
-        ctx.beginPath();
-        ctx.moveTo(cx - 14, 108 + bob);
-        ctx.lineTo(cx, 132 + bob);
-        ctx.lineTo(cx + 14, 108 + bob);
-        ctx.closePath();
-        ctx.fill();
-
-        // Neck & Head
-        ctx.fillStyle = '#d99b66';
-        ctx.fillRect(cx - 9, 90 + bob, 18, 22);
-        ctx.fillStyle = '#e0a96d';
-        ctx.beginPath();
-        ctx.ellipse(cx, 68 + bob, 22, 26, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Hair Top
-        ctx.fillStyle = '#1c1917';
-        ctx.beginPath();
-        ctx.arc(cx, 62 + bob, 23, Math.PI, Math.PI * 2);
-        ctx.fill();
-
-        // Expressive Eyes & Mouth (Non-manual markers vital in Sign Language)
-        ctx.fillStyle = '#1c1917';
-        ctx.beginPath();
-        ctx.arc(cx - 8, 66 + bob, 2.3, 0, Math.PI * 2);
-        ctx.arc(cx + 8, 66 + bob, 2.3, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = isFem ? '#be123c' : '#991b1b';
-        const mouthH = isSigning ? Math.abs(Math.sin(tick * 0.55)) * 4 + 1.5 : 1.5;
-        ctx.beginPath();
-        ctx.ellipse(cx, 81 + bob, 5.5, mouthH, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Target Hand Coordinates by Sign Pose
-        let lx = cx - 34, ly = 165, rx = cx + 34, ry = 165;
-        if (pose === 'wave') {
-          rx = cx + 52 + Math.sin(tick * 0.6) * 12; ry = 95;
-        } else if (pose === 'pray' || pose === 'book') {
-          lx = cx - 10; ly = 132; rx = cx + 10; ry = 132;
-        } else if (pose === 'heaven' || pose === 'music') {
-          lx = cx - 44; ly = 86 + Math.sin(tick * 0.4) * 8;
-          rx = cx + 44; ry = 86 - Math.sin(tick * 0.4) * 8;
-        } else if (pose === 'ily') {
-          rx = cx + 46; ry = 104 + Math.sin(tick * 0.3) * 5;
-        } else if (pose === 'thank') {
-          rx = cx + 18; ry = 96 + Math.sin(tick * 0.45) * 10;
-        } else if (isSigning) {
-          lx = cx - 30 + Math.cos(tick * 0.45) * 12;
-          ly = 130 + Math.sin(tick * 0.5) * 14;
-          rx = cx + 30 + Math.sin(tick * 0.45) * 14;
-          ry = 126 + Math.cos(tick * 0.5) * 14;
-        }
-
-        // Draw Articulated Arms
-        ctx.strokeStyle = isFem ? '#0284c7' : '#1d4ed8';
-        ctx.lineWidth = 10;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(cx - 36, 118 + bob);
-        ctx.quadraticCurveTo(cx - 54, 152, lx, ly);
-        ctx.moveTo(cx + 36, 118 + bob);
-        ctx.quadraticCurveTo(cx + 54, 152, rx, ry);
-        ctx.stroke();
-
-        // Draw Left & Right Hands
-        drawHand(ctx, lx, ly, pose, true, tick);
-        drawHand(ctx, rx, ry, pose, false, tick);
-      }
-      requestAnimationFrame(renderInterpreterFrame);
-    }
-
-    document.addEventListener('DOMContentLoaded', window.updateSignInterpreterUI);
-    renderInterpreterFrame();
-  })();
-</script>-->
 <script>
   window.slState = {
     enabled: localStorage.getItem('saSignEnabled') === 'true',
@@ -7244,7 +6894,7 @@ function renderStorySlide() {
       scripture: 'BIBLE', book: 'BIBLE', praise: 'PRAISE', song: 'PRAISE', worship: 'WORSHIP'
     };
 
-    window.queueSignPhrase = function(text, speakOut = false) {
+        window.queueSignPhrase = function(text, speakOut = false) {
       if (!text || !window.slState) return;
       const clean = text.replace(/\s+/g, ' ').trim();
       window.slState.caption = clean;
@@ -7252,14 +6902,14 @@ function renderStorySlide() {
       if (capEl) capEl.innerText = clean;
 
       const tokens = [];
-      clean.split(' ').slice(0, 18).forEach(rawWord => {
+      clean.split(' ').forEach(rawWord => {
         const key = rawWord.toLowerCase().replace(/[^a-z]/g, '');
         if (!key) return;
         if (wordMap[key]) {
-          tokens.push({ gloss: wordMap[key], shapeKey: wordMap[key], frames: 34 });
+          tokens.push({ gloss: wordMap[key], shapeKey: wordMap[key], frames: 30, word: rawWord });
         } else {
           key.toUpperCase().split('').slice(0, 6).forEach(ch => {
-            tokens.push({ gloss: `${key.toUpperCase()} (${ch})`, shapeKey: aslShapes[ch] ? ch : 'B', frames: 18 });
+            tokens.push({ gloss: `${key.toUpperCase()} (${ch})`, shapeKey: aslShapes[ch] ? ch : 'B', frames: 15, word: rawWord });
           });
         }
       });
@@ -7274,6 +6924,7 @@ function renderStorySlide() {
         window.speechSynthesis.speak(u);
       }
     };
+
 
     function drawLifelikeHand(ctx, cx, cy, scale, mirror, shape) {
       const skin = skinPalettes[skinIdx] || skinPalettes[0];
@@ -7672,7 +7323,7 @@ function renderStorySlide() {
           if (shape.motion === 'wave') {
 
 
-<script>
+<!--<script>
   (function() {
     // 1. Enforce Voice Action Translator prerequisite before starting Sign Interpreter
     const origToggleSign = window.toggleSignInterpreter;
@@ -7740,8 +7391,8 @@ function renderStorySlide() {
     document.addEventListener('DOMContentLoaded', attachVoiceTranslatorHooks);
     setTimeout(attachVoiceTranslatorHooks, 600);
   })();
-</script>
-<script>
+</script>-->
+<!--<script>
   (function() {
 
     // 1. Interpret Praise & Worship Songs ONLY when user presses Play (not on page refresh)
@@ -7873,6 +7524,219 @@ function renderStorySlide() {
       try {
         speechRec.start();
       } catch (e) {}
+    };
+  })();
+</script>-->
+
+<script>
+  (function() {
+    // 1. Require Voice Action Translator ON before starting Sign Interpreter
+    const origToggleSign = window.toggleSignInterpreter;
+    window.toggleSignInterpreter = function(force) {
+      const nextState = (typeof force === 'boolean') ? force : !window.slState.enabled;
+      const banner = document.getElementById('sl-voice-required-banner');
+      const voiceOn = localStorage.getItem('saVoiceEnabled') === 'true' || window.voiceEnabled;
+
+      if (nextState && !voiceOn) {
+        if (banner) banner.style.display = 'flex';
+        window.triggerVisualFlash('#f59e0b');
+        return;
+      }
+
+      if (banner) banner.style.display = 'none';
+      if (typeof origToggleSign === 'function') origToggleSign(nextState);
+    };
+
+    window.enableVoiceAndSignTogether = function() {
+      if (!window.voiceEnabled && typeof window.toggleVoiceNarrator === 'function') {
+        window.toggleVoiceNarrator();
+      }
+      localStorage.setItem('saVoiceEnabled', 'true');
+      window.voiceEnabled = true;
+      const banner = document.getElementById('sl-voice-required-banner');
+      if (banner) banner.style.display = 'none';
+      if (typeof origToggleSign === 'function') origToggleSign(true);
+    };
+
+    // 2. Read the ENTIRE searched scripture (never search keywords, never button actions)
+    const bibleResBox = document.getElementById('bible-search-result');
+    let lastSignedVerse = '';
+
+    if (bibleResBox) {
+      const bibleObserver = new MutationObserver(() => {
+        if (!window.slState || !window.slState.enabled || !window.slState.sync.bible) return;
+        const fullVerseText = (bibleResBox.innerText || '').replace(/\s+/g, ' ').trim();
+        if (
+          fullVerseText &&
+          fullVerseText !== lastSignedVerse &&
+          !fullVerseText.startsWith('Searching') &&
+          !fullVerseText.startsWith('Verse not found') &&
+          !fullVerseText.startsWith('Could not reach')
+        ) {
+          lastSignedVerse = fullVerseText;
+          window.triggerVisualFlash('#0284c7');
+          window.queueSignPhrase(fullVerseText, false);
+        }
+      });
+      bibleObserver.observe(bibleResBox, { childList: true, subtree: true, characterData: true });
+    }
+  })();
+</script>
+<script>
+  (function() {
+    const pwAudioEl = document.getElementById('pw-audio-el');
+    let musicCtx = null;
+    let musicAnalyser = null;
+    let toneTimer = null;
+
+    // Fetch real sung lyrics for the playing song
+    async function fetchSungLyrics(artist, title) {
+      const cleanArtist = artist.split('•')[0].split(',')[0].trim();
+      const cleanTitle = title.replace(/\(.*?\)|\[.*?\]/g, '').trim();
+      try {
+        const api = ['https:', '', ['api', 'lyrics', 'ovh'].join('.'), 'v1', encodeURIComponent(cleanArtist), encodeURIComponent(cleanTitle)].join('/');
+        const res = await fetch(api);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.lyrics) {
+            return data.lyrics.replace(/\r?\n+/g, ' ').replace(/\s+/g, ' ').trim();
+          }
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    // Analyze real-time musical tone (Soft / Gentle / Joyful / Powerful Worship)
+    function startMusicToneMonitor() {
+      if (!pwAudioEl) return;
+      try {
+        if (!musicCtx) {
+          pwAudioEl.crossOrigin = 'anonymous';
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          musicCtx = new AC();
+          const src = musicCtx.createMediaElementSource(pwAudioEl);
+          musicAnalyser = musicCtx.createAnalyser();
+          musicAnalyser.fftSize = 128;
+          src.connect(musicAnalyser);
+          musicAnalyser.connect(musicCtx.destination);
+        }
+        if (musicCtx.state === 'suspended') musicCtx.resume();
+      } catch (e) {}
+
+      clearInterval(toneTimer);
+      toneTimer = setInterval(() => {
+        if (!pwAudioEl || pwAudioEl.paused || !window.slState || !window.slState.enabled) return;
+        let toneLabel = '🎵 TONE: MELODIC WORSHIP';
+
+        if (musicAnalyser) {
+          const bins = new Uint8Array(musicAnalyser.frequencyBinCount);
+          musicAnalyser.getByteFrequencyData(bins);
+          const avg = bins.reduce((a, b) => a + b, 0) / bins.length;
+          const bass = (bins[1] + bins[2] + bins[3]) / 3;
+
+          if (avg > 115 || bass > 165) toneLabel = '🔥 TONE: POWERFUL & JOYFUL';
+          else if (avg > 60) toneLabel = '🎶 TONE: UPLIFTING PRAISE';
+          else if (avg > 15) toneLabel = '🕊️ TONE: SOFT & REVERENT';
+        }
+
+        const badge = document.getElementById('sl-badge-label');
+        if (badge) badge.innerText = toneLabel;
+      }, 650);
+    }
+
+    // Trigger ONLY when user manually plays a song (never on homepage refresh)
+    if (pwAudioEl) {
+      pwAudioEl.addEventListener('play', async () => {
+        if (!window.slState || !window.slState.enabled || !window.slState.sync.songs) return;
+        const title = (document.getElementById('pw-now-title')?.innerText || '').trim();
+        const artist = (document.getElementById('pw-now-artist')?.innerText || '').trim();
+        if (!title || title === 'Select a Worship Song') return;
+
+        window.triggerVisualFlash('#a855f7');
+        startMusicToneMonitor();
+
+        const capEl = document.getElementById('sl-caption-line');
+        if (capEl) capEl.innerText = `🎵 Loading sung lyrics for "${title}"...`;
+
+        const lyrics = await fetchSungLyrics(artist, title);
+        if (pwAudioEl.paused || !window.slState.enabled) return;
+
+        if (lyrics) {
+          window.queueSignPhrase(lyrics, false);
+        } else {
+          window.queueSignPhrase(`Singing worship to the Lord: ${title} by ${artist}. Hallelujah, praise and glory to Jesus!`, false);
+        }
+      });
+
+      pwAudioEl.addEventListener('pause', () => {
+        clearInterval(toneTimer);
+        if (window.updateSignInterpreterUI) window.updateSignInterpreterUI();
+      });
+    }
+
+    // Video Caption Reader
+    document.addEventListener('play', function(e) {
+      const media = e.target;
+      if (!media || media.tagName !== 'VIDEO') return;
+      if (!window.slState || !window.slState.enabled || !window.slState.sync.videos) return;
+
+      window.triggerVisualFlash('#38bdf8');
+      const postCard = media.closest('[id^="post-"]') || media.closest('.card');
+      if (postCard) {
+        const cloned = postCard.cloneNode(true);
+        cloned.querySelectorAll('button, form, script, style, select').forEach(el => el.remove());
+        const captionText = (cloned.innerText || '').replace(/\s+/g, ' ').trim();
+        if (captionText) window.queueSignPhrase(captionText, false);
+      }
+    }, true);
+
+    // Live Speech-to-Sign Microphone
+    let speechRec = null;
+    let isMicListening = false;
+
+    window.toggleLiveSpeechToSign = function() {
+      const micBtn = document.getElementById('sl-mic-btn');
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        alert('Live speech-to-sign microphone requires Chrome on Android or Desktop.');
+        return;
+      }
+
+      if (isMicListening && speechRec) {
+        isMicListening = false;
+        try { speechRec.stop(); } catch (e) {}
+        if (micBtn) { micBtn.style.background = '#f0f2f5'; micBtn.style.color = '#050505'; }
+        return;
+      }
+
+      if (!window.slState.enabled) window.enableVoiceAndSignTogether();
+
+      speechRec = new SpeechRec();
+      speechRec.lang = window.selectedLang || 'en-US';
+      speechRec.continuous = true;
+      speechRec.interimResults = false;
+
+      speechRec.onstart = () => {
+        isMicListening = true;
+        if (micBtn) { micBtn.style.background = '#dc2626'; micBtn.style.color = '#ffffff'; }
+        const capEl = document.getElementById('sl-caption-line');
+        if (capEl) capEl.innerText = '🎙️ Listening to live speech...';
+      };
+
+      speechRec.onresult = (event) => {
+        const last = event.results[event.results.length - 1];
+        if (last && last[0] && last[0].transcript) {
+          window.queueSignPhrase(last[0].transcript.trim(), false);
+        }
+      };
+
+      speechRec.onerror = speechRec.onend = () => {
+        isMicListening = false;
+        if (micBtn) { micBtn.style.background = '#f0f2f5'; micBtn.style.color = '#050505'; }
+      };
+
+      try { speechRec.start(); } catch (e) {}
     };
   })();
 </script>
