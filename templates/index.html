@@ -8554,9 +8554,9 @@ function renderStorySlide() {
   (function() {
     const img = new Image(); img.src = '/static/icon-192.png';
     img.onload = function() {
-      const c = document.createElement('canvas'); c.width = 96; c.height = 96;
-      const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, 96, 96);
-      const id = ctx.getImageData(0, 0, 96, 96), d = id.data, r0 = d[0], g0 = d[1], b0 = d[2], a0 = d[3];
+      const c = document.createElement('canvas'); c.width = 120; c.height = 120;
+      const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, 120, 120);
+      const id = ctx.getImageData(0, 0, 120, 120), d = id.data, r0 = d[0], g0 = d[1], b0 = d[2], a0 = d[3];
       for (let i = 0; i < d.length; i += 4) {
         if (a0 > 20 && Math.abs(d[i]-r0) + Math.abs(d[i+1]-g0) + Math.abs(d[i+2]-b0) < 55) d[i+3] = 0;
         else if (d[i+3] > 20) { d[i] = 255; d[i+1] = 255; d[i+2] = 255; }
@@ -8569,36 +8569,91 @@ function renderStorySlide() {
 
   function stampWhiteLogo(ctx, w) {
     if (!window.gifState.whiteLogo) return;
-    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.85)'; ctx.shadowBlur = 8;
-    ctx.drawImage(window.gifState.whiteLogo, w - 54 - 22, 22, 54, 54);
+    const size = 74, margin = 28;
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.85)'; ctx.shadowBlur = 10;
+    ctx.drawImage(window.gifState.whiteLogo, w - size - margin, margin, size, size);
     ctx.restore();
   }
 
-  // 1. Captures the EXACT live animation directly from your original #jesus-king-fire-canvas card
-  window.captureExactOriginalJikGif = async function() {
-    const srcCanvas = document.getElementById('jesus-king-fire-canvas');
+  function drawShiningBannerWords(ctx, w, h, mainTxt, topTxt, botTxt, phase, pal) {
+    ctx.save();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+
+    if (topTxt) {
+      ctx.font = '800 15px Arial, Helvetica, sans-serif';
+      ctx.strokeStyle = '#000000'; ctx.lineWidth = 5;
+      ctx.strokeText(topTxt, w / 2, h * 0.41);
+      ctx.fillStyle = '#fde68a';
+      ctx.fillText(topTxt, w / 2, h * 0.41);
+    }
+
+    const label = (mainTxt || 'JESUS IS KING').trim();
+    let fs = 48;
+    ctx.font = `900 ${fs}px Arial, Helvetica, sans-serif`;
+    while (ctx.measureText(label).width > w - 44 && fs > 20) {
+      fs -= 2;
+      ctx.font = `900 ${fs}px Arial, Helvetica, sans-serif`;
+    }
+
+    const sx = -120 + phase * (w + 240);
+    const grad = ctx.createLinearGradient(sx - 110, 0, sx + 110, 0);
+    grad.addColorStop(0, pal[0]); grad.addColorStop(0.38, pal[1]);
+    grad.addColorStop(0.5, pal[2]); grad.addColorStop(0.62, pal[1]); grad.addColorStop(1, pal[3]);
+
+    ctx.strokeStyle = '#000000'; ctx.lineWidth = 9;
+    ctx.strokeText(label, w / 2, h * 0.5);
+    ctx.fillStyle = grad;
+    ctx.fillText(label, w / 2, h * 0.5);
+
+    if (botTxt) {
+      ctx.font = '800 17px Arial, Helvetica, sans-serif';
+      ctx.strokeStyle = '#000000'; ctx.lineWidth = 5;
+      ctx.strokeText(botTxt, w / 2, h * 0.58);
+      ctx.fillStyle = '#fef08a';
+      ctx.fillText(botTxt, w / 2, h * 0.58);
+    }
+    ctx.restore();
+  }
+
+  // 1. Crisp Native HD 450x800 Original "JESUS IS KING" GIF (Upward Flames + Golden Embers + Sharp Letters)
+  window.renderOriginalJikHdGif = function() {
     const w = 450, h = 800, c = document.createElement('canvas'); c.width = w; c.height = h;
     const ctx = c.getContext('2d', { willReadFrequently: true }), frames = [];
-    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    const goldPal = ['#f59e0b', '#fef08a', '#ffffff', '#ea580c'];
+    const flames = Array.from({ length: 42 }, (_, i) => ({ x: ((i * 53) % (w - 40)) + 20, off: i * 0.13, r: 26 + (i % 24) }));
+    const embers = Array.from({ length: 55 }, (_, i) => ({ x: (i * 37) % w, off: i * 0.09, sz: 2 + (i % 3) }));
 
     for (let f = 0; f < 10; f++) {
+      const ph = f / 10;
       const bg = ctx.createLinearGradient(0, 0, 0, h);
-      bg.addColorStop(0, '#0f0c29'); bg.addColorStop(0.5, '#1e1b4b'); bg.addColorStop(1, '#451a03');
+      bg.addColorStop(0, '#090d16'); bg.addColorStop(0.45, '#1e1b4b'); bg.addColorStop(0.82, '#7c2d12'); bg.addColorStop(1, '#ea580c');
       ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
 
-      if (srcCanvas && srcCanvas.width > 0) {
-        const aspect = srcCanvas.height / srcCanvas.width;
-        const drawH = Math.round(w * aspect);
-        ctx.drawImage(srcCanvas, 0, Math.round((h - drawH) / 2), w, drawH);
-      }
+      ctx.globalCompositeOperation = 'lighter';
+      flames.forEach(fl => {
+        const t = (ph + fl.off) % 1;
+        const y = h - t * (h * 0.72), x = fl.x + Math.sin(t * 6.28 + fl.x) * 14, rad = fl.r * (1.15 - t * 0.65);
+        const g = ctx.createRadialGradient(x, y, 2, x, y, rad);
+        g.addColorStop(0, `rgba(254,240,138,${(1 - t) * 0.75})`);
+        g.addColorStop(0.5, `rgba(249,115,22,${(1 - t) * 0.55})`);
+        g.addColorStop(1, 'rgba(185,28,28,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rad, 0, 6.28); ctx.fill();
+      });
+      embers.forEach(em => {
+        const t = (ph * 1.4 + em.off) % 1;
+        ctx.fillStyle = `rgba(254,240,138,${1 - t})`;
+        ctx.beginPath(); ctx.arc(em.x + Math.sin(t * 9 + em.x) * 10, h - t * h, em.sz, 0, 6.28); ctx.fill();
+      });
+      ctx.globalCompositeOperation = 'source-over';
+
       stampWhiteLogo(ctx, w);
+      drawShiningBannerWords(ctx, w, h, 'JESUS IS KING', '✦ KING OF KINGS & LORD OF LORDS ✦', 'Revelation 19:16 • Forever & Ever', ph, goldPal);
       frames.push(ctx.getImageData(0, 0, w, h));
-      await new Promise(r => setTimeout(r, 75));
     }
     return window.makeGifBlob(frames, w, h, 8);
   };
 
-  // 2. Sharp HD 450x800 WhatsApp Status Studio GIF (Photo + Roaring Fire + Custom Letters)
+  // 2. Crisp Native HD 450x800 Studio GIF (Sharp Image + Roaring Fire + Custom Letters)
   window.renderStudioFireGif = function(mainTxt, botTxt) {
     const w = 450, h = 800, fw = 112, fh = 200, heat = new Uint8Array(fw * fh);
     const fc = document.createElement('canvas'); fc.width = fw; fc.height = fh;
@@ -8637,26 +8692,21 @@ function renderStorySlide() {
         const iw = bgImg.naturalWidth || bgImg.width, ih = bgImg.naturalHeight || bgImg.height;
         const sc = Math.max(w / iw, h / ih), dw = iw * sc, dh = ih * sc;
         ctx.drawImage(bgImg, (w - dw) / 2, (h - dh) / 2, dw, dh);
-        ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.fillRect(0, 0, w, h);
       }
       ctx.globalCompositeOperation = (bgImg && window.gifState.mode !== 'fire') ? 'screen' : 'source-over';
       ctx.drawImage(fc, 0, 0, w, h);
       ctx.globalCompositeOperation = 'source-over';
-      stampWhiteLogo(ctx, w);
 
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-      let fs = 46; ctx.font = `900 ${fs}px Arial, sans-serif`;
-      while (ctx.measureText(mainTxt).width > w - 40 && fs > 20) { fs -= 2; ctx.font = `900 ${fs}px Arial, sans-serif`; }
-      const g = ctx.createLinearGradient(-120 + (f / 8) * (w + 240), 0, 120 + (f / 8) * (w + 240), 0);
-      g.addColorStop(0, pal[0]); g.addColorStop(0.4, pal[1]); g.addColorStop(0.5, pal[2]); g.addColorStop(1, pal[3]);
-      ctx.strokeStyle = '#000'; ctx.lineWidth = 8; ctx.strokeText(mainTxt, w / 2, h * 0.5); ctx.fillStyle = g; ctx.fillText(mainTxt, w / 2, h * 0.5);
-      if (botTxt) { ctx.font = '800 18px Arial, sans-serif'; ctx.strokeStyle = '#000'; ctx.lineWidth = 5; ctx.strokeText(botTxt, w / 2, h * 0.57); ctx.fillStyle = '#fef08a'; ctx.fillText(botTxt, w / 2, h * 0.57); }
+      stampWhiteLogo(ctx, w);
+      drawShiningBannerWords(ctx, w, h, mainTxt, '', botTxt, f / 8, pal);
       frames.push(ctx.getImageData(0, 0, w, h));
     }
     return window.makeGifBlob(frames, w, h, 8);
   };
 </script>
 {% endif %}
+
 
 
 {% if current_user.is_authenticated and current_user.is_admin %}
@@ -8712,21 +8762,18 @@ function renderStorySlide() {
   window.downloadAdminGif = () => {
     const m = (document.getElementById('gif-banner-text')?.value || 'JESUS IS KING').trim();
     const s = (document.getElementById('gif-sub-text')?.value || '').trim();
-    saveGifFile(window.renderStudioFireGif(m, s), `safeed-hd-status-${Date.now()}.gif`);
+    saveGifFile(window.renderStudioFireGif(m, s), `safeed-status-${Date.now()}.gif`);
   };
 
-  window.downloadJesusIsKingBannerGif = async () => {
-    const btn = document.getElementById('jik-download-gif-btn');
-    if (btn) btn.style.opacity = '0.5';
-    const blob = await window.captureExactOriginalJikGif();
-    saveGifFile(blob, 'jesus-is-king-original.gif');
-    if (btn) btn.style.opacity = '1';
+  window.downloadJesusIsKingBannerGif = () => {
+    saveGifFile(window.renderOriginalJikHdGif(), 'jesus-is-king-hd.gif');
   };
 
   document.addEventListener('DOMContentLoaded', window.buildAdminAnimatedGif);
   if (document.readyState !== 'loading') window.buildAdminAnimatedGif();
 </script>
 {% endif %}
+
 
 
 
