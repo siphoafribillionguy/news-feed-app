@@ -1583,7 +1583,18 @@ def manage_study_topic():
     if not current_user.is_admin:
         return jsonify({'error': 'Admin only'}), 403
     data = request.get_json(silent=True) or {}
-    if data.get('action') == 'close':
+    action = data.get('action')
+
+    if action == 'delete':
+        tid = data.get('topic_id')
+        t = StudyTopic.query.get(tid)
+        if t:
+            StudyMessage.query.filter_by(topic_id=t.id).delete()
+            db.session.delete(t)
+            db.session.commit()
+        return jsonify({'status': 'deleted'})
+
+    if action == 'close':
         t = StudyTopic.query.get(data.get('topic_id')) or StudyTopic.query.order_by(StudyTopic.id.desc()).first()
         if t:
             t.is_closed = True
@@ -1593,7 +1604,6 @@ def manage_study_topic():
     title = (data.get('title') or '').strip()
     if not title:
         return jsonify({'error': 'Topic title required'}), 400
-    # Close previous active study automatically when opening a new one
     StudyTopic.query.filter_by(is_closed=False).update({'is_closed': True})
     t = StudyTopic(
         title=title,
@@ -1603,7 +1613,20 @@ def manage_study_topic():
     )
     db.session.add(t)
     db.session.commit()
-    return jsonify({'status': 'ok', 'id': t.id, 'title': t.title, 'ref': t.scripture_ref, 'description': t.description})
+    return jsonify({'status': 'ok', 'id': t.id})
+
+@app.route('/api/community/react/<int:msg_id>', methods=['POST'])
+@login_required
+def react_study_message(msg_id):
+    msg = StudyMessage.query.get_or_404(msg_id)
+    em = ((request.get_json(silent=True) or {}).get('emoji') or '').strip()[:8]
+    if not em:
+        return jsonify({'error': 'Emoji required'}), 400
+    rx = json.loads(msg.reactions or '{"🙏":0,"❤️":0,"🔥":0}')
+    rx[em] = rx.get(em, 0) + 1
+    msg.reactions = json.dumps(rx)
+    db.session.commit()
+    return jsonify({'reactions': rx})
 
 @app.route('/api/community/messages', methods=['GET', 'POST'])
 @login_required
@@ -1665,17 +1688,6 @@ def api_community_messages():
     db.session.commit()
     return jsonify({'status': 'ok', 'id': m.id})
 
-@app.route('/api/community/react/<int:msg_id>', methods=['POST'])
-@login_required
-def react_study_message(msg_id):
-    msg = StudyMessage.query.get_or_404(msg_id)
-    em = (request.get_json(silent=True) or {}).get('emoji')
-    rx = json.loads(msg.reactions or '{"🙏":0,"❤️":0,"🔥":0,"👍":0,"😂":0,"😮":0}')
-    if em in rx:
-        rx[em] += 1
-        msg.reactions = json.dumps(rx)
-        db.session.commit()
-    return jsonify({'reactions': rx})
 
 if __name__ == '__main__':
     from waitress import serve
