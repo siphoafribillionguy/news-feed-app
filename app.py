@@ -1589,7 +1589,7 @@ def manage_study_topic():
         tid = data.get('topic_id')
         t = StudyTopic.query.get(tid)
         if t:
-            StudyMessage.query.filter_by(topic_id=t.id).delete()
+            StudyMessage.query.filter((StudyMessage.topic_id == t.id) | (StudyMessage.topic_id.is_(None))).delete()
             db.session.delete(t)
             db.session.commit()
         return jsonify({'status': 'deleted'})
@@ -1634,11 +1634,13 @@ def api_community_messages():
     active_topic = StudyTopic.query.order_by(StudyTopic.id.desc()).first()
     if request.method == 'GET':
         tid = request.args.get('topic_id', type=int) or (active_topic.id if active_topic else 0)
+        if not tid:
+            return jsonify([])
         after_id = request.args.get('after', 0, type=int)
-        q = StudyMessage.query.filter(StudyMessage.id > after_id)
-        if tid:
-            q = q.filter((StudyMessage.topic_id == tid) | (StudyMessage.topic_id.is_(None)))
-        msgs = q.order_by(StudyMessage.id.asc()).limit(120).all()
+        msgs = StudyMessage.query.filter(
+            StudyMessage.topic_id == tid,
+            StudyMessage.id > after_id
+        ).order_by(StudyMessage.id.asc()).limit(120).all()
         return jsonify([{
             'id': m.id, 'user_id': m.user_id, 'username': m.user.username,
             'avatar': m.user.avatar_url or '/static/icon-192.png', 'is_admin': bool(m.user.is_admin),
@@ -1648,6 +1650,7 @@ def api_community_messages():
             'reactions': json.loads(m.reactions or '{"🙏":0,"❤️":0,"🔥":0,"👍":0,"😂":0,"😮":0}'),
             'time': m.created_at.strftime('%H:%M')
         } for m in msgs])
+
 
     if not active_topic or active_topic.is_closed:
         return jsonify({'error': 'This Bible study discussion is closed.'}), 403

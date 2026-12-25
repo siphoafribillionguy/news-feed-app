@@ -24,6 +24,27 @@
     @keyframes reactBurst { 0% { transform: scale(0.6) translateY(0); opacity: 1; } 60% { transform: scale(1.45) translateY(-16px); opacity: 1; } 100% { transform: scale(1) translateY(-28px); opacity: 0; } }
     .burst-em { position: absolute; top: -6px; right: 12px; font-size: 22px; pointer-events: none; animation: reactBurst 0.75s ease-out forwards; z-index: 30; }
   </style>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    html, body { width: 100%; height: 100%; height: 100dvh; overflow: hidden; background: #ffffff; color: #050505; display: flex; flex-direction: column; }
+    .fb-header { flex-shrink: 0; background: #ffffff; border-bottom: 1px solid #e4e6eb; padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 6px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); z-index: 20; }
+    .fb-icon { width: 34px; height: 34px; border-radius: 50%; border: none; background: #f0f2f5; color: #0084ff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; text-decoration: none; transition: transform 0.15s; }
+    .fb-icon:active { transform: scale(0.9); }
+    .topic-strip { flex-shrink: 0; background: #e7f3ff; border-bottom: 1px solid #cfe4ff; padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; }
+    .chat-area { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 12px 10px; display: flex; flex-direction: column; gap: 10px; background: #ffffff; scroll-behavior: smooth; }
+    #composer-bar, #closed-study-bar, #live-send-preview, #reply-bar, #verse-suggest-bar, #bible-drawer { flex-shrink: 0; width: 100%; }
+    .msg-row { display: flex; flex-direction: column; max-width: 82%; transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); touch-action: pan-y; position: relative; }
+    .msg-row.mine { align-self: flex-end; align-items: flex-end; }
+    .msg-row.other { align-self: flex-start; align-items: flex-start; }
+    .bubble { padding: 9px 13px; border-radius: 18px; font-size: 14px; line-height: 1.42; word-break: break-word; position: relative; }
+    .mine .bubble { background: #0084ff; color: #ffffff; border-bottom-right-radius: 4px; }
+    .other .bubble { background: #f0f2f5; color: #050505; border-bottom-left-radius: 4px; }
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 90; align-items: center; justify-content: center; padding: 14px; }
+    .modal-card { background: #ffffff; width: 100%; max-width: 420px; border-radius: 18px; padding: 16px; max-height: 82dvh; overflow-y: auto; box-shadow: 0 12px 32px rgba(0,0,0,0.25); animation: popIn 0.2s ease-out; }
+    @keyframes popIn { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    @keyframes reactBurst { 0% { transform: scale(0.6) translateY(0); opacity: 1; } 60% { transform: scale(1.45) translateY(-16px); opacity: 1; } 100% { transform: scale(1) translateY(-28px); opacity: 0; } }
+    .burst-em { position: absolute; top: -6px; right: 12px; font-size: 22px; pointer-events: none; animation: reactBurst 0.75s ease-out forwards; z-index: 30; }
+  </style>
 </head>
 <body>
   <!-- Facebook Chatbot Top Bar -->
@@ -504,8 +525,10 @@
     window.deleteClosedStudy = async id => {
       if (!confirm('Permanently delete this closed Bible study and its messages?')) return;
       await fetch('/api/community/topic', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF }, body: JSON.stringify({ action: 'delete', topic_id: id }) });
+      if (id === currentTopicId) { window.location.reload(); return; }
       window.loadStudiesArchive(document.getElementById('archive-search-input')?.value || '');
     };
+
 
     window.selectArchiveStudy = (id, title, ref, desc, closed) => {
       currentTopicId = id; isTopicClosed = closed; window.closeModal('archive-modal');
