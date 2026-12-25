@@ -1682,6 +1682,83 @@
           <div id="pw-playlist-box" style="max-height: 245px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 2px;"></div>
         </div>
 
+        <!-- Parish & Pentecostal Hymn Sheet Studio Card -->
+        <div class="card" style="padding: 14px; margin-bottom: 14px; border-top: 3px solid #b45309; text-align: left;">
+          <!-- Header & Top Icon Controls (Default List, Saved Hymns, Organ/Choir Tone) -->
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <div style="width: 32px; height: 32px; border-radius: 50%; background: #fef3c7; color: #b45309; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              </div>
+              <div>
+                <div style="font-size: 14.5px; font-weight: 800; color: #050505;">Parish &amp; Pentecostal Hymns</div>
+                <div style="font-size: 11px; color: #65676b;">Hymn sheets with organ melody &amp; online search</div>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 5px; align-items: center;">
+              <button type="button" onclick="resetDefaultHymns()" title="Default Hymns" aria-label="Default Hymns" style="width: 28px; height: 28px; border-radius: 50%; background: #fef3c7; color: #b45309; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              </button>
+              <button type="button" id="hm-voice-btn" onclick="cycleHymnInstrument()" title="Switch Organ / Choir / Bell Tone" aria-label="Switch Instrument" style="width: 28px; height: 28px; border-radius: 50%; background: #f0f2f5; color: #050505; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+              </button>
+              <button type="button" id="hm-fav-btn" onclick="toggleHymnFavFilter()" title="Saved Hymns" aria-label="Saved Hymns" style="width: 28px; height: 28px; border-radius: 50%; background: #f0f2f5; color: #050505; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Search Online Hymns -->
+          <div style="display: flex; gap: 6px; align-items: center; margin-bottom: 8px;">
+            <input type="text" id="hm-search-input" onkeydown="if(event.key==='Enter') searchOnlineHymns()" placeholder="Search hymn title, number, or lyrics..." style="flex: 1; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 18px; font-size: 13px;">
+            <button type="button" onclick="searchOnlineHymns()" title="Search Hymns" aria-label="Search Hymns" style="width: 34px; height: 34px; border-radius: 50%; background: #b45309; color: #ffffff; border: none; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </button>
+          </div>
+
+          <!-- Category Filter Pills -->
+          <div style="display: flex; gap: 5px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; scrollbar-width: none;">
+            <button type="button" onclick="filterHymnCat('All')" style="white-space: nowrap; padding: 4px 10px; border-radius: 14px; border: 1px solid #fde68a; background: #fef3c7; color: #92400e; font-size: 11px; font-weight: 800; cursor: pointer;">🎼 All Hymns</button>
+            <button type="button" onclick="filterHymnCat('Pentecostal')" style="white-space: nowrap; padding: 4px 10px; border-radius: 14px; border: 1px solid #e2e8f0; background: #f8fafc; color: #0f172a; font-size: 11px; font-weight: 700; cursor: pointer;">🔥 Pentecostal</button>
+            <button type="button" onclick="filterHymnCat('Parish')" style="white-space: nowrap; padding: 4px 10px; border-radius: 14px; border: 1px solid #e2e8f0; background: #f8fafc; color: #0f172a; font-size: 11px; font-weight: 700; cursor: pointer;">⛪ Parish Hymnal</button>
+            <button type="button" onclick="filterHymnCat('Chichewa')" style="white-space: nowrap; padding: 4px 10px; border-radius: 14px; border: 1px solid #e2e8f0; background: #f8fafc; color: #0f172a; font-size: 11px; font-weight: 700; cursor: pointer;">🇲🇼 Chichewa Hymns</button>
+          </div>
+
+          <!-- Interactive Hymn Sheet Viewer (Opens when user taps a hymn) -->
+          <div id="hm-sheet-box" style="display: none; background: #fffdf7; border: 1.5px solid #f59e0b; border-radius: 12px; padding: 11px; margin-bottom: 10px;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid #fde68a;">
+              <div style="min-width: 0; flex: 1;">
+                <div id="hm-sheet-title" style="font-size: 14px; font-weight: 900; color: #0f172a;"></div>
+                <div id="hm-sheet-meta" style="font-size: 10.5px; font-weight: 700; color: #b45309;"></div>
+              </div>
+
+              <!-- Hymn Sheet Action Icons: Sing Melody, Stop, Font Size, Bookmark, Close -->
+              <div style="display: flex; gap: 4px; align-items: center; flex-shrink: 0;">
+                <button type="button" id="hm-sing-btn" onclick="toggleSingHymn()" title="Sing Hymn (Organ + Melody)" aria-label="Sing Hymn" style="width: 28px; height: 28px; border-radius: 50%; background: #16a34a; color: #fff; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                  <svg id="hm-sing-icon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                </button>
+                <button type="button" onclick="adjustHymnFont(-1)" title="Smaller Sheet Text" style="width: 25px; height: 25px; border-radius: 50%; background: #fff; border: 1px solid #cbd5e1; font-size: 10px; font-weight: 800; cursor: pointer;">A-</button>
+                <button type="button" onclick="adjustHymnFont(1)" title="Larger Sheet Text" style="width: 25px; height: 25px; border-radius: 50%; background: #fff; border: 1px solid #cbd5e1; font-size: 10px; font-weight: 800; cursor: pointer;">A+</button>
+                <button type="button" id="hm-sheet-save" onclick="toggleBookmarkHymn()" title="Bookmark Hymn" style="width: 25px; height: 25px; border-radius: 50%; background: #fff; color: #d97706; border: 1px solid #fde68a; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">★</button>
+                <button type="button" onclick="closeHymnSheet()" title="Close Sheet" style="width: 25px; height: 25px; border-radius: 50%; background: #fee2e2; color: #dc2626; border: none; font-size: 11px; font-weight: 800; cursor: pointer;">✕</button>
+              </div>
+            </div>
+
+            <!-- Musical Staff Bar Visual -->
+            <div style="background: #fef3c7; border-radius: 6px; padding: 4px 8px; margin: 7px 0; display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #78350f; font-family: Georgia, serif;">
+              <span>𝄞 <b id="hm-staff-key">Key: G Major</b></span>
+              <span id="hm-sing-status">Tap ▶ to sing along with organ</span>
+            </div>
+
+            <!-- Formatted Hymn Sheet Verses -->
+            <div id="hm-sheet-verses" style="max-height: 230px; overflow-y: auto; font-family: Georgia, serif; font-size: 14px; line-height: 1.65; color: #1e293b; padding-right: 4px;"></div>
+          </div>
+
+          <!-- Scrollable Hymn Directory -->
+          <div id="hm-list-box" style="max-height: 230px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;"></div>
+        </div>
+
 
         <!-- Online Christian Books & Stories Library Card -->
         <div class="card" style="padding: 14px; margin-bottom: 14px; border-top: 3px solid #0f766e; text-align: left;">
@@ -8727,6 +8804,303 @@ function renderStorySlide() {
 </script>
 {% endif %}
 
+<script>
+  window.defaultHymnal = [
+    {
+      id: 'hymn-1', num: '01', title: 'Amazing Grace', cat: 'Parish', key: 'G Major • 3/4',
+      melody: [[293.7,1],[392.0,2],[493.9,0.5],[392.0,0.5],[493.9,2],[440.0,1],[392.0,2],[329.6,1],[293.7,2]],
+      lines: [
+        '1. Amazing grace! How sweet the sound',
+        'That saved a wretch like me!',
+        'I once was lost, but now am found;',
+        'Was blind, but now I see.',
+        '2. ’Twas grace that taught my heart to fear,',
+        'And grace my fears relieved;',
+        'How precious did that grace appear',
+        'The hour I first believed!'
+      ]
+    },
+    {
+      id: 'hymn-2', num: '02', title: 'Blessed Assurance', cat: 'Pentecostal', key: 'D Major • 9/8',
+      melody: [[370.0,1],[329.6,1],[293.7,1],[440.0,2],[440.0,1],[392.0,1],[440.0,1],[493.9,1],[440.0,3]],
+      lines: [
+        '1. Blessed assurance, Jesus is mine!',
+        'Oh, what a foretaste of glory divine!',
+        'Heir of salvation, purchase of God,',
+        'Born of His Spirit, washed in His blood.',
+        'Chorus: This is my story, this is my song,',
+        'Praising my Savior all the day long;'
+      ]
+    },
+    {
+      id: 'hymn-3', num: '03', title: 'Holy, Holy, Holy', cat: 'Parish', key: 'D Major • 4/4',
+      melody: [[293.7,1],[293.7,1],[370.0,1],[370.0,1],[440.0,2],[440.0,2],[493.9,1],[493.9,1],[493.9,1],[493.9,1],[440.0,3]],
+      lines: [
+        '1. Holy, holy, holy! Lord God Almighty!',
+        'Early in the morning our song shall rise to Thee;',
+        'Holy, holy, holy, merciful and mighty!',
+        'God in three Persons, blessed Trinity!',
+        '2. Holy, holy, holy! All the saints adore Thee,',
+        'Casting down their golden crowns around the glassy sea;'
+      ]
+    },
+    {
+      id: 'hymn-4', num: '04', title: 'What a Friend We Have in Jesus', cat: 'Pentecostal', key: 'F Major • 4/4',
+      melody: [[523.3,1.5],[523.3,0.5],[587.3,1],[523.3,1],[440.0,1],[349.2,2],[349.2,1],[293.7,1.5],[349.2,0.5],[523.3,1],[440.0,1],[349.2,3]],
+      lines: [
+        '1. What a friend we have in Jesus,',
+        'All our sins and griefs to bear!',
+        'What a privilege to carry',
+        'Everything to God in prayer!',
+        'O what peace we often forfeit,',
+        'O what needless pain we bear,',
+        'All because we do not carry',
+        'Everything to God in prayer.'
+      ]
+    },
+    {
+      id: 'hymn-5', num: '05', title: 'How Great Thou Art', cat: 'Pentecostal', key: 'Bb Major • 4/4',
+      melody: [[349.2,0.7],[349.2,0.7],[349.2,0.7],[293.7,2],[349.2,0.7],[349.2,0.7],[349.2,0.7],[392.0,1],[392.0,1],[329.6,1],[392.0,1],[349.2,3]],
+      lines: [
+        '1. O Lord my God, when I in awesome wonder,',
+        'Consider all the worlds Thy hands have made;',
+        'I see the stars, I hear the rolling thunder,',
+        'Thy power throughout the universe displayed.',
+        'Chorus: Then sings my soul, my Savior God, to Thee,',
+        'How great Thou art, how great Thou art!'
+      ]
+    },
+    {
+      id: 'hymn-6', num: '06', title: 'Yesu Wanga (My Jesus)', cat: 'Chichewa', key: 'G Major • 4/4',
+      melody: [[392.0,1],[440.0,1],[493.9,1],[587.3,2],[493.9,1],[440.0,1],[392.0,3]],
+      lines: [
+        '1. Yesu wanga ndikukondani,',
+        'Ndi mtima wanga wonse;',
+        'Munandifera pa mtanda,',
+        'Kuti ndikhale ndi moyo.',
+        'Korasi: Aleluya, Yesu ndi Mfumu,',
+        'Timtamande nthawi zonse!'
+      ]
+    },
+    {
+      id: 'hymn-7', num: '07', title: 'It Is Well With My Soul', cat: 'Parish', key: 'C Major • 4/4',
+      melody: [[392.0,2],[392.0,1],[329.6,1],[293.7,1],[261.6,2],[293.7,1],[329.6,1],[349.2,1],[329.6,2],[293.7,2]],
+      lines: [
+        '1. When peace, like a river, attendeth my way,',
+        'When sorrows like sea billows roll;',
+        'Whatever my lot, Thou hast taught me to say,',
+        'It is well, it is well with my soul.',
+        'Chorus: It is well with my soul,',
+        'It is well, it is well with my soul.'
+      ]
+    },
+    {
+      id: 'hymn-8', num: '08', title: 'Great Is Thy Faithfulness', cat: 'Pentecostal', key: 'D Major • 3/4',
+      melody: [[370.0,1],[370.0,1],[370.0,1],[370.0,2],[329.6,1],[329.6,1],[392.0,1],[392.0,1],[392.0,2],[370.0,2]],
+      lines: [
+        '1. Great is Thy faithfulness, O God my Father;',
+        'There is no shadow of turning with Thee;',
+        'Thou changest not, Thy compassions, they fail not;',
+        'As Thou hast been, Thou forever wilt be.',
+        'Chorus: Great is Thy faithfulness! Great is Thy faithfulness!',
+        'Morning by morning new mercies I see.'
+      ]
+    }
+  ];
+</script>
+<script>
+  (function() {
+    let hymns = [...window.defaultHymnal];
+    let activeHymn = null;
+    let hymnFont = 14;
+    let savedHymns = JSON.parse(localStorage.getItem('saSavedHymns') || '[]');
+    let favOnly = false;
+    let isSinging = false;
+    let singTimer = null;
+    let audioCtx = null;
+    let instIdx = 0;
+    const instruments = ['Pipe Organ', 'Soft Choir', 'Chime Bell'];
+
+    function renderHymnList() {
+      const box = document.getElementById('hm-list-box');
+      if (!box) return;
+      const list = favOnly ? hymns.filter(h => savedHymns.includes(h.id)) : hymns;
+      if (!list.length) {
+        box.innerHTML = '<div style="text-align:center;color:#64748b;font-size:12px;padding:12px;">No hymns found.</div>';
+        return;
+      }
+      box.innerHTML = list.map(h => {
+        const sel = activeHymn && activeHymn.id === h.id;
+        return `<div onclick="openHymnSheet('${h.id}')" style="display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:10px;background:${sel ? '#fef3c7' : '#f8fafc'};border:1px solid ${sel ? '#f59e0b' : '#e2e8f0'};cursor:pointer;">
+          <span style="min-width:24px;height:24px;border-radius:6px;background:#b45309;color:#fff;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;">${h.num || '♪'}</span>
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:12.5px;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${h.title}</div>
+            <div style="font-size:10.5px;color:#64748b;">${h.cat} • ${h.key}</div>
+          </div>
+          <span style="width:26px;height:26px;border-radius:50%;background:#fde68a;color:#92400e;display:inline-flex;align-items:center;justify-content:center;font-size:11px;">𝄞</span>
+        </div>`;
+      }).join('');
+    }
+
+    window.openHymnSheet = function(id) {
+      stopSingingHymn();
+      activeHymn = hymns.find(h => h.id === id);
+      if (!activeHymn) return;
+      document.getElementById('hm-sheet-box').style.display = 'block';
+      document.getElementById('hm-sheet-title').innerText = `${activeHymn.num ? '#' + activeHymn.num + ' ' : ''}${activeHymn.title}`;
+      document.getElementById('hm-sheet-meta').innerText = `${activeHymn.cat} Hymnal • ${activeHymn.key}`;
+      document.getElementById('hm-staff-key').innerText = activeHymn.key;
+
+      const vBox = document.getElementById('hm-sheet-verses');
+      vBox.style.fontSize = hymnFont + 'px';
+      vBox.innerHTML = activeHymn.lines.map((ln, i) =>
+        `<div id="hm-line-${i}" style="padding:3px 6px;border-radius:6px;margin-bottom:2px;font-weight:${ln.startsWith('Chorus') || ln.startsWith('Korasi') ? '800' : '500'};">${ln}</div>`
+      ).join('');
+      renderHymnList();
+    };
+
+    window.closeHymnSheet = function() {
+      stopSingingHymn();
+      activeHymn = null;
+      document.getElementById('hm-sheet-box').style.display = 'none';
+      renderHymnList();
+    };
+
+    window.adjustHymnFont = d => {
+      hymnFont = Math.min(20, Math.max(12, hymnFont + d));
+      const v = document.getElementById('hm-sheet-verses');
+      if (v) v.style.fontSize = hymnFont + 'px';
+    };
+
+    window.cycleHymnInstrument = () => {
+      instIdx = (instIdx + 1) % instruments.length;
+      const st = document.getElementById('hm-sing-status');
+      if (st) st.innerText = `Voice: ${instruments[instIdx]}`;
+    };
+
+    function playOrganNote(freq, durSec) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      const now = audioCtx.currentTime;
+      const osc1 = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc1.type = instIdx === 1 ? 'sine' : 'triangle';
+      osc2.type = instIdx === 2 ? 'sine' : 'sawtooth';
+      osc1.frequency.setValueAtTime(freq, now);
+      osc2.frequency.setValueAtTime(freq * 2, now); // Octave harmonic pipe
+
+      const g2 = audioCtx.createGain();
+      g2.gain.value = instIdx === 0 ? 0.14 : 0.05;
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.18, now + 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + durSec);
+
+      osc1.connect(gain);
+      osc2.connect(g2); g2.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc1.start(now); osc2.start(now);
+      osc1.stop(now + durSec + 0.05); osc2.stop(now + durSec + 0.05);
+    }
+
+    function stopSingingHymn() {
+      isSinging = false;
+      clearTimeout(singTimer);
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      const ic = document.getElementById('hm-sing-icon');
+      if (ic) ic.innerHTML = '<polygon points="5 3 19 12 5 21 5 3"/>';
+    }
+
+    window.toggleSingHymn = function() {
+      if (!activeHymn) return;
+      if (isSinging) { stopSingingHymn(); return; }
+
+      isSinging = true;
+      const ic = document.getElementById('hm-sing-icon');
+      if (ic) ic.innerHTML = '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
+
+      const notes = activeHymn.melody || [[392,1],[440,1],[493.9,1],[523.3,2],[493.9,1],[440,1],[392,2]];
+      const lines = activeHymn.lines || [];
+      let noteStep = 0, lineStep = 0;
+
+      if (window.slState && window.slState.enabled && typeof window.queueSignPhrase === 'function') {
+        window.queueSignPhrase(`${activeHymn.title}. ${lines.join(' ')}`, false);
+      }
+
+      function singNextBeat() {
+        if (!isSinging) return;
+        const [freq, beats] = notes[noteStep % notes.length];
+        const dur = beats * 0.48;
+        playOrganNote(freq, dur);
+
+        // Highlight active sing-along line on the hymn sheet
+        lines.forEach((_, idx) => {
+          const el = document.getElementById('hm-line-' + idx);
+          if (el) el.style.background = (idx === lineStep) ? '#fde68a' : 'transparent';
+        });
+        const curEl = document.getElementById('hm-line-' + lineStep);
+        if (curEl) curEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+
+        noteStep++;
+        if (noteStep % 3 === 0) lineStep = (lineStep + 1) % lines.length;
+        singTimer = setTimeout(singNextBeat, dur * 1000);
+      }
+
+      singNextBeat();
+    };
+
+    window.toggleBookmarkHymn = () => {
+      if (!activeHymn) return;
+      savedHymns = savedHymns.includes(activeHymn.id) ? savedHymns.filter(x => x !== activeHymn.id) : [...savedHymns, activeHymn.id];
+      localStorage.setItem('saSavedHymns', JSON.stringify(savedHymns));
+    };
+
+    window.toggleHymnFavFilter = () => { favOnly = !favOnly; renderHymnList(); };
+    window.resetDefaultHymns = () => { favOnly = false; hymns = [...window.defaultHymnal]; renderHymnList(); };
+    window.filterHymnCat = cat => {
+      favOnly = false;
+      hymns = cat === 'All' ? [...window.defaultHymnal] : window.defaultHymnal.filter(h => h.cat === cat);
+      renderHymnList();
+    };
+
+    window.searchOnlineHymns = async function() {
+      const q = (document.getElementById('hm-search-input')?.value || '').trim();
+      if (!q) return;
+      const local = window.defaultHymnal.filter(h => h.title.toLowerCase().includes(q.toLowerCase()) || h.lines.join(' ').toLowerCase().includes(q.toLowerCase()));
+      const box = document.getElementById('hm-list-box');
+      if (box) box.innerHTML = '<div style="text-align:center;color:#b45309;font-size:12px;padding:12px;">Searching online Parish & Pentecostal hymns...</div>';
+
+      try {
+        const api = ['https:', '', ['en', 'wikipedia', 'org'].join('.'), 'w', 'api.php'].join('/');
+        const res = await fetch(`${api}?action=query&generator=search&gsrsearch=${encodeURIComponent(q + ' Christian hymn')}&gsrlimit=8&prop=extracts&exintro&explaintext&format=json&origin=*`);
+        const data = await res.json();
+        const pages = data?.query?.pages ? Object.values(data.query.pages) : [];
+        const online = pages.map((p, i) => ({
+          id: 'online-hm-' + i,
+          num: '🌐',
+          title: p.title,
+          cat: 'Online Hymnal',
+          key: 'C Major • 4/4',
+          melody: [[261.6,1],[329.6,1],[392.0,1],[523.3,2],[392.0,1],[329.6,1],[261.6,2]],
+          lines: (p.extract || 'Public domain Christian hymn.').split('. ').map(s => s.trim()).filter(Boolean)
+        }));
+        hymns = [...local, ...online];
+      } catch (e) {
+        hymns = local.length ? local : [...window.defaultHymnal];
+      }
+      renderHymnList();
+    };
+
+    document.addEventListener('DOMContentLoaded', renderHymnList);
+    if (document.readyState !== 'loading') renderHymnList();
+  })();
+</script>
 
 
 
