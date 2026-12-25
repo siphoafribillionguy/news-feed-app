@@ -8324,16 +8324,24 @@ function renderStorySlide() {
     }
   };
 
-  window.openOurSocial = function(platform) {
-    const hosts = {
-      whatsapp: ['https:', '', ['wa', 'me'].join('.'), '265999000000'].join('/'),
-      facebook: ['https:', '', ['www', 'facebook', 'com'].join('.')].join('/'),
-      instagram: ['https:', '', ['www', 'instagram', 'com'].join('.')].join('/'),
-      tiktok: ['https:', '', ['www', 'tiktok', 'com'].join('.')].join('/'),
-      youtube: ['https:', '', ['www', 'youtube', 'com'].join('.')].join('/')
+    window.openOurSocial = function(platform) {
+    const adminPhone = '265997154894';
+    const greeting = encodeURIComponent('Hello Admin! Reaching out from SA Feed.');
+
+    const profiles = {
+      whatsapp: ['https:', '', ['wa', 'me'].join('.'), `${adminPhone}?text=${greeting}`].join('/'),
+      facebook: ['https:', '', ['www', 'facebook', 'com'].join('.'), 'share', '1A9v67HfVb', ''].join('/'),
+      instagram: ['https:', '', ['www', 'instagram', 'com'].join('.'), 'sipho_afribillionguy_official?dmpr=MTY3MXpjNWpiem85OA=='].join('/'),
+      tiktok: ['https:', '', ['www', 'tiktok', 'com'].join('.'), '@sipho_afribillionguy?_r=1&_t=ZS-9CVZQMAyzGj'].join('/'),
+      youtube: ['https:', '', ['www', 'youtube', 'com'].join('.'), 'Sipho_Afribillionguy'].join('/')
     };
-    if (hosts[platform]) window.open(hosts[platform], '_blank', 'noopener,noreferrer');
+
+    if (profiles[platform]) {
+      window.open(profiles[platform], '_blank', 'noopener,noreferrer');
+    }
   };
+
+
 
   document.addEventListener('DOMContentLoaded', () => {
     const savedTheme = localStorage.getItem('saAppTheme');
