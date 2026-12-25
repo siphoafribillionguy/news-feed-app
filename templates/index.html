@@ -8650,9 +8650,9 @@ function renderStorySlide() {
 
       drawClearBannerText(ctx, w, h, mainTxt, topTxt, botTxt, f / 12, pal);
       frames.push(ctx.getImageData(0, 0, w, h));
-      await new Promise(r => setTimeout(r, 110));
+      await new Promise(r => setTimeout(r, 160));
     }
-    return window.makeGifBlob(frames, w, h, 11);
+    return window.makeGifBlob(frames, w, h, 18);
   };
 </script>
 {% endif %}
