@@ -8620,15 +8620,15 @@ function renderStorySlide() {
       ['#fb7185', '#ffe4e6', '#ffffff', '#fda4af', '#e11d48']
     ];
 
-    // Strip logo background & render logo emblem + words in pure white (#ffffff)
     (function prepareWhiteGifLogo() {
       const img = new Image();
       img.crossOrigin = 'anonymous';
       img.src = '/static/icon-192.png';
       img.onload = function() {
-        const size = 84;
+        const size = 80;
         const lc = document.createElement('canvas');
-        lc.width = size; lc.height = size;
+        lc.width = size;
+        lc.height = size;
         const lctx = lc.getContext('2d');
         lctx.drawImage(img, 0, 0, size, size);
 
@@ -8639,9 +8639,8 @@ function renderStorySlide() {
         for (let i = 0; i < d.length; i += 4) {
           const dist = Math.abs(d[i] - bgR) + Math.abs(d[i + 1] - bgG) + Math.abs(d[i + 2] - bgB);
           if (bgA > 20 && dist < 55) {
-            d[i + 3] = 0; // Transparent background
+            d[i + 3] = 0;
           } else if (d[i + 3] > 20) {
-            // Make all logo artwork & words pure white
             d[i] = 255;
             d[i + 1] = 255;
             d[i + 2] = 255;
@@ -8673,9 +8672,12 @@ function renderStorySlide() {
     window.loadGifUploadedImage = function(inputEl) {
       if (!inputEl.files || !inputEl.files[0]) return;
       const reader = new FileReader();
-      reader.onload = e => {
+      reader.onload = function(e) {
         const img = new Image();
-        img.onload = () => { customBgImage = img; window.buildAdminAnimatedGif(); };
+        img.onload = function() {
+          customBgImage = img;
+          window.buildAdminAnimatedGif();
+        };
         img.src = e.target.result;
       };
       reader.readAsDataURL(inputEl.files[0]);
@@ -8685,19 +8687,19 @@ function renderStorySlide() {
       const q = (document.getElementById('gif-bg-search-input')?.value || '').trim();
       const status = document.getElementById('gif-studio-status');
       if (!q) return;
-      if (status) status.innerText = `⏳ Searching "${q}"...`;
+      if (status) status.innerText = 'Searching image...';
 
       try {
         const api = ['https:', '', ['en', 'wikipedia', 'org'].join('.'), 'w', 'api.php'].join('/');
         const res = await fetch(`${api}?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=1&prop=pageimages&format=json&pithumbsize=800&origin=*`);
         const data = await res.json();
-        const pages = data?.query?.pages ? Object.values(data.query.pages) : [];
-        const src = pages[0]?.thumbnail?.source;
+        const pages = data && data.query && data.query.pages ? Object.values(data.query.pages) : [];
+        const src = pages[0] && pages[0].thumbnail ? pages[0].thumbnail.source : '';
         if (src) {
           const img = new Image();
           img.crossOrigin = 'anonymous';
-          img.onload = () => { customBgImage = img; window.buildAdminAnimatedGif(); };
-          img.onerror = () => { customBgImage = null; window.buildAdminAnimatedGif(); };
+          img.onload = function() { customBgImage = img; window.buildAdminAnimatedGif(); };
+          img.onerror = function() { customBgImage = null; window.buildAdminAnimatedGif(); };
           img.src = src;
         } else {
           customBgImage = null;
@@ -8712,7 +8714,8 @@ function renderStorySlide() {
     function createRealisticFireSim(fw, fh) {
       const heat = new Uint8Array(fw * fh);
       const fireCanvas = document.createElement('canvas');
-      fireCanvas.width = fw; fireCanvas.height = fh;
+      fireCanvas.width = fw;
+      fireCanvas.height = fh;
       const fctx = fireCanvas.getContext('2d');
       const imgData = fctx.createImageData(fw, fh);
 
@@ -8758,19 +8761,19 @@ function renderStorySlide() {
         return fireCanvas;
       }
 
-      for (let w = 0; w < 28; w++) step();
+      for (let w = 0; w < 26; w++) step();
       return step;
     }
 
     function renderFireBannerGifBlob(mainText, topSubText, bottomSubText, useCustomBg) {
-      const w = 480, h = 270, frameCount = 14;
+      const w = 400, h = 225, frameCount = 12;
       const c = document.createElement('canvas');
-      c.width = w; c.height = h;
+      c.width = w;
+      c.height = h;
       const ctx = c.getContext('2d', { willReadFrequently: true });
       ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
 
-      const stepFire = createRealisticFireSim(160, 90);
+      const stepFire = createRealisticFireSim(140, 80);
       const pal = textPalettes[textStyleIdx] || textPalettes[0];
       const frames = [];
 
@@ -8801,21 +8804,21 @@ function renderStorySlide() {
         ctx.drawImage(fireFrame, 0, 0, w, h);
         ctx.restore();
 
-        // Top-right white logo & white "SA FEED" words with 16px margin
+        // Top-right pure white logo & white "SA FEED" words with 14px margin
         ctx.save();
         ctx.textAlign = 'right';
         ctx.textBaseline = 'middle';
         ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
-        ctx.shadowBlur = 6;
+        ctx.shadowBlur = 5;
         if (whiteLogoCanvas) {
-          ctx.drawImage(whiteLogoCanvas, w - 42 - 16, 14, 42, 42);
+          ctx.drawImage(whiteLogoCanvas, w - 34 - 14, 12, 34, 34);
           ctx.fillStyle = '#ffffff';
-          ctx.font = '900 11px Arial, Helvetica, sans-serif';
-          ctx.fillText('SA FEED', w - 64, 35);
+          ctx.font = '900 10px Arial, Helvetica, sans-serif';
+          ctx.fillText('SA FEED', w - 54, 29);
         } else {
           ctx.fillStyle = '#ffffff';
-          ctx.font = '900 13px Arial, Helvetica, sans-serif';
-          ctx.fillText('SA FEED', w - 16, 26);
+          ctx.font = '900 12px Arial, Helvetica, sans-serif';
+          ctx.fillText('SA FEED', w - 14, 22);
         }
         ctx.restore();
 
@@ -8824,56 +8827,69 @@ function renderStorySlide() {
         ctx.lineJoin = 'round';
 
         if (topSubText) {
-          ctx.font = '800 12.5px Arial, Helvetica, sans-serif';
-          ctx.lineWidth = 3.5;
+          ctx.font = '800 11px Arial, Helvetica, sans-serif';
+          ctx.lineWidth = 3;
           ctx.strokeStyle = '#090400';
-          ctx.strokeText(topSubText, w / 2, h * 0.32);
+          ctx.strokeText(topSubText, w / 2, h * 0.33);
           ctx.fillStyle = '#fde68a';
-          ctx.fillText(topSubText, w / 2, h * 0.32);
+          ctx.fillText(topSubText, w / 2, h * 0.33);
         }
 
         if (mainText) {
-          let fontSize = 44;
+          let fontSize = 36;
           ctx.font = `900 ${fontSize}px Arial, Helvetica, sans-serif`;
-          while (ctx.measureText(mainText).width > w - 40 && fontSize > 18) {
+          while (ctx.measureText(mainText).width > w - 34 && fontSize > 16) {
             fontSize -= 2;
             ctx.font = `900 ${fontSize}px Arial, Helvetica, sans-serif`;
           }
 
           const sweepX = -w * 0.4 + phase * w * 1.8;
-          const textGrad = ctx.createLinearGradient(sweepX - 90, 0, sweepX + 90, 0);
+          const textGrad = ctx.createLinearGradient(sweepX - 80, 0, sweepX + 80, 0);
           textGrad.addColorStop(0, pal[0]);
           textGrad.addColorStop(0.35, pal[1]);
           textGrad.addColorStop(0.5, pal[2]);
           textGrad.addColorStop(0.65, pal[3]);
           textGrad.addColorStop(1, pal[4]);
 
-          const mainY = topSubText ? h * 0.51 : (bottomSubText ? h * 0.48 : h * 0.54);
-          ctx.lineWidth = 6;
+          const mainY = topSubText ? h * 0.52 : (bottomSubText ? h * 0.48 : h * 0.54);
+          ctx.lineWidth = 5;
           ctx.strokeStyle = '#090400';
           ctx.strokeText(mainText, w / 2, mainY);
           ctx.fillStyle = textGrad;
           ctx.fillText(mainText, w / 2, mainY);
-          }
-          if (bottomSubText) {
-          ctx.font = '800 14.5px Arial, Helvetica, sans-serif';
-          ctx.lineWidth = 4;
+        }
+
+        if (bottomSubText) {
+          ctx.font = '800 12.5px Arial, Helvetica, sans-serif';
+          ctx.lineWidth = 3.5;
           ctx.strokeStyle = '#090400';
-          ctx.strokeText(bottomSubText, w / 2, h * 0.71);
+          ctx.strokeText(bottomSubText, w / 2, h * 0.72);
           ctx.fillStyle = '#fef08a';
-          ctx.fillText(bottomSubText, w / 2, h * 0.71);
+          ctx.fillText(bottomSubText, w / 2, h * 0.72);
           }
           frames.push(ctx.getImageData(0, 0, w, h));
           }
           return window.encodeFramesToGifBlob(frames, w, h, 7);
           }
+          function triggerBlobDownload(blob, filename) {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.style.display = 'none';
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => {
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          }, 3000);
+          }
           window.buildAdminAnimatedGif = function() {
+          if (typeof window.encodeFramesToGifBlob !== 'function') return;
           const status = document.getElementById('gif-studio-status');
           const preview = document.getElementById('admin-gif-preview');
           const mainText = (document.getElementById('gif-banner-text')?.value || 'JESUS IS KING').trim();
           const subText = (document.getElementById('gif-sub-text')?.value || '').trim();
-          if (status) status.innerText = '🔥 Rendering HD .GIF...';
-          setTimeout(() => {
           const gifBlob = renderFireBannerGifBlob(mainText, '', subText, true);
           if (lastGeneratedGifUrl) URL.revokeObjectURL(lastGeneratedGifUrl);
           lastGeneratedGifUrl = URL.createObjectURL(gifBlob);
@@ -8881,43 +8897,26 @@ function renderStorySlide() {
           preview.src = lastGeneratedGifUrl;
           preview.style.display = 'block';
           }
-          if (status) status.innerText = ✅ HD .GIF ready (${Math.round(gifBlob.size / 1024)} KB);
-          }, 30);
+          if (status) status.innerText = HD .GIF ready (${Math.round(gifBlob.size / 1024)} KB);
           };
           window.downloadAdminGif = function() {
-          if (!lastGeneratedGifUrl) {
-          window.buildAdminAnimatedGif();
-          setTimeout(window.downloadAdminGif, 250);
+          const mainText = (document.getElementById('gif-banner-text')?.value || 'JESUS IS KING').trim();
+          const subText = (document.getElementById('gif-sub-text')?.value || '').trim();
+          const blob = renderFireBannerGifBlob(mainText, '', subText, true);
+          triggerBlobDownload(blob, safeed-hd-${Date.now()}.gif);
+          };
+          window.downloadJesusIsKingBannerGif = function() {
+          if (typeof window.encodeFramesToGifBlob !== 'function') {
+          alert('GIF encoder still loading. Please try again in 1 second.');
           return;
           }
-          const a = document.createElement('a');
-          a.href = lastGeneratedGifUrl;
-          a.download = safeed-hd-${Date.now()}.gif;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          };
-          // Direct one-tap download for the "JESUS IS KING • KING OF KINGS & LORD OF LORDS" banner card
-          window.downloadJesusIsKingBannerGif = function() {
-          const btn = document.getElementById('jik-download-gif-btn');
-          if (btn) btn.style.opacity = '0.5';
-          setTimeout(() => {
           const blob = renderFireBannerGifBlob(
           'JESUS IS KING',
-          '✦ KING OF KINGS & LORD OF LORDS ✦',
+          'KING OF KINGS & LORD OF LORDS',
           'Revelation 19:16 • Forever & Ever',
           false
           );
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = 'jesus-is-king-of-kings.gif';
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          setTimeout(() => URL.revokeObjectURL(url), 4000);
-          if (btn) btn.style.opacity = '1';
-          }, 30);
+          triggerBlobDownload(blob, 'jesus-is-king-of-kings.gif');
           };
           document.addEventListener('DOMContentLoaded', window.buildAdminAnimatedGif);
           if (document.readyState !== 'loading') window.buildAdminAnimatedGif();
