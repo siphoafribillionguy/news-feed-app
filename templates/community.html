@@ -410,7 +410,7 @@
     };
   </script>
 
-  <script>
+   <script>
     function syncComposerLocks() {
       const lockOther = Boolean(activeMediaMode);
       const setLock = (id, locked) => {
@@ -509,7 +509,8 @@
     };
 
     window.attachDetectedVerse = () => searchAndAttachVerse(detectedVerseRef);
-
+  </script>
+      <script>
     let isFetching = false;
     window.loadMessages = async function(reset = false) {
       if (isFetching && !reset) return;
@@ -527,7 +528,6 @@
       }
     };
 
-    // Instant Socket-Speed Optimistic Send (0ms UI display + deduplicated server sync)
     window.sendCommunityMessage = async function() {
       const inp = document.getElementById('msg-input'), text = inp.value.trim();
       const urls = text.match(/(https?:\/\/[^\s]+|www\.[^\s]+)/gi) || [];
@@ -540,7 +540,6 @@
       if (pendingAudioBlob) fd.append('media', pendingAudioBlob, 'voice-note.webm');
       else if (selectedFile) fd.append('media', selectedFile);
 
-      // Render bubble instantaneously before network finishes
       const optimisticRow = (!selectedFile && !pendingAudioBlob) ? window.appendMessageBubble({
         id: 0, user_id: MY_ID, username: MY_NAME, is_admin: IS_ADMIN, body: text,
         reply_to_user: replyState ? replyState.user : '', reply_to_text: replyState ? replyState.text : '',
@@ -603,52 +602,58 @@
     };
 
     window.selectArchiveStudy = (id, title, ref, desc, closed) => {
-    currentTopicId = id; isTopicClosed = closed; window.closeModal('archive-modal');
-    document.getElementById('topic-title-text').innerText = title;
-    document.getElementById('topic-ref-badge').innerText = ref ? • ${ref} : '';
-    document.getElementById('study-status-pill').innerText = closed ? '🔒 CLOSED ARCHIVE' : '📌 LIVE DISCUSSION';
-    document.getElementById('modal-topic-title').innerText = title;
-    document.getElementById('modal-topic-ref').innerText = ref;
-    document.getElementById('modal-topic-desc').innerText = desc;
-    document.getElementById('composer-bar').style.display = closed ? 'none' : 'flex';
-    document.getElementById('closed-study-bar').style.display = closed ? 'flex' : 'none';
-    window.loadMessages(true);
+      currentTopicId = id; isTopicClosed = closed; window.closeModal('archive-modal');
+      document.getElementById('topic-title-text').innerText = title;
+      document.getElementById('topic-ref-badge').innerText = ref ? `• ${ref}` : '';
+      document.getElementById('study-status-pill').innerText = closed ? '🔒 CLOSED ARCHIVE' : '📌 LIVE DISCUSSION';
+      document.getElementById('modal-topic-title').innerText = title;
+      document.getElementById('modal-topic-ref').innerText = ref;
+      document.getElementById('modal-topic-desc').innerText = desc;
+      document.getElementById('composer-bar').style.display = closed ? 'none' : 'flex';
+      document.getElementById('closed-study-bar').style.display = closed ? 'flex' : 'none';
+      window.loadMessages(true);
     };
-    window.saveNewTopic = async () => {
-    const title = document.getElementById('new-topic-input').value.trim();
-    const scripture_ref = document.getElementById('new-topic-ref').value.trim();
-    const description = document.getElementById('new-topic-desc').value.trim();
-    if (!title) return;
-    const res = await fetch('/api/community/topic', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF }, body: JSON.stringify({ title, scripture_ref, description }) });
-    if (res.ok) window.location.reload();
-    };
-    window.closeCurrentStudy = async () => {
-    if (!confirm('Close this Bible study discussion?')) return;
-    await fetch('/api/community/topic', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF }, body: JSON.stringify({ action: 'close', topic_id: currentTopicId }) });
-    window.location.reload();
-    };
-    let mediaRec = null, audioChunks = [];
-    window.toggleVoiceNoteRecord = async () => {
-    const btn = document.getElementById('voice-rec-btn'), pill = document.getElementById('rec-status-pill');
-    if (mediaRec && mediaRec.state === 'recording') {
-    mediaRec.stop(); btn.style.background = '#f0f2f5'; btn.style.color = '#0084ff'; pill.style.display = 'none';
-    return;
-    }
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    mediaRec = new MediaRecorder(stream); audioChunks = [];
-    activeMediaMode = 'audio'; syncComposerLocks();
-    mediaRec.ondataavailable = e => audioChunks.push(e.data);
-    mediaRec.onstop = () => {
-    stream.getTracks().forEach(t => t.stop());
-    pendingAudioBlob = new Blob(audioChunks, { type: 'audio/webm' });
-    window.updateLivePreview();
-    };
-    mediaRec.start(); btn.style.background = '#dc2626'; btn.style.color = '#ffffff'; pill.style.display = 'inline';
-    };
-    window.loadMessages();
-    setInterval(() => { if (!isTopicClosed) window.loadMessages(); }, 1800);
 
-</script>
+    window.saveNewTopic = async () => {
+      const title = document.getElementById('new-topic-input').value.trim();
+      const scripture_ref = document.getElementById('new-topic-ref').value.trim();
+      const description = document.getElementById('new-topic-desc').value.trim();
+      if (!title) return;
+      const res = await fetch('/api/community/topic', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF }, body: JSON.stringify({ title, scripture_ref, description }) });
+      if (res.ok) window.location.reload();
+    };
+
+    window.closeCurrentStudy = async () => {
+      if (!confirm('Close this Bible study discussion?')) return;
+      await fetch('/api/community/topic', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF }, body: JSON.stringify({ action: 'close', topic_id: currentTopicId }) });
+      window.location.reload();
+    };
+
+    let mediaRec = null;
+    let audioChunks = [];
+    window.toggleVoiceNoteRecord = async () => {
+      const btn = document.getElementById('voice-rec-btn'), pill = document.getElementById('rec-status-pill');
+      if (mediaRec && mediaRec.state === 'recording') {
+        mediaRec.stop(); btn.style.background = '#f0f2f5'; btn.style.color = '#0084ff'; pill.style.display = 'none';
+        return;
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaRec = new MediaRecorder(stream);
+      audioChunks = [];
+      activeMediaMode = 'audio'; syncComposerLocks();
+      mediaRec.ondataavailable = e => audioChunks.push(e.data);
+      mediaRec.onstop = () => {
+        stream.getTracks().forEach(t => t.stop());
+        pendingAudioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+        window.updateLivePreview();
+      };
+      mediaRec.start(); btn.style.background = '#dc2626'; btn.style.color = '#ffffff'; pill.style.display = 'inline';
+    };
+
+    window.loadMessages();
+    setInterval(() => { if (!isTopicClosed) window.loadMessages(); }, 1200);
+  </script>
+
 </body>
 </html>
 
