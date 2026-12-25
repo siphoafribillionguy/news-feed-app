@@ -8554,9 +8554,9 @@ function renderStorySlide() {
   (function() {
     const img = new Image(); img.src = '/static/icon-192.png';
     img.onload = function() {
-      const c = document.createElement('canvas'); c.width = 140; c.height = 140;
-      const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, 140, 140);
-      const id = ctx.getImageData(0, 0, 140, 140), d = id.data, r0 = d[0], g0 = d[1], b0 = d[2], a0 = d[3];
+      const c = document.createElement('canvas'); c.width = 120; c.height = 120;
+      const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, 120, 120);
+      const id = ctx.getImageData(0, 0, 120, 120), d = id.data, r0 = d[0], g0 = d[1], b0 = d[2], a0 = d[3];
       for (let i = 0; i < d.length; i += 4) {
         if (a0 > 20 && Math.abs(d[i]-r0) + Math.abs(d[i+1]-g0) + Math.abs(d[i+2]-b0) < 55) d[i+3] = 0;
         else if (d[i+3] > 20) { d[i] = 255; d[i+1] = 255; d[i+2] = 255; }
@@ -8567,12 +8567,19 @@ function renderStorySlide() {
     };
   })();
 
-  window.stampWhiteLogo = function(ctx, w) {
+  window.getOriginalBannerSize = function() {
+    const el = document.getElementById('jesus-king-fire-canvas');
+    if (el && el.width > 50 && el.height > 50) return { w: el.width, h: el.height };
+    return { w: 480, h: 220 };
+  };
+
+  window.stampWhiteLogo = function(ctx, w, h) {
     if (!window.gifState.whiteLogo) return;
-    const size = 96, margin = 36;
+    const size = Math.max(42, Math.round(h * 0.25));
+    const margin = Math.max(14, Math.round(h * 0.08));
     ctx.save();
     ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
-    ctx.shadowBlur = 10;
+    ctx.shadowBlur = 8;
     ctx.drawImage(window.gifState.whiteLogo, w - size - margin, margin, size, size);
     ctx.restore();
   };
@@ -8583,94 +8590,77 @@ function renderStorySlide() {
     ctx.textBaseline = 'middle';
 
     if (topTxt) {
-      ctx.font = '800 15px Arial, Helvetica, sans-serif';
+      ctx.font = `800 ${Math.max(10, Math.round(h * 0.062))}px Arial, Helvetica, sans-serif`;
       ctx.shadowColor = 'rgba(245, 158, 11, 0.9)';
-      ctx.shadowBlur = 10;
+      ctx.shadowBlur = 8;
       ctx.fillStyle = '#fde68a';
-      ctx.fillText(topTxt, w / 2, h * 0.42);
+      ctx.fillText(topTxt, w / 2, h * 0.29);
     }
 
     const label = (mainTxt || 'JESUS IS KING').trim();
-    let fs = 46;
+    let fs = Math.max(22, Math.round(h * 0.19));
     ctx.font = `900 ${fs}px Arial, Helvetica, sans-serif`;
-    while (ctx.measureText(label).width > w - 44 && fs > 20) {
+    while (ctx.measureText(label).width > w - 36 && fs > 14) {
       fs -= 2;
       ctx.font = `900 ${fs}px Arial, Helvetica, sans-serif`;
     }
 
-    const sx = -120 + phase * (w + 240);
-    const grad = ctx.createLinearGradient(sx - 110, 0, sx + 110, 0);
+    const sx = -100 + phase * (w + 200);
+    const grad = ctx.createLinearGradient(sx - 90, 0, sx + 90, 0);
     grad.addColorStop(0, pal[0]); grad.addColorStop(0.38, pal[1]);
     grad.addColorStop(0.5, pal[2]); grad.addColorStop(0.62, pal[1]); grad.addColorStop(1, pal[3]);
 
+    const mainY = topTxt ? h * 0.50 : (botTxt ? h * 0.45 : h * 0.52);
     ctx.shadowColor = pal[0];
-    ctx.shadowBlur = 18;
+    ctx.shadowBlur = 14;
     ctx.fillStyle = grad;
-    ctx.fillText(label, w / 2, h * 0.5);
+    ctx.fillText(label, w / 2, mainY);
 
     if (botTxt) {
-      ctx.font = '700 16px Arial, Helvetica, sans-serif';
+      ctx.font = `700 ${Math.max(10, Math.round(h * 0.068))}px Arial, Helvetica, sans-serif`;
       ctx.shadowColor = 'rgba(245, 158, 11, 0.85)';
-      ctx.shadowBlur = 10;
+      ctx.shadowBlur = 8;
       ctx.fillStyle = '#fef3c7';
-      ctx.fillText(botTxt, w / 2, h * 0.57);
+      ctx.fillText(botTxt, w / 2, h * 0.70);
     }
     ctx.restore();
   };
 
-  // Original "JESUS IS KING" GIF (Bottom-confined flames + rising sparks, borderless glowing letters)
   window.renderOriginalJikHdGif = function() {
-    const w = 450, h = 800, c = document.createElement('canvas'); c.width = w; c.height = h;
+    const { w, h } = window.getOriginalBannerSize();
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
     const ctx = c.getContext('2d', { willReadFrequently: true }), frames = [];
     const goldPal = ['#f59e0b', '#fef08a', '#ffffff', '#ea580c'];
-    const baseFlames = Array.from({ length: 28 }, (_, i) => ({
-      x: ((i + 0.5) / 28) * w,
-      phase: i * 0.45,
-      r: 34 + (i % 18)
-    }));
-    const sparks = Array.from({ length: 36 }, (_, i) => ({
-      x: ((i * 41) % (w - 30)) + 15,
-      off: i * 0.11,
-      sz: 1.8 + (i % 2.2)
-    }));
+    const baseFlames = Array.from({ length: 28 }, (_, i) => ({ x: ((i + 0.5) / 28) * w, phase: i * 0.45, r: 18 + (i % 12) }));
+    const sparks = Array.from({ length: 34 }, (_, i) => ({ x: ((i * 41) % (w - 24)) + 12, off: i * 0.11, sz: 1.5 + (i % 2) }));
 
     for (let f = 0; f < 10; f++) {
       const ph = f / 10;
       const bg = ctx.createLinearGradient(0, 0, 0, h);
-      bg.addColorStop(0, '#090d16');
-      bg.addColorStop(0.55, '#1e1b4b');
-      bg.addColorStop(0.85, '#451a03');
-      bg.addColorStop(1, '#9a3412');
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, w, h);
+      bg.addColorStop(0, '#090d16'); bg.addColorStop(0.55, '#1e1b4b'); bg.addColorStop(0.85, '#451a03'); bg.addColorStop(1, '#9a3412');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
 
-      // Bottom-confined flames (stays within bottom 36% of height, swaying straight up)
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       baseFlames.forEach(fl => {
         const t = (ph + fl.phase) % 1;
-        const y = h - t * (h * 0.34);
-        const x = fl.x + Math.sin(t * Math.PI * 2 + fl.phase) * 7;
+        const y = h - t * (h * 0.36);
+        const x = fl.x + Math.sin(t * Math.PI * 2 + fl.phase) * 5;
         const rad = fl.r * (1.1 - t * 0.65);
-        const g = ctx.createRadialGradient(x, y, 2, x, y, rad);
+        const g = ctx.createRadialGradient(x, y, 1, x, y, rad);
         g.addColorStop(0, `rgba(254, 240, 138, ${(1 - t) * 0.78})`);
         g.addColorStop(0.5, `rgba(249, 115, 22, ${(1 - t) * 0.55})`);
         g.addColorStop(1, 'rgba(185, 28, 28, 0)');
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill();
       });
-
-      // Gentle upward golden embers
       sparks.forEach(sp => {
         const t = (ph * 1.2 + sp.off) % 1;
-        const y = h - t * (h * 0.68);
-        const x = sp.x + Math.sin(t * Math.PI * 2 + sp.x) * 6;
         ctx.fillStyle = `rgba(254, 240, 138, ${(1 - t) * 0.85})`;
-        ctx.beginPath(); ctx.arc(x, y, sp.sz, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(sp.x + Math.sin(t * Math.PI * 2 + sp.x) * 4, h - t * (h * 0.72), sp.sz, 0, Math.PI * 2); ctx.fill();
       });
       ctx.restore();
 
-      window.stampWhiteLogo(ctx, w);
+      window.stampWhiteLogo(ctx, w, h);
       window.drawBorderlessGlowingText(ctx, w, h, 'JESUS IS KING', '✦ KING OF KINGS & LORD OF LORDS ✦', 'Revelation 19:16 • Forever & Ever', ph, goldPal);
       frames.push(ctx.getImageData(0, 0, w, h));
     }
@@ -8685,19 +8675,17 @@ function renderStorySlide() {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
 
-    // Warm radiant base glow along bottom edge
-    const baseGlow = ctx.createLinearGradient(0, h, 0, h * 0.64);
+    const baseGlow = ctx.createLinearGradient(0, h, 0, h * 0.62);
     baseGlow.addColorStop(0, 'rgba(251, 146, 60, 0.85)');
     baseGlow.addColorStop(0.5, 'rgba(220, 38, 38, 0.45)');
     baseGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = baseGlow;
     ctx.fillRect(0, h * 0.62, w, h * 0.38);
 
-    // 3 layered rows of realistic flickering flame tongues confined to bottom 38%
     const layers = [
-      { count: 11, maxH: h * 0.35, c1: 'rgba(234, 88, 12, 0.72)', c2: 'rgba(185, 28, 28, 0.1)' },
-      { count: 14, maxH: h * 0.26, c1: 'rgba(249, 115, 22, 0.85)', c2: 'rgba(234, 88, 12, 0.15)' },
-      { count: 18, maxH: h * 0.17, c1: 'rgba(254, 249, 195, 0.95)', c2: 'rgba(251, 191, 36, 0.25)' }
+      { count: 14, maxH: h * 0.36, c1: 'rgba(234, 88, 12, 0.72)', c2: 'rgba(185, 28, 28, 0.1)' },
+      { count: 18, maxH: h * 0.27, c1: 'rgba(249, 115, 22, 0.85)', c2: 'rgba(234, 88, 12, 0.15)' },
+      { count: 22, maxH: h * 0.18, c1: 'rgba(254, 249, 195, 0.95)', c2: 'rgba(251, 191, 36, 0.25)' }
     ];
 
     layers.forEach((L, li) => {
@@ -8705,7 +8693,7 @@ function renderStorySlide() {
       for (let i = -1; i <= L.count; i++) {
         const bx = (i + 0.5) * step;
         const wave = Math.sin(ph * Math.PI * 2 + i * 1.7 + li);
-        const sway = Math.cos(ph * Math.PI * 2 + i * 2.3) * 14;
+        const sway = Math.cos(ph * Math.PI * 2 + i * 2.3) * 10;
         const tipY = h - L.maxH * (0.78 + 0.22 * wave);
         const tipX = bx + sway;
         const halfW = step * 0.85;
@@ -8716,9 +8704,9 @@ function renderStorySlide() {
 
         ctx.fillStyle = fg;
         ctx.beginPath();
-        ctx.moveTo(bx - halfW, h + 4);
+        ctx.moveTo(bx - halfW, h + 3);
         ctx.bezierCurveTo(bx - halfW * 0.7, h - L.maxH * 0.45, tipX - halfW * 0.25, tipY + L.maxH * 0.25, tipX, tipY);
-        ctx.bezierCurveTo(tipX + halfW * 0.25, tipY + L.maxH * 0.25, bx + halfW * 0.7, h - L.maxH * 0.45, bx + halfW, h + 4);
+        ctx.bezierCurveTo(tipX + halfW * 0.25, tipY + L.maxH * 0.25, bx + halfW * 0.7, h - L.maxH * 0.45, bx + halfW, h + 3);
         ctx.closePath();
         ctx.fill();
       }
@@ -8727,7 +8715,8 @@ function renderStorySlide() {
   }
 
   window.renderStudioFireGif = function(mainTxt, botTxt) {
-    const w = 450, h = 800, c = document.createElement('canvas'); c.width = w; c.height = h;
+    const { w, h } = window.getOriginalBannerSize();
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
     const ctx = c.getContext('2d', { willReadFrequently: true }), frames = [];
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
 
@@ -8755,7 +8744,7 @@ function renderStorySlide() {
       }
 
       drawRealBottomFlameTongues(ctx, w, h, ph);
-      window.stampWhiteLogo(ctx, w);
+      window.stampWhiteLogo(ctx, w, h);
       window.drawBorderlessGlowingText(ctx, w, h, mainTxt, '', botTxt, ph, pal);
       frames.push(ctx.getImageData(0, 0, w, h));
     }
@@ -8763,6 +8752,7 @@ function renderStorySlide() {
   };
 </script>
 {% endif %}
+
 
 
 
