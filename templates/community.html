@@ -45,6 +45,10 @@
     @keyframes reactBurst { 0% { transform: scale(0.6) translateY(0); opacity: 1; } 60% { transform: scale(1.45) translateY(-16px); opacity: 1; } 100% { transform: scale(1) translateY(-28px); opacity: 0; } }
     .burst-em { position: absolute; top: -6px; right: 12px; font-size: 22px; pointer-events: none; animation: reactBurst 0.75s ease-out forwards; z-index: 30; }
   </style>
+  <style>
+    html, body { position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden; background: #ffffff; color: #050505; display: flex; flex-direction: column; }
+
+  </style>
 </head>
 <body>
   <!-- Facebook Chatbot Top Bar -->
@@ -172,7 +176,9 @@
 
     <!-- Row 2: Full-Width Text Input + Send Button -->
     <div style="display: flex; align-items: center; gap: 7px; width: 100%;">
-      <input type="text" id="msg-input" oninput="onComposerTyping()" onkeydown="if(event.key==='Enter') sendCommunityMessage()" placeholder="Type message or verse (e.g. John 3:16)..." style="flex: 1; min-width: 0; padding: 10px 14px; border: none; border-radius: 20px; background: #f0f2f5; font-size: 14px; outline: none;">
+      <!--<input type="text" id="msg-input" oninput="onComposerTyping()" onkeydown="if(event.key==='Enter') sendCommunityMessage()" placeholder="Type message or verse (e.g. John 3:16)..." style="flex: 1; min-width: 0; padding: 10px 14px; border: none; border-radius: 20px; background: #f0f2f5; font-size: 14px; outline: none;">-->
+      <textarea id="msg-input" rows="1" oninput="onComposerTyping(this)" onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault();sendCommunityMessage();}" placeholder="Message Bible study..." style="flex: 1; min-width: 0; max-height: 110px; padding: 9px 14px; border: none; border-radius: 20px; background: #f0f2f5; font-size: 14px; line-height: 1.35; resize: none; overflow-y: auto; outline: none;"></textarea>
+
       <button type="button" onclick="sendCommunityMessage()" class="fb-icon" style="width: 38px; height: 38px; background: #0084ff; color: #ffffff;" title="Send Message">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
       </button>
@@ -240,34 +246,72 @@
 
     <!-- Device Keyboard Emoji Reaction Modal -->
   <div id="custom-emoji-modal" class="modal-bg" onclick="if(event.target===this) closeModal('custom-emoji-modal')">
-    <div class="modal-card" style="max-width: 320px; text-align: center;">
-      <div style="font-size: 14px; font-weight: 800; color: #0084ff; margin-bottom: 8px;">React with Any Device Emoji</div>
-      <div style="display: flex; justify-content: center; gap: 8px; margin-bottom: 10px; font-size: 22px;">
-        <span onclick="submitCustomEmoji('🙌')" style="cursor:pointer;">🙌</span>
-        <span onclick="submitCustomEmoji('🕊️')" style="cursor:pointer;">🕊️</span>
-        <span onclick="submitCustomEmoji('✝️')" style="cursor:pointer;">✝️</span>
-        <span onclick="submitCustomEmoji('📖')" style="cursor:pointer;">📖</span>
-        <span onclick="submitCustomEmoji('😭')" style="cursor:pointer;">😭</span>
-        <span onclick="submitCustomEmoji('💯')" style="cursor:pointer;">💯</span>
-      </div>
-      <div style="display: flex; gap: 6px;">
-        <input type="text" id="native-emoji-input" maxlength="6" placeholder="Tap here for phone emojis 😊" style="flex: 1; text-align: center; font-size: 20px; padding: 6px; border: 1px solid #cbd5e1; border-radius: 12px;">
-        <button type="button" onclick="submitCustomEmoji(document.getElementById('native-emoji-input').value)" style="background: #0084ff; color: #fff; border: none; border-radius: 12px; padding: 0 14px; font-weight: 800; cursor: pointer;">React</button>
-      </div>
+  <div class="modal-card" style="max-width: 340px; padding: 14px;">
+    <!-- WhatsApp Quick Reaction Bar -->
+    <div style="display: flex; justify-content: space-between; align-items: center; background: #f0f2f5; padding: 6px 10px; border-radius: 24px; margin-bottom: 10px; font-size: 22px;">
+      <span onclick="submitCustomEmoji('🙏')" style="cursor:pointer;">🙏</span>
+      <span onclick="submitCustomEmoji('❤️')" style="cursor:pointer;">❤️</span>
+      <span onclick="submitCustomEmoji('🔥')" style="cursor:pointer;">🔥</span>
+      <span onclick="submitCustomEmoji('👍')" style="cursor:pointer;">👍</span>
+      <span onclick="submitCustomEmoji('😂')" style="cursor:pointer;">😂</span>
+      <span onclick="submitCustomEmoji('😭')" style="cursor:pointer;">😭</span>
+      <button type="button" onclick="closeModal('custom-emoji-modal')" style="border:none;background:#e4e6eb;width:24px;height:24px;border-radius:50%;font-size:11px;font-weight:900;cursor:pointer;">✕</button>
     </div>
+
+    <!-- Icon Search Bar for Internal Emojis -->
+    <div style="display: flex; align-items: center; gap: 6px; background: #f0f2f5; border-radius: 16px; padding: 5px 10px; margin-bottom: 10px;">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#65676b" stroke-width="2.4"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="emoji-search-input" oninput="filterEmojiCatalog(this.value)" placeholder="Search emoji (pray, love, joy, fire, bible)..." style="flex: 1; border: none; background: transparent; font-size: 12.5px; outline: none;">
+    </div>
+
+    <!-- Searchable Emoji Grid -->
+    <div id="emoji-grid-box" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; max-height: 165px; overflow-y: auto; text-align: center; font-size: 22px; padding: 2px;"></div>
   </div>
-  <script>
-    const MY_ID = {{ current_user.id }}, CSRF = '{{ csrf_token() }}', IS_ADMIN = {{ 'true' if current_user.is_admin else 'false' }};
+</div>
+
+<script>
+    const MY_ID = {{ current_user.id }}, MY_NAME = '{{ current_user.username }}', CSRF = '{{ csrf_token() }}', IS_ADMIN = {{ 'true' if current_user.is_admin else 'false' }};
     let currentTopicId = {{ topic.id if topic else 0 }}, isTopicClosed = {{ 'true' if topic and topic.is_closed else 'false' }};
     let lastMsgId = 0, replyState = null, selectedFile = null, activeMediaMode = null, pendingAudioBlob = null;
     let reactTargetMsgId = 0, detectedVerseRef = '';
+    const renderedMsgIds = new Set();
+
+    // Sync exact Android visual viewport height immediately on load & rotation
+    function syncMobileViewport() {
+      const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      document.documentElement.style.height = h + 'px';
+      document.body.style.height = h + 'px';
+      const feed = document.getElementById('chat-feed');
+      if (feed) feed.scrollTop = feed.scrollHeight;
+    }
+    window.addEventListener('resize', syncMobileViewport);
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', syncMobileViewport);
+    document.addEventListener('DOMContentLoaded', syncMobileViewport);
+    syncMobileViewport();
+
+    const emojiCatalog = [
+      ['🙏','pray amen please'],['❤️','heart love'],['🔥','fire spirit'],['👍','thumbs up yes ok'],['😂','laugh joy lol'],['😭','cry tears'],['😮','wow shock'],
+      ['🙌','praise hands hallelujah'],['🕊️','dove peace spirit'],['✝️','cross jesus'],['📖','bible word scripture'],['👑','king crown'],['✨','glory shine'],['💯','hundred true'],
+      ['😊','smile happy'],['🥰','love bless'],['😇','angel halo'],['🤝','agree fellowship'],['👏','clap applause'],['💪','strength power'],['🌟','star light'],
+      ['🎶','sing music worship'],['🎵','song melody'],['⛪','church parish'],['🕯️','candle light'],['🌿','olive peace'],['🦁','lion judah'],['🐑','lamb sheep'],
+      ['😢','sad'],['🤔','think question'],['🎉','celebrate'],['💐','flower'],['🌍','world'],['☀️','sun morning'],['🌈','rainbow promise']
+    ];
+
+    window.filterEmojiCatalog = function(q = '') {
+      const term = q.trim().toLowerCase();
+      const box = document.getElementById('emoji-grid-box');
+      if (!box) return;
+      const filtered = term ? emojiCatalog.filter(x => x[1].includes(term) || x[0].includes(term)) : emojiCatalog;
+      box.innerHTML = filtered.map(x => `<span onclick="submitCustomEmoji('${x[0]}')" style="cursor:pointer;padding:4px;border-radius:8px;">${x[0]}</span>`).join('')
+        || '<div style="grid-column:1/-1;font-size:12px;color:#65676b;padding:10px;">No matching emoji</div>';
+    };
 
     window.openModal = id => { document.getElementById(id).style.display = 'flex'; };
     window.closeModal = id => { document.getElementById(id).style.display = 'none'; };
     window.showToast = msg => {
       const t = document.getElementById('chat-toast');
       t.innerText = msg; t.style.display = 'block';
-      setTimeout(() => { t.style.display = 'none'; }, 3400);
+      setTimeout(() => { t.style.display = 'none'; }, 3200);
     };
 
     window.copyMsgText = function(txt) {
@@ -294,7 +338,6 @@
       rowEl.style.background = '#dbeafe';
       rowEl.style.borderRadius = '14px';
       rowEl.style.padding = '4px';
-      setTimeout(() => { if (replyState) rowEl.style.background = '#eff6ff'; }, 900);
     };
 
     function attachSwipeReply(rowEl, username, previewTxt) {
@@ -302,30 +345,22 @@
       rowEl.addEventListener('touchstart', e => { startX = e.touches[0].clientX; }, { passive: true });
       rowEl.addEventListener('touchmove', e => {
         dx = Math.max(0, Math.min(80, e.touches[0].clientX - startX));
-        if (dx > 8) {
-          rowEl.style.transform = `translateX(${dx}px)`;
-          rowEl.style.background = '#dbeafe';
-          rowEl.style.borderRadius = '14px';
-        }
+        if (dx > 8) { rowEl.style.transform = `translateX(${dx}px)`; rowEl.style.background = '#dbeafe'; rowEl.style.borderRadius = '14px'; }
       }, { passive: true });
       rowEl.addEventListener('touchend', () => {
         rowEl.style.transform = 'translateX(0)';
-        if (dx > 48 && !isTopicClosed) {
-          window.highlightMessageRow(rowEl);
-          window.setReplyQuote(username, previewTxt);
-        } else {
-          rowEl.style.background = 'transparent';
-        }
+        if (dx > 48 && !isTopicClosed) { window.highlightMessageRow(rowEl); window.setReplyQuote(username, previewTxt); }
+        else rowEl.style.background = 'transparent';
         dx = 0;
       });
     }
 
     window.openCustomEmojiReact = msgId => {
       reactTargetMsgId = msgId;
-      const inp = document.getElementById('native-emoji-input');
+      const inp = document.getElementById('emoji-search-input');
       if (inp) inp.value = '';
+      window.filterEmojiCatalog('');
       window.openModal('custom-emoji-modal');
-      setTimeout(() => inp && inp.focus(), 120);
     };
 
     window.submitCustomEmoji = async em => {
@@ -339,11 +374,15 @@
       if (res.ok) window.loadMessages(true);
     };
 
-    window.appendMessageBubble = function(m) {
+    window.appendMessageBubble = function(m, tempEl = null) {
+      // Strictly prevent duplicate messages in chat UI
+      if (m.id && renderedMsgIds.has(m.id)) return;
+      if (m.id) renderedMsgIds.add(m.id);
+
       const feed = document.getElementById('chat-feed'), mine = m.user_id === MY_ID;
-      const row = document.createElement('div');
+      const row = tempEl || document.createElement('div');
       row.className = `msg-row ${mine ? 'mine' : 'other'}`;
-      row.dataset.search = `${m.username} ${m.body} ${m.file_name}`.toLowerCase();
+      row.dataset.search = `${m.username} ${m.body} ${m.file_name || ''}`.toLowerCase();
 
       let media = '';
       if (m.media_type === 'image') media = `<img src="${m.media_url}" style="width:100%;max-height:210px;object-fit:cover;border-radius:12px;margin:4px 0;">`;
@@ -352,7 +391,7 @@
       else if (m.media_type === 'doc') media = `<a href="${m.media_url}" target="_blank" style="display:flex;align-items:center;gap:6px;background:rgba(0,0,0,0.12);padding:7px 10px;border-radius:10px;color:inherit;text-decoration:none;font-weight:800;font-size:12px;margin:4px 0;">📄 ${m.file_name} ⬇</a>`;
 
       const rep = m.reply_to_user ? `<div style="background:rgba(0,0,0,0.1);border-left:3px solid #f59e0b;padding:4px 8px;border-radius:8px;font-size:11px;margin-bottom:5px;"><b>${m.reply_to_user}</b>: ${m.reply_to_text}</div>` : '';
-      const linked = window.linkifyAppOnly(m.body, mine);
+      const linked = window.linkifyAppOnly(m.body || '', mine);
       const rxKeys = Object.keys(m.reactions || {});
 
       row.innerHTML = `
@@ -360,16 +399,18 @@
         <div class="bubble">${rep}${media}<div>${linked}</div></div>
         <div style="display:flex;gap:4px;align-items:center;margin-top:3px;flex-wrap:wrap;">
           ${rxKeys.map(em => `<span onclick="sendReaction(${m.id},'${em}',this)" style="cursor:pointer;background:#f0f2f5;border:1px solid #e4e6eb;padding:1px 6px;border-radius:12px;font-size:11px;">${em} <b>${m.reactions[em]}</b></span>`).join('')}
-          <span onclick="openCustomEmojiReact(${m.id})" title="More Phone Emojis" style="cursor:pointer;background:#e7f3ff;color:#0084ff;padding:1px 6px;border-radius:12px;font-size:11px;font-weight:900;">😊+</span>
-          ${!isTopicClosed ? `<span onclick="highlightMessageRow(this.closest('.msg-row'));setReplyQuote('${m.username.replace(/'/g,'')}','${(m.body || m.file_name).slice(0,55).replace(/'/g,'')}')" style="cursor:pointer;padding:2px 6px;font-size:11px;color:#0084ff;font-weight:800;">↩</span>` : ''}
+          ${m.id ? `<span onclick="openCustomEmojiReact(${m.id})" style="cursor:pointer;background:#e7f3ff;color:#0084ff;padding:1px 6px;border-radius:12px;font-size:11px;font-weight:900;">😊+</span>` : ''}
+          ${!isTopicClosed && m.id ? `<span onclick="highlightMessageRow(this.closest('.msg-row'));setReplyQuote('${m.username.replace(/'/g,'')}','${(m.body || m.file_name || '').slice(0,55).replace(/'/g,'')}')" style="cursor:pointer;padding:2px 6px;font-size:11px;color:#0084ff;font-weight:800;">↩</span>` : ''}
           ${m.body ? `<span onclick="copyMsgText(\`${m.body.replace(/`/g,'')}\`)" style="cursor:pointer;padding:2px 6px;font-size:11px;color:#65676b;font-weight:800;">📋</span>` : ''}
         </div>`;
       attachSwipeReply(row, m.username, (m.body || m.file_name || 'Media').slice(0, 55));
-      feed.appendChild(row);
+      if (!tempEl) feed.appendChild(row);
       feed.scrollTop = feed.scrollHeight;
+      return row;
     };
   </script>
-    <script>
+
+  <script>
     function syncComposerLocks() {
       const lockOther = Boolean(activeMediaMode);
       const setLock = (id, locked) => {
@@ -381,6 +422,12 @@
       setLock('btn-tool-doc', lockOther && activeMediaMode !== 'doc');
       setLock('btn-tool-media', lockOther && activeMediaMode !== 'media');
       setLock('voice-rec-btn', lockOther && activeMediaMode !== 'audio');
+    }
+
+    function autoGrowInput(el) {
+      if (!el) return;
+      el.style.height = 'auto';
+      el.style.height = Math.min(el.scrollHeight, 110) + 'px';
     }
 
     window.updateLivePreview = function() {
@@ -398,10 +445,8 @@
 
     window.handleMediaPick = (inp, mode) => {
       if (!inp.files || !inp.files[0]) return;
-      selectedFile = inp.files[0];
-      activeMediaMode = mode;
-      syncComposerLocks();
-      window.updateLivePreview();
+      selectedFile = inp.files[0]; activeMediaMode = mode;
+      syncComposerLocks(); window.updateLivePreview();
     };
 
     window.clearPendingAttachment = () => {
@@ -421,15 +466,15 @@
     };
 
     window.clearReplyQuote = () => {
-      replyState = null;
-      document.getElementById('reply-bar').style.display = 'none';
+      replyState = null; document.getElementById('reply-bar').style.display = 'none';
       document.querySelectorAll('.msg-row').forEach(r => { r.style.background = 'transparent'; });
       window.updateLivePreview();
     };
 
-    window.onComposerTyping = function() {
+    window.onComposerTyping = function(el) {
+      autoGrowInput(el);
       window.updateLivePreview();
-      const val = document.getElementById('msg-input').value;
+      const val = el.value;
       const match = val.match(/\b([1-3]?\s?[A-Za-z]{3,15})\s+(\d{1,3}:\d{1,3}(?:-\d{1,3})?)\b/);
       const bar = document.getElementById('verse-suggest-bar');
       if (match && !val.includes(`📖 ${match[0]}`)) {
@@ -454,6 +499,7 @@
       if (data && data.text) {
         const inp = document.getElementById('msg-input');
         inp.value = `${inp.value.trim()} 📖 ${data.reference}: "${data.text.replace(/\s+/g, ' ').trim()}"`.trim();
+        autoGrowInput(inp);
         document.getElementById('verse-suggest-bar').style.display = 'none';
         document.getElementById('bible-drawer').style.display = 'none';
         window.updateLivePreview();
@@ -464,17 +510,29 @@
 
     window.attachDetectedVerse = () => searchAndAttachVerse(detectedVerseRef);
 
+    let isFetching = false;
     window.loadMessages = async function(reset = false) {
-      if (reset) { lastMsgId = 0; document.getElementById('chat-feed').innerHTML = ''; }
-      const res = await fetch(`/api/community/messages?topic_id=${currentTopicId}&after=${lastMsgId}`);
-      const list = await res.json();
-      list.forEach(m => { lastMsgId = Math.max(lastMsgId, m.id); window.appendMessageBubble(m); });
+      if (isFetching && !reset) return;
+      isFetching = true;
+      try {
+        if (reset) {
+          lastMsgId = 0; renderedMsgIds.clear();
+          document.getElementById('chat-feed').innerHTML = '';
+        }
+        const res = await fetch(`/api/community/messages?topic_id=${currentTopicId}&after=${lastMsgId}`);
+        const list = await res.json();
+        list.forEach(m => { lastMsgId = Math.max(lastMsgId, m.id); window.appendMessageBubble(m); });
+      } finally {
+        isFetching = false;
+      }
     };
 
+    // Instant Socket-Speed Optimistic Send (0ms UI display + deduplicated server sync)
     window.sendCommunityMessage = async function() {
       const inp = document.getElementById('msg-input'), text = inp.value.trim();
       const urls = text.match(/(https?:\/\/[^\s]+|www\.[^\s]+)/gi) || [];
       if (urls.some(u => !u.startsWith(window.location.origin))) { window.showToast('Only links from this app are allowed.'); return; }
+      if (!text && !selectedFile && !pendingAudioBlob) return;
 
       const fd = new FormData();
       fd.append('body', text);
@@ -482,10 +540,25 @@
       if (pendingAudioBlob) fd.append('media', pendingAudioBlob, 'voice-note.webm');
       else if (selectedFile) fd.append('media', selectedFile);
 
+      // Render bubble instantaneously before network finishes
+      const optimisticRow = (!selectedFile && !pendingAudioBlob) ? window.appendMessageBubble({
+        id: 0, user_id: MY_ID, username: MY_NAME, is_admin: IS_ADMIN, body: text,
+        reply_to_user: replyState ? replyState.user : '', reply_to_text: replyState ? replyState.text : '',
+        reactions: { '🙏': 0, '❤️': 0, '🔥': 0 }, time: 'Sending...'
+      }) : null;
+
+      inp.value = ''; autoGrowInput(inp);
+      window.clearPendingAttachment(); window.clearReplyQuote();
+
       const res = await fetch('/api/community/messages', { method: 'POST', headers: { 'X-CSRFToken': CSRF }, body: fd });
       const data = await res.json();
-      if (!res.ok) { window.showToast(data.error || 'Failed to send'); return; }
-      inp.value = ''; window.clearPendingAttachment(); window.clearReplyQuote(); window.loadMessages();
+      if (!res.ok) {
+        if (optimisticRow) optimisticRow.remove();
+        window.showToast(data.error || 'Failed to send');
+        return;
+      }
+      if (optimisticRow) optimisticRow.remove();
+      await window.loadMessages();
     };
 
     window.sendReaction = async (id, emoji, el) => {
@@ -529,56 +602,52 @@
       window.loadStudiesArchive(document.getElementById('archive-search-input')?.value || '');
     };
 
-
     window.selectArchiveStudy = (id, title, ref, desc, closed) => {
-      currentTopicId = id; isTopicClosed = closed; window.closeModal('archive-modal');
-      document.getElementById('topic-title-text').innerText = title;
-      document.getElementById('topic-ref-badge').innerText = ref ? `• ${ref}` : '';
-      document.getElementById('study-status-pill').innerText = closed ? '🔒 CLOSED ARCHIVE' : '📌 LIVE DISCUSSION';
-      document.getElementById('modal-topic-title').innerText = title;
-      document.getElementById('modal-topic-ref').innerText = ref;
-      document.getElementById('modal-topic-desc').innerText = desc;
-      document.getElementById('composer-bar').style.display = closed ? 'none' : 'flex';
-      document.getElementById('closed-study-bar').style.display = closed ? 'flex' : 'none';
-      window.loadMessages(true);
+    currentTopicId = id; isTopicClosed = closed; window.closeModal('archive-modal');
+    document.getElementById('topic-title-text').innerText = title;
+    document.getElementById('topic-ref-badge').innerText = ref ? • ${ref} : '';
+    document.getElementById('study-status-pill').innerText = closed ? '🔒 CLOSED ARCHIVE' : '📌 LIVE DISCUSSION';
+    document.getElementById('modal-topic-title').innerText = title;
+    document.getElementById('modal-topic-ref').innerText = ref;
+    document.getElementById('modal-topic-desc').innerText = desc;
+    document.getElementById('composer-bar').style.display = closed ? 'none' : 'flex';
+    document.getElementById('closed-study-bar').style.display = closed ? 'flex' : 'none';
+    window.loadMessages(true);
     };
-
     window.saveNewTopic = async () => {
-      const title = document.getElementById('new-topic-input').value.trim();
-      const scripture_ref = document.getElementById('new-topic-ref').value.trim();
-      const description = document.getElementById('new-topic-desc').value.trim();
-      if (!title) return;
-        const res = await fetch('/api/community/topic', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF }, body: JSON.stringify({ title, scripture_ref, description }) });
-        if (res.ok) window.location.reload();
-        };
-        window.closeCurrentStudy = async () => {
-        if (!confirm('Close this Bible study discussion?')) return;
-        await fetch('/api/community/topic', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF }, body: JSON.stringify({ action: 'close', topic_id: currentTopicId }) });
-        window.location.reload();
-        };
-        let mediaRec = null, audioChunks = [];
-        window.toggleVoiceNoteRecord = async () => {
-        const btn = document.getElementById('voice-rec-btn'), pill = document.getElementById('rec-status-pill');
-        if (mediaRec && mediaRec.state === 'recording') {
-        mediaRec.stop(); btn.style.background = '#f0f2f5'; btn.style.color = '#0084ff'; pill.style.display = 'none';
-        return;
-        }
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        mediaRec = new MediaRecorder(stream); audioChunks = [];
-        activeMediaMode = 'audio'; syncComposerLocks();
-        mediaRec.ondataavailable = e => audioChunks.push(e.data);
-        mediaRec.onstop = () => {
-        stream.getTracks().forEach(t => t.stop());
-        pendingAudioBlob = new Blob(audioChunks, { type: 'audio/webm' });
-        window.updateLivePreview();
-        };
-        mediaRec.start(); btn.style.background = '#dc2626'; btn.style.color = '#ffffff'; pill.style.display = 'inline';
-        };
-        window.loadMessages();
-        setInterval(() => { if (!isTopicClosed) window.loadMessages(); }, 4000);
+    const title = document.getElementById('new-topic-input').value.trim();
+    const scripture_ref = document.getElementById('new-topic-ref').value.trim();
+    const description = document.getElementById('new-topic-desc').value.trim();
+    if (!title) return;
+    const res = await fetch('/api/community/topic', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF }, body: JSON.stringify({ title, scripture_ref, description }) });
+    if (res.ok) window.location.reload();
+    };
+    window.closeCurrentStudy = async () => {
+    if (!confirm('Close this Bible study discussion?')) return;
+    await fetch('/api/community/topic', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF }, body: JSON.stringify({ action: 'close', topic_id: currentTopicId }) });
+    window.location.reload();
+    };
+    let mediaRec = null, audioChunks = [];
+    window.toggleVoiceNoteRecord = async () => {
+    const btn = document.getElementById('voice-rec-btn'), pill = document.getElementById('rec-status-pill');
+    if (mediaRec && mediaRec.state === 'recording') {
+    mediaRec.stop(); btn.style.background = '#f0f2f5'; btn.style.color = '#0084ff'; pill.style.display = 'none';
+    return;
+    }
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    mediaRec = new MediaRecorder(stream); audioChunks = [];
+    activeMediaMode = 'audio'; syncComposerLocks();
+    mediaRec.ondataavailable = e => audioChunks.push(e.data);
+    mediaRec.onstop = () => {
+    stream.getTracks().forEach(t => t.stop());
+    pendingAudioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+    window.updateLivePreview();
+    };
+    mediaRec.start(); btn.style.background = '#dc2626'; btn.style.color = '#ffffff'; pill.style.display = 'inline';
+    };
+    window.loadMessages();
+    setInterval(() => { if (!isTopicClosed) window.loadMessages(); }, 1800);
 
-
-        
 </script>
 </body>
 </html>
