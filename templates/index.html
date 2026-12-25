@@ -8490,33 +8490,51 @@ function renderStorySlide() {
 {% if current_user.is_authenticated and current_user.is_admin %}
 <script>
   window.makeGifBlob = function(frames, w, h, delayCs = 7) {
+    const hist = new Uint32Array(32768);
+    frames.forEach(img => {
+      const d = img.data;
+      for (let i = 0; i < d.length; i += 12) hist[((d[i] >> 3) << 10) | ((d[i+1] >> 3) << 5) | (d[i+2] >> 3)]++;
+    });
+    const used = [];
+    for (let k = 0; k < 32768; k++) if (hist[k]) used.push({ k, c: hist[k] });
+    used.sort((a, b) => b.c - a.c);
+    const top = used.slice(0, 256);
+    if (!top.length) top.push({ k: 0, c: 1 });
+
+    const pR = new Uint8Array(256), pG = new Uint8Array(256), pB = new Uint8Array(256), lut = new Uint8Array(32768);
+    top.forEach((b, i) => {
+      pR[i] = ((b.k >> 10) & 31) * 255 / 31; pG[i] = ((b.k >> 5) & 31) * 255 / 31; pB[i] = (b.k & 31) * 255 / 31;
+    });
+    used.forEach(u => {
+      const r = ((u.k >> 10) & 31) * 255 / 31, g = ((u.k >> 5) & 31) * 255 / 31, b = (u.k & 31) * 255 / 31;
+      let bi = 0, bd = 1e9;
+      for (let i = 0; i < top.length; i++) {
+        const dist = (r - pR[i]) ** 2 + (g - pG[i]) ** 2 + (b - pB[i]) ** 2;
+        if (dist < bd) { bd = dist; bi = i; if (!dist) break; }
+      }
+      lut[u.k] = bi;
+    });
+
     const out = [], putStr = s => { for (let i = 0; i < s.length; i++) out.push(s.charCodeAt(i)); };
     const put16 = v => out.push(v & 255, (v >> 8) & 255);
     putStr('GIF89a'); put16(w); put16(h); out.push(0xf7, 0, 0);
-    for (let i = 0; i < 256; i++) out.push(((i >> 5) & 7) * 36, ((i >> 2) & 7) * 36, (i & 3) * 85);
+    for (let i = 0; i < 256; i++) out.push(pR[i], pG[i], pB[i]);
     out.push(0x21, 0xff, 0x0b); putStr('NETSCAPE2.0'); out.push(3, 1, 0, 0, 0);
 
     frames.forEach(img => {
-      out.push(0x21, 0xf9, 4, 0); put16(delayCs); out.push(0, 0, 0x2c);
-      put16(0); put16(0); put16(w); put16(h); out.push(0, 8);
+      out.push(0x21, 0xf9, 4, 0); put16(delayCs); out.push(0, 0, 0x2c, 0, 0, 0, 0); put16(w); put16(h); out.push(0, 8);
       const d = img.data, bytes = [];
       let buf = 0, bits = 0, cnt = 0;
-      const push9 = c => {
-        buf |= (c << bits); bits += 9;
-        while (bits >= 8) { bytes.push(buf & 255); buf >>= 8; bits -= 8; }
-      };
+      const push9 = c => { buf |= (c << bits); bits += 9; while (bits >= 8) { bytes.push(buf & 255); buf >>= 8; bits -= 8; } };
       push9(256);
       for (let p = 0; p < w * h; p++) {
         const o = p * 4;
-        push9(((d[o] >> 5) << 5) | ((d[o + 1] >> 5) << 2) | (d[o + 2] >> 6));
+        push9(lut[((d[o] >> 3) << 10) | ((d[o+1] >> 3) << 5) | (d[o+2] >> 3)]);
         if (++cnt >= 124) { push9(256); cnt = 0; }
       }
       push9(257);
       if (bits > 0) bytes.push(buf & 255);
-      for (let i = 0; i < bytes.length; i += 255) {
-        const sub = bytes.slice(i, i + 255);
-        out.push(sub.length, ...sub);
-      }
+      for (let i = 0; i < bytes.length; i += 255) { const sub = bytes.slice(i, i + 255); out.push(sub.length, ...sub); }
       out.push(0);
     });
     out.push(0x3b);
@@ -8530,13 +8548,11 @@ function renderStorySlide() {
   window.gifState = { mode: 'fire', bgImg: null, styleIdx: 0, whiteLogo: null };
 
   (function() {
-    const img = new Image();
-    img.src = '/static/icon-192.png';
+    const img = new Image(); img.src = '/static/icon-192.png';
     img.onload = function() {
-      const c = document.createElement('canvas'); c.width = 64; c.height = 64;
-      const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, 64, 64);
-      const id = ctx.getImageData(0, 0, 64, 64), d = id.data;
-      const r0 = d[0], g0 = d[1], b0 = d[2], a0 = d[3];
+      const c = document.createElement('canvas'); c.width = 72; c.height = 72;
+      const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, 72, 72);
+      const id = ctx.getImageData(0, 0, 72, 72), d = id.data, r0 = d[0], g0 = d[1], b0 = d[2], a0 = d[3];
       for (let i = 0; i < d.length; i += 4) {
         if (a0 > 20 && Math.abs(d[i]-r0) + Math.abs(d[i+1]-g0) + Math.abs(d[i+2]-b0) < 55) d[i+3] = 0;
         else if (d[i+3] > 20) { d[i] = 255; d[i+1] = 255; d[i+2] = 255; }
@@ -8547,8 +8563,57 @@ function renderStorySlide() {
     };
   })();
 
-  window.renderFireGif = function(mainTxt, topTxt, botTxt, allowCustomBg) {
-    const w = 360, h = 200, fw = 120, fh = 68, heat = new Uint8Array(fw * fh);
+  function drawWhiteLogoTopRight(ctx, w) {
+    if (!window.gifState.whiteLogo) return;
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 6;
+    ctx.drawImage(window.gifState.whiteLogo, w - 36 - 16, 16, 36, 36);
+    ctx.restore();
+  }
+
+  // 1. Former "JESUS IS KING" Card GIF (Radial Flames + Golden Embers, 9:16 WhatsApp Status)
+  window.renderFormerJikGif = function() {
+    const w = 270, h = 480, c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d', { willReadFrequently: true }), frames = [];
+    const pts = Array.from({ length: 48 }, (_, i) => ({ x: (i * 29) % w, y: (i * 47) % h, sz: 10 + (i % 14), emb: i % 3 === 0 }));
+
+    for (let f = 0; f < 10; f++) {
+      const ph = f / 10;
+      const bg = ctx.createRadialGradient(w / 2, h * 0.72, 12, w / 2, h * 0.5, h * 0.65);
+      bg.addColorStop(0, '#9a3412'); bg.addColorStop(0.5, '#1e1b4b'); bg.addColorStop(1, '#090d16');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+      ctx.globalCompositeOperation = 'lighter';
+      pts.forEach(p => {
+        const y = h - (((ph * h * 1.3) + p.y) % (h + 20)), x = p.x + Math.sin(ph * 6.28 + p.x) * 8;
+        if (p.emb) { ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(x, y, 2.2, 0, 6.28); ctx.fill(); }
+        else {
+          const g = ctx.createRadialGradient(x, y, 1, x, y, p.sz);
+          g.addColorStop(0, 'rgba(254,240,138,0.8)'); g.addColorStop(0.5, 'rgba(249,115,22,0.5)'); g.addColorStop(1, 'rgba(185,28,28,0)');
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, p.sz, 0, 6.28); ctx.fill();
+        }
+      });
+      ctx.globalCompositeOperation = 'source-over';
+      drawWhiteLogoTopRight(ctx, w);
+
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '800 10.5px Arial, sans-serif'; ctx.fillStyle = '#fde68a';
+      ctx.fillText('✦ KING OF KINGS & LORD OF LORDS ✦', w / 2, h * 0.41);
+
+      const sg = ctx.createLinearGradient(-80 + ph * (w + 160), 0, 80 + ph * (w + 160), 0);
+      sg.addColorStop(0, '#f59e0b'); sg.addColorStop(0.45, '#fef08a'); sg.addColorStop(0.5, '#ffffff'); sg.addColorStop(1, '#ea580c');
+      ctx.font = '900 28px Arial, sans-serif'; ctx.strokeStyle = '#000'; ctx.lineWidth = 5;
+      ctx.strokeText('JESUS IS KING', w / 2, h * 0.49); ctx.fillStyle = sg; ctx.fillText('JESUS IS KING', w / 2, h * 0.49);
+
+      ctx.font = '700 11.5px Arial, sans-serif'; ctx.fillStyle = '#fef3c7';
+      ctx.fillText('Revelation 19:16 • Forever & Ever', w / 2, h * 0.56);
+      frames.push(ctx.getImageData(0, 0, w, h));
+    }
+    return window.makeGifBlob(frames, w, h, 8);
+  };
+
+  // 2. New Studio GIF (Sharp Image + Roaring Fire + Custom Letters, 9:16 WhatsApp Status)
+  window.renderStudioFireGif = function(mainTxt, botTxt) {
+    const w = 270, h = 480, fw = 90, fh = 160, heat = new Uint8Array(fw * fh);
     const fc = document.createElement('canvas'); fc.width = fw; fc.height = fh;
     const fctx = fc.getContext('2d'), fid = fctx.createImageData(fw, fh);
     const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -8561,48 +8626,45 @@ function renderStorySlide() {
       for (let y = 0; y < fh - 1; y++) {
         for (let x = 0; x < fw; x++) {
           const sx = Math.min(fw - 1, Math.max(0, x + Math.floor(Math.random() * 3) - 1));
-          const v = heat[(y + 1) * fw + sx] - (Math.floor(Math.random() * 4) + 2);
+          const v = heat[(y + 1) * fw + sx] - (Math.floor(Math.random() * 3) + 1);
           heat[y * fw + x] = v > 0 ? v : 0;
         }
       }
       for (let p = 0; p < fw * fh; p++) {
         const v = heat[p], o = p * 4;
-        fid.data[o] = v > 20 ? Math.min(255, v * 1.4) : 0;
-        fid.data[o+1] = v > 90 ? Math.min(255, (v - 90) * 1.6) : 0;
-        fid.data[o+2] = v > 180 ? (v - 180) * 3 : 0;
-        fid.data[o+3] = v > 20 ? 245 : 0;
+        fid.data[o] = v > 20 ? Math.min(255, v * 1.4) : 0; fid.data[o+1] = v > 90 ? Math.min(255, (v - 90) * 1.6) : 0;
+        fid.data[o+2] = v > 180 ? (v - 180) * 3 : 0; fid.data[o+3] = v > 20 ? 240 : 0;
       }
       fctx.putImageData(fid, 0, 0);
     };
 
-    for (let k = 0; k < 22; k++) stepFire();
+    for (let k = 0; k < 45; k++) stepFire();
     const frames = [];
     for (let f = 0; f < 10; f++) {
       stepFire();
       ctx.fillStyle = '#070302'; ctx.fillRect(0, 0, w, h);
-      if (allowCustomBg && window.gifState.bgImg && window.gifState.mode !== 'fire') {
-        try { ctx.drawImage(window.gifState.bgImg, 0, 0, w, h); ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(0, 0, w, h); } catch (e) {}
+      const bgImg = window.gifState.bgImg;
+      if (bgImg && window.gifState.mode !== 'fire') {
+        const iw = bgImg.naturalWidth || bgImg.width, ih = bgImg.naturalHeight || bgImg.height;
+        const sc = Math.max(w / iw, h / ih), dw = iw * sc, dh = ih * sc;
+        ctx.drawImage(bgImg, (w - dw) / 2, (h - dh) / 2, dw, dh);
+        ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.fillRect(0, 0, w, h);
       }
-      ctx.globalCompositeOperation = (allowCustomBg && window.gifState.bgImg && window.gifState.mode !== 'fire') ? 'screen' : 'source-over';
+      ctx.globalCompositeOperation = (bgImg && window.gifState.mode !== 'fire') ? 'screen' : 'source-over';
       ctx.drawImage(fc, 0, 0, w, h);
       ctx.globalCompositeOperation = 'source-over';
-
-      // Top-right white logo & white SA FEED text with 14px margin
-      ctx.fillStyle = '#ffffff'; ctx.textAlign = 'right'; ctx.font = '900 10px Arial, sans-serif';
-      if (window.gifState.whiteLogo) { ctx.drawImage(window.gifState.whiteLogo, w - 44, 12, 30, 30); ctx.fillText('SA FEED', w - 48, 30); }
-      else ctx.fillText('SA FEED', w - 14, 24);
+      drawWhiteLogoTopRight(ctx, w);
 
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-      if (topTxt) { ctx.font = '800 10.5px Arial, sans-serif'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.strokeText(topTxt, w/2, 62); ctx.fillStyle = '#fde68a'; ctx.fillText(topTxt, w/2, 62); }
-      let fs = 32; ctx.font = `900 ${fs}px Arial, sans-serif`;
-      while (ctx.measureText(mainTxt).width > w - 30 && fs > 14) { fs -= 2; ctx.font = `900 ${fs}px Arial, sans-serif`; }
-      const g = ctx.createLinearGradient(-100 + (f / 10) * (w + 200), 0, 60 + (f / 10) * (w + 200), 0);
+      let fs = 28; ctx.font = `900 ${fs}px Arial, sans-serif`;
+      while (ctx.measureText(mainTxt).width > w - 26 && fs > 13) { fs -= 2; ctx.font = `900 ${fs}px Arial, sans-serif`; }
+      const g = ctx.createLinearGradient(-80 + (f / 10) * (w + 160), 0, 80 + (f / 10) * (w + 160), 0);
       g.addColorStop(0, pal[0]); g.addColorStop(0.4, pal[1]); g.addColorStop(0.5, pal[2]); g.addColorStop(1, pal[3]);
-      ctx.strokeStyle = '#000'; ctx.lineWidth = 5; ctx.strokeText(mainTxt, w/2, 102); ctx.fillStyle = g; ctx.fillText(mainTxt, w/2, 102);
-      if (botTxt) { ctx.font = '800 11.5px Arial, sans-serif'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.strokeText(botTxt, w/2, 144); ctx.fillStyle = '#fef08a'; ctx.fillText(botTxt, w/2, 144); }
+      ctx.strokeStyle = '#000'; ctx.lineWidth = 5; ctx.strokeText(mainTxt, w / 2, h * 0.5); ctx.fillStyle = g; ctx.fillText(mainTxt, w / 2, h * 0.5);
+      if (botTxt) { ctx.font = '800 12px Arial, sans-serif'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3.5; ctx.strokeText(botTxt, w / 2, h * 0.57); ctx.fillStyle = '#fef08a'; ctx.fillText(botTxt, w / 2, h * 0.57); }
       frames.push(ctx.getImageData(0, 0, w, h));
     }
-    return window.makeGifBlob(frames, w, h, 7);
+    return window.makeGifBlob(frames, w, h, 8);
   };
 </script>
 {% endif %}
@@ -8638,7 +8700,7 @@ function renderStorySlide() {
     const q = (document.getElementById('gif-bg-search-input')?.value || '').trim();
     if (!q) return;
     const api = ['https:', '', ['en', 'wikipedia', 'org'].join('.'), 'w', 'api.php'].join('/');
-    const res = await fetch(`${api}?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=1&prop=pageimages&format=json&pithumbsize=600&origin=*`);
+    const res = await fetch(`${api}?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=1&prop=pageimages&format=json&pithumbsize=800&origin=*`);
     const data = await res.json(), pages = data?.query?.pages ? Object.values(data.query.pages) : [];
     if (pages[0]?.thumbnail?.source) {
       const i = new Image(); i.crossOrigin = 'anonymous';
@@ -8650,21 +8712,21 @@ function renderStorySlide() {
   window.buildAdminAnimatedGif = () => {
     const m = (document.getElementById('gif-banner-text')?.value || 'JESUS IS KING').trim();
     const s = (document.getElementById('gif-sub-text')?.value || '').trim();
-    const blob = window.renderFireGif(m, '', s, true);
+    const blob = window.renderStudioFireGif(m, s);
     const prev = document.getElementById('admin-gif-preview');
-    if (prev) { prev.src = URL.createObjectURL(blob); prev.style.display = 'block'; }
+    if (prev) { prev.src = URL.createObjectURL(blob); prev.style.display = 'block'; prev.style.maxHeight = '260px'; prev.style.width = 'auto'; }
     const st = document.getElementById('gif-studio-status');
-    if (st) st.innerText = `HD .GIF ready (${Math.round(blob.size / 1024)} KB)`;
+    if (st) st.innerText = `WhatsApp Status 9:16 .GIF (${Math.round(blob.size / 1024)} KB)`;
   };
 
   window.downloadAdminGif = () => {
     const m = (document.getElementById('gif-banner-text')?.value || 'JESUS IS KING').trim();
     const s = (document.getElementById('gif-sub-text')?.value || '').trim();
-    saveGifFile(window.renderFireGif(m, '', s, true), `safeed-${Date.now()}.gif`);
+    saveGifFile(window.renderStudioFireGif(m, s), `safeed-status-${Date.now()}.gif`);
   };
 
   window.downloadJesusIsKingBannerGif = () => {
-    saveGifFile(window.renderFireGif('JESUS IS KING', 'KING OF KINGS & LORD OF LORDS', 'Revelation 19:16', false), 'jesus-is-king.gif');
+    saveGifFile(window.renderFormerJikGif(), 'jesus-is-king-status.gif');
   };
 
   document.addEventListener('DOMContentLoaded', window.buildAdminAnimatedGif);
