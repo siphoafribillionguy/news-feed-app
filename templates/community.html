@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Bible Study Community • SA Feed</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #f0f4f9; color: #0f172a; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+    .top-bar { background: linear-gradient(135deg, #0866ff, #4f46e5); color: #fff; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 10px rgba(8,102,255,0.25); z-index: 10; }
+    .icon-btn { width: 34px; height: 34px; border-radius: 50%; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+    .topic-banner { background: #ffffff; border-bottom: 2px solid #e0e7ff; border-left: 4px solid #f59e0b; padding: 9px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .chat-scroll { flex: 1; overflow-y: auto; padding: 12px 12px 16px; display: flex; flex-direction: column; gap: 10px; background: radial-gradient(circle at top right, #e0e7ff 0%, #f0f4f9 55%); }
+    .bubble { max-width: 82%; padding: 9px 12px; border-radius: 16px; font-size: 13.5px; line-height: 1.45; position: relative; box-shadow: 0 1px 4px rgba(15,23,42,0.08); word-wrap: break-word; }
+    .bubble.mine { align-self: flex-end; background: #0866ff; color: #ffffff; border-bottom-right-radius: 4px; }
+    .bubble.other { align-self: flex-start; background: #ffffff; color: #0f172a; border: 1px solid #e2e8f0; border-bottom-left-radius: 4px; }
+    .bubble.admin-post { border: 1.5px solid #f59e0b; }
+  </style>
+</head>
+<body>
+  <!-- Royal Blue Brand Header -->
+  <div class="top-bar">
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <a href="{{ url_for('feed') }}" class="icon-btn" style="background: rgba(255,255,255,0.18); color: #fff; text-decoration: none;" title="Back to Feed">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+      </a>
+      <img src="/static/icon-192.png" alt="Logo" style="width: 34px; height: 34px; border-radius: 50%; border: 2px solid #fde047;">
+      <div>
+        <div style="font-size: 15px; font-weight: 800;">Bible Study Fellowship</div>
+        <div style="font-size: 11px; color: #dbeafe;">● {{ online_count }} Members • App-Verified Room</div>
+      </div>
+    </div>
+
+    {% if current_user.is_admin %}
+    <button type="button" onclick="toggleTopicEditor()" class="icon-btn" style="background: #f59e0b; color: #0f172a;" title="Raise Point of Discussion">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+    </button>
+    {% endif %}
+  </div>
+
+  <!-- Pinned Admin Point of Discussion Banner -->
+  <div class="topic-banner">
+    <div style="min-width: 0; flex: 1;">
+      <div style="font-size: 10px; font-weight: 900; color: #7c3aed; text-transform: uppercase; letter-spacing: 0.5px;">📌 Point of Discussion <span id="topic-ref-badge" style="color:#d97706;">{{ '(' + topic.scripture_ref + ')' if topic and topic.scripture_ref else '' }}</span></div>
+      <div id="topic-title-text" style="font-size: 13px; font-weight: 800; color: #0f172a; margin-top: 2px;">
+        {{ topic.title if topic else 'Welcome! Waiting for Admin to raise today’s Bible study topic.' }}
+      </div>
+    </div>
+  </div>
+
+  {% if current_user.is_admin %}
+  <div id="admin-topic-box" style="display: none; background: #eef2ff; padding: 10px 14px; border-bottom: 1px solid #c7d2fe; gap: 6px; flex-wrap: wrap;">
+    <input type="text" id="new-topic-input" placeholder="Raise new Bible study discussion point..." style="flex: 2; min-width: 170px; padding: 7px 11px; border: 1px solid #94a3b8; border-radius: 14px; font-size: 12.5px;">
+    <input type="text" id="new-topic-ref" placeholder="Scripture (e.g. John 15:5)" style="flex: 1; min-width: 110px; padding: 7px 10px; border: 1px solid #94a3b8; border-radius: 14px; font-size: 12.5px;">
+    <button type="button" onclick="saveNewTopic()" class="icon-btn" style="background: #0866ff; color: #fff;" title="Post Topic">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+    </button>
+  </div>
+  {% endif %}
+  <!-- Live Discussion Messages Container -->
+  <div id="chat-feed" class="chat-scroll"></div>
+
+  <!-- Quick Scripture Lookup Drawer (Hidden until Bible icon tapped) -->
+  <div id="verse-drawer" style="display: none; background: #ffffff; border-top: 1px solid #cbd5e1; padding: 8px 12px; gap: 6px; align-items: center;">
+    <input type="text" id="quick-verse-q" onkeydown="if(event.key==='Enter') insertQuickScripture()" placeholder="Insert verse (e.g. Romans 8:28)..." style="flex: 1; padding: 7px 11px; border: 1px solid #cbd5e1; border-radius: 16px; font-size: 12.5px;">
+    <button type="button" onclick="insertQuickScripture()" class="icon-btn" style="background: #7c3aed; color: #fff;" title="Insert Scripture">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>
+    </button>
+  </div>
+
+  <!-- Reply Quote Preview Bar -->
+  <div id="reply-bar" style="display: none; background: #e0e7ff; padding: 6px 14px; border-left: 4px solid #0866ff; justify-content: space-between; align-items: center; font-size: 12px;">
+    <div style="min-width: 0; flex: 1;">
+      <b id="reply-bar-user" style="color: #0866ff;"></b>: <span id="reply-bar-text" style="color: #334155;"></span>
+    </div>
+    <button type="button" onclick="clearReplyQuote()" style="background: none; border: none; font-weight: 900; color: #dc2626; cursor: pointer;">✕</button>
+  </div>
+
+  <!-- Error / Status Toast -->
+  <div id="chat-toast" style="display: none; background: #fee2e2; color: #991b1b; font-size: 11.5px; font-weight: 700; padding: 6px 14px; text-align: center;"></div>
+
+  <!-- Modern Icon-Driven Bottom Composer -->
+  <div style="background: #ffffff; border-top: 1px solid #cbd5e1; padding: 8px 10px; display: flex; align-items: center; gap: 6px;">
+    <!-- Insert Scripture Icon -->
+    <button type="button" onclick="toggleVerseDrawer()" class="icon-btn" style="background: #f3e8ff; color: #7c3aed;" title="Insert Bible Verse">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+    </button>
+
+    <!-- Admin-Only Photo/Video Attachment Icon -->
+    {% if current_user.is_admin %}
+    <label class="icon-btn" style="background: #fef3c7; color: #d97706;" title="Admin: Attach Photo or Video">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+      <input type="file" id="admin-media-input" accept="image/*,video/*" onchange="previewAdminAttachment(this)" style="display: none;">
+    </label>
+    {% endif %}
+
+    <input type="text" id="msg-input" onkeydown="if(event.key==='Enter') sendCommunityMessage()" placeholder="Share insight or app link..." style="flex: 1; padding: 9px 13px; border: 1px solid #cbd5e1; border-radius: 20px; font-size: 13.5px; outline: none;">
+
+    <!-- Voice Recording Mic Icon -->
+    <button type="button" id="voice-rec-btn" onclick="toggleVoiceNoteRecord()" class="icon-btn" style="background: #e0f2fe; color: #0866ff;" title="Record Voice Note">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+    </button>
+
+    <!-- Send Message Icon -->
+    <button type="button" onclick="sendCommunityMessage()" class="icon-btn" style="background: #0866ff; color: #ffffff;" title="Send Message">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+    </button>
+  </div>
+  <script>
+    const MY_ID = {{ current_user.id }};
+    const CSRF = '{{ csrf_token() }}';
+    let lastMsgId = 0, replyState = null, selectedFile = null;
+
+    function showToast(msg) {
+      const t = document.getElementById('chat-toast');
+      t.innerText = msg; t.style.display = 'block';
+      setTimeout(() => { t.style.display = 'none'; }, 3800);
+    }
+
+    function linkifyAppOnly(text) {
+      const origin = window.location.origin;
+      return text.replace(/(https?:\/\/[^\s]+)/g, url =>
+        url.startsWith(origin) ? `<a href="${url}" style="color:#fde047;font-weight:800;text-decoration:underline;">${url}</a>` : url
+      );
+    }
+
+    function appendMessageBubble(m) {
+      const feed = document.getElementById('chat-feed');
+      const mine = m.user_id === MY_ID;
+      const div = document.createElement('div');
+      div.className = `bubble ${mine ? 'mine' : 'other'} ${m.is_admin ? 'admin-post' : ''}`;
+
+      let mediaHtml = '';
+      if (m.media_type === 'image') mediaHtml = `<img src="${m.media_url}" style="width:100%;max-height:220px;object-fit:cover;border-radius:10px;margin:5px 0;">`;
+      else if (m.media_type === 'video') mediaHtml = `<video src="${m.media_url}" controls playsinline style="width:100%;max-height:220px;border-radius:10px;margin:5px 0;"></video>`;
+      else if (m.media_type === 'audio') mediaHtml = `<audio src="${m.media_url}" controls style="width:215px;height:34px;margin:5px 0;"></audio>`;
+
+      const replyHtml = m.reply_to_user ? `<div style="background:rgba(0,0,0,0.12);border-left:3px solid #f59e0b;padding:4px 7px;border-radius:6px;font-size:11px;margin-bottom:5px;"><b>${m.reply_to_user}</b>: ${m.reply_to_text}</div>` : '';
+      const badge = m.is_admin ? '<span style="background:#f59e0b;color:#0f172a;font-size:9px;font-weight:900;padding:1px 5px;border-radius:6px;margin-left:4px;">ADMIN</span>' : '';
+
+      div.innerHTML = `
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;font-size:11px;font-weight:800;opacity:0.9;">
+          <img src="${m.avatar}" style="width:18px;height:18px;border-radius:50%;object-fit:cover;">
+          <span>${m.username}${badge}</span>
+          <span style="margin-left:auto;font-size:10px;opacity:0.75;">${m.time}</span>
+        </div>
+        ${replyHtml}${mediaHtml}
+        <div>${linkifyAppOnly(m.body)}</div>
+        <div style="display:flex;gap:6px;align-items:center;margin-top:5px;font-size:11px;">
+          ${['🙏','❤️','🔥'].map(em => `<span onclick="sendReaction(${m.id},'${em}',this)" style="cursor:pointer;background:rgba(0,0,0,0.08);padding:2px 6px;border-radius:10px;">${em} ${m.reactions[em]||0}</span>`).join('')}
+          <span onclick="setReplyQuote('${m.username.replace(/'/g,'')}','${(m.body||m.media_type).slice(0,60).replace(/'/g,'')}')" style="margin-left:auto;cursor:pointer;font-weight:800;opacity:0.8;">↩</span>
+        </div>`;
+      feed.appendChild(div);
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    async function loadMessages() {
+      const res = await fetch(`/api/community/messages?after=${lastMsgId}`);
+      const list = await res.json();
+      list.forEach(m => { lastMsgId = Math.max(lastMsgId, m.id); appendMessageBubble(m); });
+    }
+
+    window.sendCommunityMessage = async function(audioBlob = null) {
+      const inp = document.getElementById('msg-input');
+      const text = inp.value.trim();
+      const urls = text.match(/(https?:\/\/[^\s]+|www\.[^\s]+)/gi) || [];
+      if (urls.some(u => !u.startsWith(window.location.origin))) {
+        showToast('Only links starting with ' + window.location.origin + ' are allowed.');
+        return;
+      }
+      const fd = new FormData();
+      fd.append('body', text);
+      if (replyState) { fd.append('reply_to_user', replyState.user); fd.append('reply_to_text', replyState.text); }
+      if (audioBlob) fd.append('media', audioBlob, 'voice-note.webm');
+      else if (selectedFile) fd.append('media', selectedFile);
+
+      const res = await fetch('/api/community/messages', { method: 'POST', headers: { 'X-CSRFToken': CSRF }, body: fd });
+      const data = await res.json();
+      if (!res.ok) { showToast(data.error || 'Could not send'); return; }
+      inp.value = ''; selectedFile = null; clearReplyQuote(); loadMessages();
+    };
+
+    window.setReplyQuote = (u, t) => { replyState = { user: u, text: t }; document.getElementById('reply-bar').style.display = 'flex'; document.getElementById('reply-bar-user').innerText = u; document.getElementById('reply-bar-text').innerText = t; };
+    window.clearReplyQuote = () => { replyState = null; document.getElementById('reply-bar').style.display = 'none'; };
+    window.previewAdminAttachment = inp => { if (inp.files?.[0]) { selectedFile = inp.files[0]; showToast('Attached: ' + selectedFile.name); } };
+    window.toggleTopicEditor = () => { const b = document.getElementById('admin-topic-box'); b.style.display = b.style.display === 'flex' ? 'none' : 'flex'; };
+    window.toggleVerseDrawer = () => { const d = document.getElementById('verse-drawer'); d.style.display = d.style.display === 'flex' ? 'none' : 'flex'; };
+
+    window.saveNewTopic = async () => {
+      const title = document.getElementById('new-topic-input').value.trim();
+      const scripture_ref = document.getElementById('new-topic-ref').value.trim();
+      if (!title) return;
+      const res = await fetch('/api/community/topic', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF }, body: JSON.stringify({ title, scripture_ref }) });
+      if (res.ok) {
+        document.getElementById('topic-title-text').innerText = title;
+        document.getElementById('topic-ref-badge').innerText = scripture_ref ? `(${scripture_ref})` : '';
+        toggleTopicEditor();
+      }
+    };
+
+    window.insertQuickScripture = async () => {
+      const q = document.getElementById('quick-verse-q').value.trim();
+      if (!q) return;
+      const api = ['https:', '', ['bible-api', 'com'].join('.'), encodeURIComponent(q) + '?translation=kjv'].join('/');
+      const data = await (await fetch(api)).json();
+      if (data?.text) {
+        document.getElementById('msg-input').value += ` 📖 ${data.reference}: "${data.text.replace(/\s+/g, ' ').trim()}"`;
+        toggleVerseDrawer();
+      }
+    };
+
+    window.sendReaction = async (id, emoji, el) => {
+      const res = await fetch(`/api/community/react/${id}`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF }, body: JSON.stringify({ emoji }) });
+      const data = await res.json();
+      if (data.reactions) el.innerText = `${emoji} ${data.reactions[emoji]}`;
+    };
+
+    let mediaRec = null, audioChunks = [];
+    window.toggleVoiceNoteRecord = async () => {
+      const btn = document.getElementById('voice-rec-btn');
+      if (mediaRec && mediaRec.state === 'recording') {
+        mediaRec.stop();
+        btn.style.background = '#e0f2fe'; btn.style.color = '#0866ff';
+        return;
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaRec = new MediaRecorder(stream); audioChunks = [];
+      mediaRec.ondataavailable = e => audioChunks.push(e.data);
+      mediaRec.onstop = () => {
+        stream.getTracks().forEach(t => t.stop());
+        window.sendCommunityMessage(new Blob(audioChunks, { type: 'audio/webm' }));
+      };
+      mediaRec.start();
+      btn.style.background = '#dc2626'; btn.style.color = '#ffffff';
+    };
+
+    loadMessages();
+    setInterval(loadMessages, 4000);
+  </script>
+</body>
+</html>

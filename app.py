@@ -274,6 +274,26 @@ class CalendarEvent(db.Model):
     image_url = db.Column(db.String(500), nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
+class StudyTopic(db.Model):
+    __tablename__ = 'study_topics'
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(200), nullable=False)
+    scripture_ref = db.Column(db.String(80), nullable=True)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+class StudyMessage(db.Model):
+    __tablename__ = 'study_messages'
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
+    body = db.Column(db.Text, nullable=True)
+    media_url = db.Column(db.String(500), nullable=True)
+    media_type = db.Column(db.String(20), nullable=True)  # 'audio', 'image', 'video'
+    reply_to_user = db.Column(db.String(80), nullable=True)
+    reply_to_text = db.Column(db.String(160), nullable=True)
+    reactions = db.Column(db.String(200), default='{"🙏":0,"❤️":0,"🔥":0}')
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    user = db.relationship('User', backref='study_messages')
+
 from sqlalchemy import text
 
 with app.app_context():
@@ -1509,6 +1529,95 @@ def api_user_settings():
             return jsonify({'status': 'ok', 'msg': '✅ Device Passkey enabled!'})
 
     return jsonify({'status': 'error', 'msg': 'Invalid action'}), 400
+
+@app.route('/community')
+@login_required
+def community_chat():
+    topic = StudyTopic.query.order_by(StudyTopic.id.desc()).first()
+    online_count = User.query.count()
+    return render_template('community.html', topic=topic, online_count=online_count)
+
+@app.route('/api/community/topic', methods=['POST'])
+@login_required
+def set_study_topic():
+    if not current_user.is_admin:
+        return jsonify({'error': 'Admin only'}), 403
+    data = request.get_json(silent=True) or {}
+    title = (data.get('title') or '').strip()
+    ref = (data.get('scripture_ref') or '').strip()
+    if not title:
+        return jsonify({'error': 'Topic is required'}), 400
+    db.session.add(StudyTopic(title=title, scripture_ref=ref))
+    db.session.commit()
+    return jsonify({'status': 'ok', 'title': title, 'scripture_ref': ref})
+
+@app.route('/api/community/messages', methods=['GET', 'POST'])
+@login_required
+def api_community_messages():
+    if request.method == 'GET':
+        after_id = request.args.get('after', 0, type=int)
+        msgs = StudyMessage.query.filter(StudyMessage.id > after_id).order_by(StudyMessage.id.asc()).limit(80).all()
+        return jsonify([{
+            'id': m.id,
+            'user_id': m.user_id,
+            'username': m.user.username,
+            'avatar': m.user.avatar_url or '/static/icon-192.png',
+            'is_admin': bool(m.user.is_admin),
+            'body': m.body or '',
+            'media_url': m.media_url or '',
+            'media_type': m.media_type or '',
+            'reply_to_user': m.reply_to_user or '',
+            'reply_to_text': m.reply_to_text or '',
+            'reactions': json.loads(m.reactions or '{"🙏":0,"❤️":0,"🔥":0}'),
+            'time': m.created_at.strftime('%H:%M')
+        } for m in msgs])
+
+    body = (request.form.get('body') or '').strip()
+    reply_user = (request.form.get('reply_to_user') or '').strip()
+    reply_text = (request.form.get('reply_to_text') or '').strip()[:150]
+
+    # Enforce app-domain-only links
+    urls = re.findall(r'(https?://[^\s]+|www\.[^\s]+)', body, re.IGNORECASE)
+    allowed_origins = [request.host_url.rstrip('/'), (os.environ.get('BASE_URL') or '').rstrip('/')]
+    for u in urls:
+        if not any(o and u.startswith(o) for o in allowed_origins):
+            return jsonify({'error': 'Only links from this app are allowed in Bible study chat.'}), 400
+
+    media_url, media_type = None, None
+    file = request.files.get('media')
+    if file and file.filename:
+        mime = (file.mimetype or '').lower()
+        if mime.startswith('audio/'):
+            media_type = 'audio'
+        elif mime.startswith('image/') or mime.startswith('video/'):
+            if not current_user.is_admin:
+                return jsonify({'error': 'Only Admin can attach photos or videos.'}), 403
+            media_type = 'video' if mime.startswith('video/') else 'image'
+        if media_type:
+            media_url = save_media(file)
+
+    if not body and not media_url:
+        return jsonify({'error': 'Empty message'}), 400
+
+    msg = StudyMessage(
+        user_id=current_user.id, body=body, media_url=media_url,
+        media_type=media_type, reply_to_user=reply_user, reply_to_text=reply_text
+    )
+    db.session.add(msg)
+    db.session.commit()
+    return jsonify({'status': 'ok', 'id': msg.id})
+
+@app.route('/api/community/react/<int:msg_id>', methods=['POST'])
+@login_required
+def react_study_message(msg_id):
+    msg = StudyMessage.query.get_or_404(msg_id)
+    emoji = (request.get_json(silent=True) or {}).get('emoji')
+    rx = json.loads(msg.reactions or '{"🙏":0,"❤️":0,"🔥":0}')
+    if emoji in rx:
+        rx[emoji] += 1
+        msg.reactions = json.dumps(rx)
+        db.session.commit()
+    return jsonify({'reactions': rx})
 
 
 if __name__ == '__main__':
