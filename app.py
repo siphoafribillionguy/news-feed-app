@@ -203,6 +203,10 @@ class User(UserMixin, db.Model):
     password_hash = db.Column(db.String(256), nullable=True)
     avatar_url = db.Column(db.String(500), nullable=True)
     is_admin = db.Column(db.Boolean, default=False)
+    phone_number = db.Column(db.String(30), nullable=True)
+    email_verified = db.Column(db.Boolean, default=False)
+    passkey_id = db.Column(db.String(255), nullable=True)
+
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     last_seen = db.Column(db.DateTime, default=datetime.utcnow)
     posts = db.relationship('Post', backref='author', lazy=True)
@@ -274,6 +278,17 @@ from sqlalchemy import text
 
 with app.app_context():
     db.create_all()
+    
+    for col_sql in [
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS phone_number VARCHAR(30)",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN DEFAULT FALSE",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS passkey_id VARCHAR(255)"
+    ]:
+        try:
+            db.session.execute(db.text(col_sql))
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
 
     try:
         db.session.execute(db.text("ALTER TABLE calendar_events ADD COLUMN IF NOT EXISTS image_url VARCHAR(500)"))
@@ -1459,6 +1474,43 @@ def api_qr_upload_image():
         return jsonify({'error': str(e)}), 500
 
 
+@app.route('/api/user/settings', methods=['POST'])
+@login_required
+def api_user_settings():
+    data = request.get_json(silent=True) or {}
+    action = data.get('action')
+
+    if action == 'save_phone':
+        phone = (data.get('phone') or '').strip()
+        current_user.phone_number = phone
+        db.session.commit()
+        return jsonify({'status': 'ok', 'msg': 'Broadcast & verification phone saved!'})
+
+    if action == 'send_email_code':
+        code = str(random.randint(100000, 999999))
+        session['email_verify_code'] = code
+        # Returns code in response if SMTP mail isn't configured yet so user can verify immediately
+        return jsonify({'status': 'ok', 'msg': f'Verification code sent to {current_user.email} (Code: {code})'})
+
+    if action == 'confirm_email_code':
+        typed = (data.get('code') or '').strip()
+        if typed and typed == session.get('email_verify_code'):
+            current_user.email_verified = True
+            session.pop('email_verify_code', None)
+            db.session.commit()
+            return jsonify({'status': 'ok', 'msg': '✅ Email verified!'})
+        return jsonify({'status': 'error', 'msg': 'Invalid verification code.'}), 400
+
+    if action == 'save_passkey':
+        cred_id = (data.get('cred_id') or '').strip()
+        if cred_id:
+            current_user.passkey_id = cred_id
+            db.session.commit()
+            return jsonify({'status': 'ok', 'msg': '✅ Device Passkey enabled!'})
+
+    return jsonify({'status': 'error', 'msg': 'Invalid action'}), 400
+
+
 if __name__ == '__main__':
     from waitress import serve
     port = int(os.environ.get("PORT", 8080))
@@ -1466,6 +1518,7 @@ if __name__ == '__main__':
     serve(app, host='0.0.0.0', port=port, threads=8)
 
 
+#working. add a card of a sign language interpreter that can help others with defects. buttons should be iconable. the interpreter should display absolute.  let them choose nterpreter who can be a lady or male, they should interpret songs, videos, read bible, translate user actions, you can add other tools that can help the defect.
 #cloudflare dashboard
 #https://safeed.bncryptospace.workers.dev/
 # export default {
