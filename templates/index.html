@@ -8652,7 +8652,7 @@ function renderStorySlide() {
       frames.push(ctx.getImageData(0, 0, w, h));
       await new Promise(r => setTimeout(r, 160));
     }
-    return window.makeGifBlob(frames, w, h, 25);
+    return window.makeGifBlob(frames, w, h, 32);
   };
 </script>
 {% endif %}
