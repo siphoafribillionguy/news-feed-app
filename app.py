@@ -279,18 +279,22 @@ class StudyTopic(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     title = db.Column(db.String(200), nullable=False)
     scripture_ref = db.Column(db.String(80), nullable=True)
+    description = db.Column(db.Text, nullable=True)
+    is_closed = db.Column(db.Boolean, default=False)
     updated_at = db.Column(db.DateTime, default=datetime.utcnow)
 
 class StudyMessage(db.Model):
     __tablename__ = 'study_messages'
     id = db.Column(db.Integer, primary_key=True)
+    topic_id = db.Column(db.Integer, db.ForeignKey('study_topics.id'), nullable=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
     body = db.Column(db.Text, nullable=True)
     media_url = db.Column(db.String(500), nullable=True)
-    media_type = db.Column(db.String(20), nullable=True)  # 'audio', 'image', 'video'
+    media_type = db.Column(db.String(20), nullable=True)  # 'audio', 'doc', 'image', 'video'
+    file_name = db.Column(db.String(160), nullable=True)
     reply_to_user = db.Column(db.String(80), nullable=True)
     reply_to_text = db.Column(db.String(160), nullable=True)
-    reactions = db.Column(db.String(200), default='{"🙏":0,"❤️":0,"🔥":0}')
+    reactions = db.Column(db.String(300), default='{"🙏":0,"❤️":0,"🔥":0,"👍":0,"😂":0,"😮":0}')
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     user = db.relationship('User', backref='study_messages')
 
@@ -299,6 +303,18 @@ from sqlalchemy import text
 with app.app_context():
     db.create_all()
     
+    for sql in [
+        "ALTER TABLE study_topics ADD COLUMN IF NOT EXISTS description TEXT",
+        "ALTER TABLE study_topics ADD COLUMN IF NOT EXISTS is_closed BOOLEAN DEFAULT FALSE",
+        "ALTER TABLE study_messages ADD COLUMN IF NOT EXISTS topic_id INTEGER",
+        "ALTER TABLE study_messages ADD COLUMN IF NOT EXISTS file_name VARCHAR(160)"
+    ]:
+        try:
+            db.session.execute(db.text(sql))
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+
     for col_sql in [
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS phone_number VARCHAR(30)",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN DEFAULT FALSE",
@@ -1534,64 +1550,104 @@ def api_user_settings():
 @login_required
 def community_chat():
     topic = StudyTopic.query.order_by(StudyTopic.id.desc()).first()
-    online_count = User.query.count()
-    return render_template('community.html', topic=topic, online_count=online_count)
+    return render_template('community.html', topic=topic, online_count=User.query.count())
+
+@app.route('/api/community/latest-alert')
+@login_required
+def latest_study_alert():
+    t = StudyTopic.query.filter_by(is_closed=False).order_by(StudyTopic.id.desc()).first()
+    if not t:
+        return jsonify({'active': False})
+    return jsonify({'active': True, 'id': t.id, 'title': t.title, 'ref': t.scripture_ref or ''})
+
+@app.route('/api/community/topics')
+@login_required
+def list_study_topics():
+    q = (request.args.get('q') or '').strip().lower()
+    topics = StudyTopic.query.order_by(StudyTopic.id.desc()).all()
+    out = []
+    for t in topics:
+        d_str = t.updated_at.strftime('%Y-%m-%d') if t.updated_at else ''
+        blob = f"{t.title} {t.scripture_ref or ''} {t.description or ''} {d_str}".lower()
+        if not q or q in blob:
+            out.append({
+                'id': t.id, 'title': t.title, 'ref': t.scripture_ref or '',
+                'description': t.description or 'No additional notes provided.',
+                'is_closed': bool(t.is_closed), 'date': d_str
+            })
+    return jsonify(out)
 
 @app.route('/api/community/topic', methods=['POST'])
 @login_required
-def set_study_topic():
+def manage_study_topic():
     if not current_user.is_admin:
         return jsonify({'error': 'Admin only'}), 403
     data = request.get_json(silent=True) or {}
+    if data.get('action') == 'close':
+        t = StudyTopic.query.get(data.get('topic_id')) or StudyTopic.query.order_by(StudyTopic.id.desc()).first()
+        if t:
+            t.is_closed = True
+            db.session.commit()
+        return jsonify({'status': 'closed'})
+
     title = (data.get('title') or '').strip()
-    ref = (data.get('scripture_ref') or '').strip()
     if not title:
-        return jsonify({'error': 'Topic is required'}), 400
-    db.session.add(StudyTopic(title=title, scripture_ref=ref))
+        return jsonify({'error': 'Topic title required'}), 400
+    # Close previous active study automatically when opening a new one
+    StudyTopic.query.filter_by(is_closed=False).update({'is_closed': True})
+    t = StudyTopic(
+        title=title,
+        scripture_ref=(data.get('scripture_ref') or '').strip(),
+        description=(data.get('description') or '').strip(),
+        is_closed=False
+    )
+    db.session.add(t)
     db.session.commit()
-    return jsonify({'status': 'ok', 'title': title, 'scripture_ref': ref})
+    return jsonify({'status': 'ok', 'id': t.id, 'title': t.title, 'ref': t.scripture_ref, 'description': t.description})
 
 @app.route('/api/community/messages', methods=['GET', 'POST'])
 @login_required
 def api_community_messages():
+    active_topic = StudyTopic.query.order_by(StudyTopic.id.desc()).first()
     if request.method == 'GET':
+        tid = request.args.get('topic_id', type=int) or (active_topic.id if active_topic else 0)
         after_id = request.args.get('after', 0, type=int)
-        msgs = StudyMessage.query.filter(StudyMessage.id > after_id).order_by(StudyMessage.id.asc()).limit(80).all()
+        q = StudyMessage.query.filter(StudyMessage.id > after_id)
+        if tid:
+            q = q.filter((StudyMessage.topic_id == tid) | (StudyMessage.topic_id.is_(None)))
+        msgs = q.order_by(StudyMessage.id.asc()).limit(120).all()
         return jsonify([{
-            'id': m.id,
-            'user_id': m.user_id,
-            'username': m.user.username,
-            'avatar': m.user.avatar_url or '/static/icon-192.png',
-            'is_admin': bool(m.user.is_admin),
-            'body': m.body or '',
-            'media_url': m.media_url or '',
-            'media_type': m.media_type or '',
-            'reply_to_user': m.reply_to_user or '',
+            'id': m.id, 'user_id': m.user_id, 'username': m.user.username,
+            'avatar': m.user.avatar_url or '/static/icon-192.png', 'is_admin': bool(m.user.is_admin),
+            'body': m.body or '', 'media_url': m.media_url or '', 'media_type': m.media_type or '',
+            'file_name': m.file_name or 'Document', 'reply_to_user': m.reply_to_user or '',
             'reply_to_text': m.reply_to_text or '',
-            'reactions': json.loads(m.reactions or '{"🙏":0,"❤️":0,"🔥":0}'),
+            'reactions': json.loads(m.reactions or '{"🙏":0,"❤️":0,"🔥":0,"👍":0,"😂":0,"😮":0}'),
             'time': m.created_at.strftime('%H:%M')
         } for m in msgs])
 
+    if not active_topic or active_topic.is_closed:
+        return jsonify({'error': 'This Bible study discussion is closed.'}), 403
+
     body = (request.form.get('body') or '').strip()
-    reply_user = (request.form.get('reply_to_user') or '').strip()
-    reply_text = (request.form.get('reply_to_text') or '').strip()[:150]
-
-    # Enforce app-domain-only links
     urls = re.findall(r'(https?://[^\s]+|www\.[^\s]+)', body, re.IGNORECASE)
-    allowed_origins = [request.host_url.rstrip('/'), (os.environ.get('BASE_URL') or '').rstrip('/')]
-    for u in urls:
-        if not any(o and u.startswith(o) for o in allowed_origins):
-            return jsonify({'error': 'Only links from this app are allowed in Bible study chat.'}), 400
+    allowed = [request.host_url.rstrip('/'), (os.environ.get('BASE_URL') or '').rstrip('/')]
+    if any(not any(o and u.startswith(o) for o in allowed) for u in urls):
+        return jsonify({'error': 'Only links from this app are allowed.'}), 400
 
-    media_url, media_type = None, None
+    media_url, media_type, fname = None, None, None
     file = request.files.get('media')
     if file and file.filename:
+        fname = file.filename[:120]
         mime = (file.mimetype or '').lower()
+        ext = os.path.splitext(fname)[1].lower()
         if mime.startswith('audio/'):
             media_type = 'audio'
+        elif ext in ['.pdf', '.doc', '.docx', '.txt', '.ppt', '.pptx', '.xls', '.xlsx']:
+            media_type = 'doc'
         elif mime.startswith('image/') or mime.startswith('video/'):
             if not current_user.is_admin:
-                return jsonify({'error': 'Only Admin can attach photos or videos.'}), 403
+                return jsonify({'error': 'Only Admin can send photos or videos.'}), 403
             media_type = 'video' if mime.startswith('video/') else 'image'
         if media_type:
             media_url = save_media(file)
@@ -1599,26 +1655,27 @@ def api_community_messages():
     if not body and not media_url:
         return jsonify({'error': 'Empty message'}), 400
 
-    msg = StudyMessage(
-        user_id=current_user.id, body=body, media_url=media_url,
-        media_type=media_type, reply_to_user=reply_user, reply_to_text=reply_text
+    m = StudyMessage(
+        topic_id=active_topic.id, user_id=current_user.id, body=body,
+        media_url=media_url, media_type=media_type, file_name=fname,
+        reply_to_user=(request.form.get('reply_to_user') or '').strip(),
+        reply_to_text=(request.form.get('reply_to_text') or '').strip()[:150]
     )
-    db.session.add(msg)
+    db.session.add(m)
     db.session.commit()
-    return jsonify({'status': 'ok', 'id': msg.id})
+    return jsonify({'status': 'ok', 'id': m.id})
 
 @app.route('/api/community/react/<int:msg_id>', methods=['POST'])
 @login_required
 def react_study_message(msg_id):
     msg = StudyMessage.query.get_or_404(msg_id)
-    emoji = (request.get_json(silent=True) or {}).get('emoji')
-    rx = json.loads(msg.reactions or '{"🙏":0,"❤️":0,"🔥":0}')
-    if emoji in rx:
-        rx[emoji] += 1
+    em = (request.get_json(silent=True) or {}).get('emoji')
+    rx = json.loads(msg.reactions or '{"🙏":0,"❤️":0,"🔥":0,"👍":0,"😂":0,"😮":0}')
+    if em in rx:
+        rx[em] += 1
         msg.reactions = json.dumps(rx)
         db.session.commit()
     return jsonify({'reactions': rx})
-
 
 if __name__ == '__main__':
     from waitress import serve
