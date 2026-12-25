@@ -8564,6 +8564,42 @@ function renderStorySlide() {
     let lastGeneratedGifUrl = '';
     let textStyleIdx = 0;
 
+    let transparentLogoCanvas = null;
+    (function prepareTransparentGifLogo() {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.src = '/static/icon-192.png';
+      img.onload = function() {
+        const size = 64;
+        const lc = document.createElement('canvas');
+        lc.width = size;
+        lc.height = size;
+        const lctx = lc.getContext('2d');
+        lctx.drawImage(img, 0, 0, size, size);
+
+        const idata = lctx.getImageData(0, 0, size, size);
+        const d = idata.data;
+        const bgR = d[0], bgG = d[1], bgB = d[2], bgA = d[3];
+
+        // Strip solid background color if logo is not already transparent
+        if (bgA > 20) {
+          for (let i = 0; i < d.length; i += 4) {
+            const dist = Math.abs(d[i] - bgR) + Math.abs(d[i + 1] - bgG) + Math.abs(d[i + 2] - bgB);
+            if (dist < 65) {
+              d[i + 3] = 0;
+            } else if (dist < 95) {
+              d[i + 3] = Math.round(((dist - 65) / 30) * d[i + 3]);
+            }
+          }
+          lctx.putImageData(idata, 0, 0);
+        }
+
+        transparentLogoCanvas = lc;
+        if (typeof window.buildAdminAnimatedGif === 'function') {
+          window.buildAdminAnimatedGif();
+        }
+      };
+    })();
     const textPalettes = [
       ['#f59e0b', '#fef08a', '#ffffff', '#fde047', '#ea580c'], // Royal Gold & White Shine
       ['#38bdf8', '#e0f2fe', '#ffffff', '#7dd3fc', '#0284c7'], // Heaven Blue & White Shine
@@ -8808,45 +8844,12 @@ function renderStorySlide() {
       document.body.removeChild(a);
     };
 
+
+
     document.addEventListener('DOMContentLoaded', window.buildAdminAnimatedGif);
   })();
 
-      let transparentLogoCanvas = null;
-    (function prepareTransparentGifLogo() {
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.src = '/static/icon-192.png';
-      img.onload = function() {
-        const size = 64;
-        const lc = document.createElement('canvas');
-        lc.width = size;
-        lc.height = size;
-        const lctx = lc.getContext('2d');
-        lctx.drawImage(img, 0, 0, size, size);
-
-        const idata = lctx.getImageData(0, 0, size, size);
-        const d = idata.data;
-        const bgR = d[0], bgG = d[1], bgB = d[2], bgA = d[3];
-
-        // Strip solid background color if logo is not already transparent
-        if (bgA > 20) {
-          for (let i = 0; i < d.length; i += 4) {
-            const dist = Math.abs(d[i] - bgR) + Math.abs(d[i + 1] - bgG) + Math.abs(d[i + 2] - bgB);
-            if (dist < 65) {
-              d[i + 3] = 0;
-            } else if (dist < 95) {
-              d[i + 3] = Math.round(((dist - 65) / 30) * d[i + 3]);
-            }
-          }
-          lctx.putImageData(idata, 0, 0);
-        }
-
-        transparentLogoCanvas = lc;
-        if (typeof window.buildAdminAnimatedGif === 'function') {
-          window.buildAdminAnimatedGif();
-        }
-      };
-    })();
+     
 
 </script>
 {% endif %}
