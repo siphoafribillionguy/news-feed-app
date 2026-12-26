@@ -207,6 +207,8 @@ class User(UserMixin, db.Model):
     email_verified = db.Column(db.Boolean, default=False)
     passkey_id = db.Column(db.String(255), nullable=True)
     phone = db.Column(db.String(40), nullable=True)
+    contact_email = db.Column(db.String(120), nullable=True)
+
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     last_seen = db.Column(db.DateTime, default=datetime.utcnow)
     posts = db.relationship('Post', backref='author', lazy=True)
@@ -1695,20 +1697,6 @@ def api_community_messages():
     db.session.commit()
     return jsonify({'status': 'ok', 'id': m.id})
 
-def _ensure_request_schema():
-    for sql in [
-        "ALTER TABLE users ADD COLUMN phone VARCHAR(40)",
-        "ALTER TABLE users ADD COLUMN contact_email VARCHAR(120)"
-    ]:
-        try:
-            db.session.execute(db.text(sql))
-            db.session.commit()
-        except Exception:
-            db.session.rollback()
-    try:
-        UserRequest.__table__.create(db.engine, checkfirst=True)
-    except Exception:
-        db.session.rollback()
 
 @app.route('/api/user/contact', methods=['POST'])
 @login_required
@@ -1729,6 +1717,29 @@ def update_user_contact():
     db.session.commit()
     return jsonify({'status': 'ok', 'email': email, 'phone': phone})
 
+def _ensure_request_schema():
+    is_pg = 'postgres' in str(db.engine.url)
+    pk = "SERIAL PRIMARY KEY" if is_pg else "INTEGER PRIMARY KEY AUTOINCREMENT"
+    stmts = [
+        "ALTER TABLE users ADD COLUMN phone VARCHAR(40)",
+        "ALTER TABLE users ADD COLUMN contact_email VARCHAR(120)",
+        f"""CREATE TABLE IF NOT EXISTS user_requests (
+            id {pk},
+            user_id INTEGER NOT NULL,
+            category VARCHAR(50) NOT NULL,
+            contact_via VARCHAR(20) DEFAULT 'SMS',
+            message TEXT NOT NULL,
+            status VARCHAR(30) DEFAULT 'Pending',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )"""
+    ]
+    for sql in stmts:
+        try:
+            db.session.execute(db.text(sql))
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+
 @app.route('/api/requests', methods=['GET', 'POST'])
 @login_required
 def api_user_requests():
@@ -1743,63 +1754,61 @@ def api_user_requests():
         db.text("SELECT phone, COALESCE(NULLIF(contact_email, ''), email) FROM users WHERE is_admin = :adm LIMIT 1"),
         {'adm': True}
     ).first()
-    official_phone = (adm[0] if adm and adm[0] else 'Not set yet')
-    official_email = (adm[1] if adm and adm[1] else 'Not set yet')
+    official_phone = adm[0] if adm and adm[0] else 'Not set yet'
+    official_email = adm[1] if adm and adm[1] else 'Not set yet'
     is_reg = bool(u_email and u_phone)
 
     if request.method == 'GET':
-        q = UserRequest.query.order_by(UserRequest.id.desc())
-        items = q.limit(50).all() if current_user.is_admin else q.filter_by(user_id=current_user.id).limit(20).all()
-        req_list = []
-        for r in items:
-            ur = db.session.execute(
-                db.text("SELECT phone, COALESCE(NULLIF(contact_email, ''), email) FROM users WHERE id = :uid"),
-                {'uid': r.user_id}
-            ).first()
-            req_list.append({
-                'id': r.id, 'username': r.user.username if r.user else 'Member',
-                'avatar': (r.user.avatar_url if r.user and r.user.avatar_url else '/static/icon-192.png'),
-                'phone': (ur[0] or '') if ur else '', 'email': (ur[1] or '') if ur else '',
-                'category': r.category, 'contact_via': r.contact_via,
-                'message': r.message, 'status': r.status,
-                'time': r.created_at.strftime('%H:%M') if r.created_at else ''
-            })
+        if current_user.is_admin:
+            rows = db.session.execute(db.text("""
+                SELECT r.id, u.username, u.avatar_url, u.phone, COALESCE(NULLIF(u.contact_email, ''), u.email),
+                       r.category, r.contact_via, r.message, r.status, r.created_at
+                FROM user_requests r LEFT JOIN users u ON r.user_id = u.id
+                ORDER BY r.id DESC LIMIT 50
+            """)).fetchall()
+        else:
+            rows = db.session.execute(db.text("""
+                SELECT r.id, u.username, u.avatar_url, u.phone, COALESCE(NULLIF(u.contact_email, ''), u.email),
+                       r.category, r.contact_via, r.message, r.status, r.created_at
+                FROM user_requests r LEFT JOIN users u ON r.user_id = u.id
+                WHERE r.user_id = :uid ORDER BY r.id DESC LIMIT 20
+            """), {'uid': current_user.id}).fetchall()
+
+        req_list = [{
+            'id': r[0], 'username': r[1] or 'Member',
+            'avatar': r[2] or '/static/icon-192.png',
+            'phone': r[3] or '', 'email': r[4] or '',
+            'category': r[5], 'contact_via': r[6],
+            'message': r[7], 'status': r[8],
+            'time': str(r[9])[11:16] if r[9] and len(str(r[9])) >= 16 else ''
+        } for r in rows]
         return jsonify({'registered': is_reg, 'official_phone': official_phone, 'official_email': official_email, 'requests': req_list})
 
-        if not is_reg:
-            return jsonify({'error': 'Please register your email and phone number first.'}), 400
+    if not is_reg:
+        return jsonify({'error': 'Please register your email and phone number first.'}), 400
 
-        data = request.get_json(silent=True) or request.form or {}
-        msg = (data.get('message') or '').strip()
-        if not msg:
-            return jsonify({'error': 'Please write your request details.'}), 400
+    data = request.get_json(silent=True) or request.form or {}
+    msg = (data.get('message') or '').strip()
+    if not msg:
+        return jsonify({'error': 'Please write your request details.'}), 400
 
-        try:
-            req = UserRequest(
-                user_id=current_user.id,
-                category=(data.get('category') or 'Prayer').strip(),
-                contact_via=(data.get('contact_via') or 'SMS').strip(),
-                message=msg
-            )
-            db.session.add(req)
-            db.session.commit()
-            return jsonify({'status': 'ok', 'official_phone': official_phone, 'official_email': official_email})
-        except Exception as exc:
-            db.session.rollback()
-            return jsonify({'error': f'Could not save request: {str(exc)}'}), 400
+    db.session.execute(
+        db.text("INSERT INTO user_requests (user_id, category, contact_via, message, status) VALUES (:uid, :cat, :via, :msg, 'Pending')"),
+        {'uid': current_user.id, 'cat': (data.get('category') or 'Prayer').strip(), 'via': (data.get('contact_via') or 'SMS').strip(), 'msg': msg}
+    )
+    db.session.commit()
+    return jsonify({'status': 'ok', 'official_phone': official_phone, 'official_email': official_email})
 
 @app.route('/api/requests/<int:req_id>/<action>', methods=['POST'])
 @login_required
 def manage_user_request(req_id, action):
     if not current_user.is_admin:
         return jsonify({'error': 'Admin only'}), 403
-    r = UserRequest.query.get_or_404(req_id)
     if action == 'contacted':
-        r.status = 'Contacted'
-        db.session.commit()
+        db.session.execute(db.text("UPDATE user_requests SET status = 'Contacted' WHERE id = :id"), {'id': req_id})
     elif action == 'delete':
-        db.session.delete(r)
-        db.session.commit()
+        db.session.execute(db.text("DELETE FROM user_requests WHERE id = :id"), {'id': req_id})
+    db.session.commit()
     return jsonify({'status': 'ok'})
 
 

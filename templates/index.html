@@ -885,7 +885,9 @@
         </style>
 
         {% if current_user.is_authenticated %}
-        {% set has_contact = current_user.email and current_user.phone %}
+        {% set user_email_val = current_user.contact_email or current_user.email %}
+        {% set has_contact = user_email_val and current_user.phone %}
+
         <!-- Prayer, Counselling & Kingdom Donation Requests Card -->
         <div class="card" style="padding: 14px; margin-bottom: 14px; border-top: 3px solid #0866ff; text-align: left;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
@@ -1642,15 +1644,23 @@
               </button>
             </div>
             {% if current_user.is_authenticated %}
+            {% set saved_em = current_user.contact_email or current_user.email or '' %}
+            {% set saved_ph = current_user.phone or '' %}
             <div id="settings-contact-box" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px; margin-bottom: 10px;">
-              <div style="font-size: 12px; font-weight: 800; color: #0f172a; margin-bottom: 6px;">📱 Register Phone &amp; Email for Requests</div>
-              <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                <input type="tel" id="reg-phone-input" value="{{ current_user.phone or '' }}" placeholder="Phone (e.g. +26599...)" style="flex: 1; min-width: 130px; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12.5px;">
-                <input type="email" id="reg-email-input" value="{{ current_user.email or '' }}" placeholder="Email address..." style="flex: 1; min-width: 150px; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12.5px;">
+              {% if saved_em and saved_ph %}
+              <div id="contact-verified-row" style="display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px;">
+                <span style="color: #166534; font-weight: 800;">✅ Registered: {{ saved_ph }} • {{ saved_em }}</span>
+                <button type="button" onclick="document.getElementById('contact-edit-fields').style.display='flex';this.style.display='none';" style="background: #e2e8f0; color: #0f172a; border: none; border-radius: 8px; padding: 4px 9px; font-size: 11px; font-weight: 800; cursor: pointer;">Edit</button>
+              </div>
+              {% endif %}
+              <div id="contact-edit-fields" style="display: {{ 'none' if (saved_em and saved_ph) else 'flex' }}; gap: 6px; flex-wrap: wrap; margin-top: {{ '6px' if (saved_em and saved_ph) else '0' }};">
+                <input type="tel" id="reg-phone-input" value="{{ saved_ph }}" placeholder="Phone (e.g. +26599...)" style="flex: 1; min-width: 130px; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12.5px;">
+                <input type="email" id="reg-email-input" value="{{ saved_em }}" placeholder="Email address..." style="flex: 1; min-width: 150px; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12.5px;">
                 <button type="button" onclick="saveUserContactInfo()" style="background: #16a34a; color: #fff; border: none; border-radius: 10px; padding: 7px 14px; font-size: 12px; font-weight: 800; cursor: pointer;">Save</button>
               </div>
             </div>
             {% endif %}
+
 
           </div>
 
