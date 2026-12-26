@@ -206,7 +206,7 @@ class User(UserMixin, db.Model):
     phone_number = db.Column(db.String(30), nullable=True)
     email_verified = db.Column(db.Boolean, default=False)
     passkey_id = db.Column(db.String(255), nullable=True)
-
+    phone = db.Column(db.String(40), nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     last_seen = db.Column(db.DateTime, default=datetime.utcnow)
     posts = db.relationship('Post', backref='author', lazy=True)
@@ -298,16 +298,20 @@ class StudyMessage(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     user = db.relationship('User', backref='study_messages')
 
+
 from sqlalchemy import text
 
 with app.app_context():
     db.create_all()
     
+    
+
     for sql in [
         "ALTER TABLE study_topics ADD COLUMN IF NOT EXISTS description TEXT",
         "ALTER TABLE study_topics ADD COLUMN IF NOT EXISTS is_closed BOOLEAN DEFAULT FALSE",
         "ALTER TABLE study_messages ADD COLUMN IF NOT EXISTS topic_id INTEGER",
-        "ALTER TABLE study_messages ADD COLUMN IF NOT EXISTS file_name VARCHAR(160)"
+        "ALTER TABLE study_messages ADD COLUMN IF NOT EXISTS file_name VARCHAR(160)",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS phone VARCHAR(40)"
     ]:
         try:
             db.session.execute(db.text(sql))
@@ -1690,6 +1694,74 @@ def api_community_messages():
     db.session.add(m)
     db.session.commit()
     return jsonify({'status': 'ok', 'id': m.id})
+
+@app.route('/api/user/contact', methods=['POST'])
+@login_required
+def update_user_contact():
+    data = request.get_json(silent=True) or {}
+    email = (data.get('email') or '').strip()
+    phone = (data.get('phone') or '').strip()
+    if not email or not phone:
+        return jsonify({'error': 'Both email and phone number are required.'}), 400
+    current_user.email = email
+    current_user.phone = phone
+    db.session.commit()
+    return jsonify({'status': 'ok', 'email': current_user.email, 'phone': current_user.phone})
+
+@app.route('/api/requests', methods=['GET', 'POST'])
+@login_required
+def api_user_requests():
+    admin_user = User.query.filter_by(is_admin=True).first()
+    official_email = admin_user.email if admin_user and admin_user.email else 'admin@safeed.app'
+    official_phone = '+265997154894'
+
+    if request.method == 'GET':
+        q = UserRequest.query.order_by(UserRequest.id.desc())
+        items = q.limit(50).all() if current_user.is_admin else q.filter_by(user_id=current_user.id).limit(20).all()
+        return jsonify({
+            'registered': bool(current_user.email and getattr(current_user, 'phone', None)),
+            'user_email': current_user.email or '',
+            'user_phone': getattr(current_user, 'phone', '') or '',
+            'official_phone': official_phone,
+            'official_email': official_email,
+            'requests': [{
+                'id': r.id, 'username': r.user.username,
+                'phone': getattr(r.user, 'phone', '') or '',
+                'email': r.user.email or '',
+                'category': r.category, 'contact_via': r.contact_via,
+                'message': r.message, 'status': r.status,
+                'time': r.created_at.strftime('%d %b • %H:%M')
+            } for r in items]
+        })
+
+    if not current_user.email or not getattr(current_user, 'phone', None):
+        return jsonify({'error': 'Please register your email and phone number in Account Settings first.'}), 400
+
+    data = request.get_json(silent=True) or {}
+    cat = (data.get('category') or 'Prayer').strip()
+    via = (data.get('contact_via') or 'SMS').strip()
+    msg = (data.get('message') or '').strip()
+    if not msg:
+        return jsonify({'error': 'Please write your request details.'}), 400
+
+    req = UserRequest(user_id=current_user.id, category=cat, contact_via=via, message=msg)
+    db.session.add(req)
+    db.session.commit()
+    return jsonify({'status': 'ok', 'official_phone': official_phone, 'official_email': official_email})
+
+@app.route('/api/requests/<int:req_id>/<action>', methods=['POST'])
+@login_required
+def manage_user_request(req_id, action):
+    if not current_user.is_admin:
+        return jsonify({'error': 'Admin only'}), 403
+    r = UserRequest.query.get_or_404(req_id)
+    if action == 'contacted':
+        r.status = 'Contacted'
+        db.session.commit()
+    elif action == 'delete':
+        db.session.delete(r)
+        db.session.commit()
+    return jsonify({'status': 'ok'})
 
 
 if __name__ == '__main__':

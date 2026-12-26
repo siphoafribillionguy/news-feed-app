@@ -884,6 +884,64 @@
           }
         </style>
 
+        {% if current_user.is_authenticated %}
+        <!-- Prayer, Counselling & Kingdom Donation Requests Card -->
+        <div class="card" style="padding: 14px; margin-bottom: 14px; border-top: 3px solid #0866ff; text-align: left;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <div style="width: 32px; height: 32px; border-radius: 50%; background: #e7f3ff; color: #0866ff; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              </div>
+              <div>
+                <div style="font-size: 14.5px; font-weight: 800; color: #050505;">{{ 'Admin Request Desk' if current_user.is_admin else 'Prayer, Counselling & Kingdom Giving' }}</div>
+                <div style="font-size: 11px; color: #65676b;">Direct pastoral outreach via official SMS or Email</div>
+              </div>
+            </div>
+            <span style="background: #dcfce7; color: #16a34a; font-size: 10.5px; font-weight: 800; padding: 3px 8px; border-radius: 12px;">● Live</span>
+          </div>
+
+          <!-- Official Admin Contact Verification Box -->
+          <div style="background: #f0f7ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; font-size: 11.5px; color: #1e3a8a;">
+            <div style="font-weight: 800; margin-bottom: 2px;">🛡️ Official Admin Contact Channels:</div>
+            <div>📱 SMS / Phone: <b id="official-admin-phone">+265997154894</b> &nbsp;|&nbsp; ✉️ Email: <b id="official-admin-email">Loading...</b></div>
+          </div>
+
+          {% if not current_user.is_admin %}
+          <!-- Gate: Prompt Unregistered Users to Register Phone & Email in Account Settings -->
+          <div id="req-register-gate" style="display: none; background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 12px; text-align: center; margin-bottom: 10px;">
+            <div style="font-size: 12.5px; font-weight: 800; color: #92400e; margin-bottom: 6px;">Register your Email &amp; Phone Number first so Admin can reach you via SMS or Email.</div>
+            <button type="button" onclick="goToAccountRegistration()" style="background: #0866ff; color: #fff; border: none; border-radius: 16px; padding: 8px 16px; font-size: 12.5px; font-weight: 800; cursor: pointer;">⚙️ Register Phone &amp; Email Now</button>
+          </div>
+
+          <!-- Interactive Request Form (Visible once Phone & Email are registered) -->
+          <div id="req-submit-form" style="display: none; margin-bottom: 10px;">
+            <div style="display: flex; gap: 5px; margin-bottom: 8px;">
+              <button type="button" class="req-cat-btn" data-cat="Prayer" onclick="selectReqCategory('Prayer')" style="flex: 1; padding: 7px 4px; border-radius: 10px; border: 1px solid #0866ff; background: #0866ff; color: #fff; font-size: 11.5px; font-weight: 800; cursor: pointer;">🙏 Prayer</button>
+              <button type="button" class="req-cat-btn" data-cat="Individual Counselling" onclick="selectReqCategory('Individual Counselling')" style="flex: 1; padding: 7px 4px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc; color: #0f172a; font-size: 11.5px; font-weight: 800; cursor: pointer;">🤝 Counselling</button>
+              <button type="button" class="req-cat-btn" data-cat="Donate to Kingdom" onclick="selectReqCategory('Donate to Kingdom')" style="flex: 1; padding: 7px 4px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc; color: #0f172a; font-size: 11.5px; font-weight: 800; cursor: pointer;">👑 Donate</button>
+            </div>
+
+            <div style="display: flex; gap: 6px; margin-bottom: 7px;">
+              <select id="req-contact-via" style="padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 12px; font-size: 12px; font-weight: 700; background: #f8fafc;">
+                <option value="SMS">📱 Reply via SMS</option>
+                <option value="Email">✉️ Reply via Email</option>
+              </select>
+              <input type="text" id="req-message-input" onkeydown="if(event.key==='Enter') submitUserRequest()" placeholder="Write your prayer, counselling, or donation note..." style="flex: 1; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 14px; font-size: 13px;">
+              <button type="button" onclick="submitUserRequest()" title="Send Request to Admin" style="width: 36px; height: 36px; border-radius: 50%; background: #0866ff; color: #fff; border: none; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              </button>
+            </div>
+          </div>
+          {% endif %}
+
+          <!-- Live Confirmation Banner -->
+          <div id="req-notify-banner" style="display: none; background: #dcfce7; border: 1px solid #86efac; color: #166534; border-radius: 10px; padding: 9px 11px; font-size: 12px; font-weight: 700; margin-bottom: 9px;"></div>
+
+          <!-- Live Requests List -->
+          <div id="req-list-box" style="max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 7px;"></div>
+        </div>
+        {% endif %}
+
         {% if current_user.is_authenticated and current_user.is_admin %}
         <!-- Admin Prophecy Fulfillment Layer Studio Card -->
         <div class="card" style="padding: 14px; margin-bottom: 14px; border-top: 3px solid #7c3aed; text-align: left;">
@@ -1550,7 +1608,7 @@
         </div>
 
         <!-- User Settings, Security & Social Hub Card -->
-        <div class="card" style="padding: 14px; margin-bottom: 14px; border-top: 3px solid #0866ff; text-align: left;">
+        <div id="account-settings-card" class="card" style="padding: 14px; margin-bottom: 14px; border-top: 3px solid #0866ff; text-align: left;">
           <!-- Header + Theme Icons (Light, Dark, Royal) + Invite Friend Icon -->
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 10px;">
             <div style="display: flex; align-items: center; gap: 8px;">
@@ -1575,6 +1633,17 @@
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
               </button>
             </div>
+            {% if current_user.is_authenticated %}
+            <div id="settings-contact-box" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px; margin-bottom: 10px;">
+              <div style="font-size: 12px; font-weight: 800; color: #0f172a; margin-bottom: 6px;">📱 Register Phone &amp; Email for Requests</div>
+              <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                <input type="tel" id="reg-phone-input" value="{{ current_user.phone or '' }}" placeholder="Phone (e.g. +26599...)" style="flex: 1; min-width: 130px; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12.5px;">
+                <input type="email" id="reg-email-input" value="{{ current_user.email or '' }}" placeholder="Email address..." style="flex: 1; min-width: 150px; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12.5px;">
+                <button type="button" onclick="saveUserContactInfo()" style="background: #16a34a; color: #fff; border: none; border-radius: 10px; padding: 7px 14px; font-size: 12px; font-weight: 800; cursor: pointer;">Save</button>
+              </div>
+            </div>
+            {% endif %}
+
           </div>
 
           <!-- App Language Selector Row -->
@@ -7965,6 +8034,7 @@ function renderStorySlide() {
     };
   })();
 </script>-->
+
 <script>
   (function() {
     // 1. Require Voice Action Translator ON before starting Sign Interpreter
@@ -9759,6 +9829,127 @@ function renderStorySlide() {
 </script>
 {% endif %}
 
+{% if current_user.is_authenticated %}
+<script>
+  window.reqState = {
+    isAdmin: {{ 'true' if current_user.is_admin else 'false' }},
+    csrf: '{{ csrf_token() }}',
+    cat: 'Prayer'
+  };
+
+  window.selectReqCategory = cat => {
+    window.reqState.cat = cat;
+    document.querySelectorAll('.req-cat-btn').forEach(b => {
+      const on = b.dataset.cat === cat;
+      b.style.background = on ? '#0866ff' : '#f8fafc';
+      b.style.color = on ? '#fff' : '#0f172a';
+      b.style.borderColor = on ? '#0866ff' : '#cbd5e1';
+    });
+  };
+
+  window.goToAccountRegistration = () => {
+    const card = document.getElementById('account-settings-card') || document.getElementById('settings-contact-box');
+    if (card) {
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card.style.boxShadow = '0 0 0 3px #0866ff';
+      setTimeout(() => { card.style.boxShadow = ''; }, 2400);
+    }
+    const p = document.getElementById('reg-phone-input');
+    if (p) setTimeout(() => p.focus(), 400);
+  };
+
+  window.saveUserContactInfo = async () => {
+    const phone = (document.getElementById('reg-phone-input')?.value || '').trim();
+    const email = (document.getElementById('reg-email-input')?.value || '').trim();
+    const res = await fetch('/api/user/contact', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.reqState.csrf },
+      body: JSON.stringify({ phone, email })
+    });
+    const data = await res.json();
+    if (!res.ok) { alert(data.error || 'Please enter valid details'); return; }
+    window.loadUserRequests();
+    const banner = document.getElementById('req-notify-banner');
+    if (banner) {
+      banner.style.display = 'block';
+      banner.innerText = '✅ Phone & Email registered! You can now send Prayer, Counselling, or Donation requests.';
+    }
+  };
+
+  window.submitUserRequest = async () => {
+    const inp = document.getElementById('req-message-input');
+    const msg = (inp?.value || '').trim();
+    const via = document.getElementById('req-contact-via')?.value || 'SMS';
+    if (!msg) return;
+
+    const res = await fetch('/api/requests', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.reqState.csrf },
+      body: JSON.stringify({ category: window.reqState.cat, contact_via: via, message: msg })
+    });
+    const data = await res.json();
+    if (!res.ok) { alert(data.error || 'Could not send request'); return; }
+
+    inp.value = '';
+    const banner = document.getElementById('req-notify-banner');
+    if (banner) {
+      banner.style.display = 'block';
+      banner.innerHTML = `🔔 Request received by Admin! You will receive an <b>${via}</b> soon from Admin's official number (<b>${data.official_phone}</b>) or email (<b>${data.official_email}</b>).`;
+    }
+    window.loadUserRequests();
+  };
+</script>
+{% endif %}
+
+{% if current_user.is_authenticated %}
+<script>
+  window.adminLaunchReply = async (id, mode, target, username, category) => {
+    await fetch(`/api/requests/${id}/contacted`, { method: 'POST', headers: { 'X-CSRFToken': window.reqState.csrf } });
+    window.loadUserRequests();
+    const body = encodeURIComponent(`Hello ${username}, this is SA Feed Admin responding to your ${category} request.`);
+    if (mode === 'sms') window.location.href = `sms:${target}?body=${body}`;
+    else window.location.href = `mailto:${target}?subject=${encodeURIComponent('SA Feed: ' + category)}&body=${body}`;
+  };
+
+  window.deleteUserRequest = async id => {
+    await fetch(`/api/requests/${id}/delete`, { method: 'POST', headers: { 'X-CSRFToken': window.reqState.csrf } });
+    window.loadUserRequests();
+  };
+
+  window.loadUserRequests = async () => {
+    const res = await fetch('/api/requests');
+    if (!res.ok) return;
+    const data = await res.json();
+    document.getElementById('official-admin-phone').innerText = data.official_phone;
+    document.getElementById('official-admin-email').innerText = data.official_email;
+
+    if (!window.reqState.isAdmin) {
+      document.getElementById('req-register-gate').style.display = data.registered ? 'none' : 'block';
+      document.getElementById('req-submit-form').style.display = data.registered ? 'block' : 'none';
+    }
+
+    const box = document.getElementById('req-list-box');
+    if (!box) return;
+    const list = data.requests || new Array();
+    box.innerHTML = list.map(r => {
+      const done = r.status === 'Contacted';
+      return `<div style="background:#f8fafc;border:1px solid ${done ? '#86efac' : '#e2e8f0'};border-radius:12px;padding:9px 11px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+          <span style="font-size:11px;font-weight:800;color:#0866ff;">${r.category} • ${r.username}</span>
+          <span style="font-size:10px;font-weight:800;padding:2px 7px;border-radius:10px;background:${done ? '#dcfce7' : '#fef3c7'};color:${done ? '#166534' : '#92400e'};">${done ? '✅ Admin Reached Out' : '⏳ ' + r.time}</span>
+        </div>
+        <div style="font-size:12.5px;color:#0f172a;margin-bottom:6px;">${r.message}</div>
+        ${window.reqState.isAdmin ? `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <button type="button" onclick="adminLaunchReply(${r.id},'sms','${r.phone}','${r.username}','${r.category}')" style="background:#16a34a;color:#fff;border:none;border-radius:12px;padding:4px 10px;font-size:11px;font-weight:800;cursor:pointer;">📱 Secure SMS (${r.phone})</button>
+          <button type="button" onclick="adminLaunchReply(${r.id},'email','${r.email}','${r.username}','${r.category}')" style="background:#0866ff;color:#fff;border:none;border-radius:12px;padding:4px 10px;font-size:11px;font-weight:800;cursor:pointer;">✉️ Email</button>
+          <button type="button" onclick="deleteUserRequest(${r.id})" style="margin-left:auto;background:#fee2e2;color:#dc2626;border:none;border-radius:50%;width:24px;height:24px;font-weight:900;cursor:pointer;">✕</button>
+        </div>` : ''}
+      </div>`;
+    }).join('') || '<div style="text-align:center;color:#64748b;font-size:12px;padding:10px;">No requests yet.</div>';
+  };
+
+  document.addEventListener('DOMContentLoaded', window.loadUserRequests);
+  setInterval(window.loadUserRequests, 3500);
+</script>
+{% endif %}
 
 
 
