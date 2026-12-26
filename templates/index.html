@@ -487,7 +487,7 @@
     
         <a class="brand" href="/">
             <img src="/static/icon-192.png" alt="Logo" style="width: 32px; height: 32px; border-radius: 8px; object-fit: cover;">
-            SA Feed
+            
         </a>
 
        
@@ -1002,25 +1002,35 @@
             <input type="text" id="pf-fulfilled-date" value="Fulfilled: 26 Dec 2026" oninput="syncTemplateDates()" placeholder="Fulfilled date..." style="flex: 1; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 11px; font-weight: 700;">
           </div>
 
-          <!-- Script Textarea, .TXT Upload, Mic Narration & Voice/Song Volume Sliders -->
-          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 7px; margin-bottom: 8px;">
-            <div style="display: flex; gap: 5px; align-items: flex-start; margin-bottom: 6px;">
-              <textarea id="pf-narration-script" rows="2" placeholder="Write or upload .txt script for Voice Translator & Exhortation..." style="flex: 1; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 11.5px; resize: vertical;">Breaking News: A word was spoken on 14 March 2024. Behold, today it is fulfilled! Believers, hold fast to your faith in Christ Jesus.</textarea>
-              <div style="display: flex; flex-direction: column; gap: 4px;">
-                <label title="Upload .TXT Script File" style="width: 28px; height: 28px; border-radius: 8px; background: #e0f2fe; color: #0284c7; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                  <input type="file" accept=".txt,text/plain" onchange="loadPfScriptFile(this)" style="display: none;">
+            <!-- Auto-Expanding Narration Script (500-char limit) + Mobile-Fit Volume Sliders -->
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 7px; margin-bottom: 8px; width: 100%; box-sizing: border-box;">
+              <div style="display: flex; gap: 5px; align-items: flex-start; margin-bottom: 4px; width: 100%;">
+                <textarea id="pf-narration-script" rows="2" maxlength="500" oninput="autoGrowPfScript(this)" placeholder="Write or upload .txt script (max 500 chars)..." style="flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 11.5px; line-height: 1.35; resize: none; overflow: hidden;">Breaking News: A word was spoken on 14 March 2024. Behold, today it is fulfilled! Believers, hold fast to your faith in Christ Jesus.</textarea>
+                <div style="display: flex; flex-direction: column; gap: 4px; flex-shrink: 0;">
+                  <label title="Upload .TXT Script File" style="width: 28px; height: 28px; border-radius: 8px; background: #e0f2fe; color: #0284c7; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    <input type="file" accept=".txt,text/plain" onchange="loadPfScriptFile(this)" style="display: none;">
+                  </label>
+                  <button type="button" id="pf-mic-btn" onclick="togglePfUserVoiceRec()" title="Record Your Own Voice" style="width: 28px; height: 28px; border-radius: 8px; border: none; background: #fee2e2; color: #dc2626; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div id="pf-script-count" style="text-align: right; font-size: 10px; font-weight: 700; color: #64748b; margin-bottom: 5px;">134 / 500</div>
+
+              <!-- Mobile-Safe Voice & Song Volume Sliders -->
+              <div style="display: flex; gap: 8px; align-items: center; font-size: 11px; font-weight: 700; color: #334155; width: 100%;">
+                <label style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px;">
+                  <span style="flex-shrink: 0;">🗣️</span>
+                  <input type="range" id="pf-voice-vol" min="0" max="1" step="0.05" value="1" oninput="updatePfAudioMix()" style="flex: 1; min-width: 0; width: 100%;">
                 </label>
-                <button type="button" id="pf-mic-btn" onclick="togglePfUserVoiceRec()" title="Record Your Own Voice" style="width: 28px; height: 28px; border-radius: 8px; border: none; background: #fee2e2; color: #dc2626; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
-                </button>
+                <label style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px;">
+                  <span style="flex-shrink: 0;">🎵</span>
+                  <input type="range" id="pf-song-vol" min="0" max="1" step="0.05" value="0.35" oninput="updatePfAudioMix()" style="flex: 1; min-width: 0; width: 100%;">
+                </label>
               </div>
             </div>
-            <div style="display: flex; gap: 10px; align-items: center; font-size: 11px; font-weight: 700; color: #334155;">
-              <label style="flex: 1; display: flex; align-items: center; gap: 4px;">🗣️ Voice <input type="range" id="pf-voice-vol" min="0" max="1" step="0.05" value="1" oninput="updatePfAudioMix()" style="flex: 1;"></label>
-              <label style="flex: 1; display: flex; align-items: center; gap: 4px;">🎵 Song <input type="range" id="pf-song-vol" min="0" max="1" step="0.05" value="0.35" oninput="updatePfAudioMix()" style="flex: 1;"></label>
-            </div>
-          </div>
+
 
           <!-- Crisp Tall HD 540x720 Preview Stage (Fits Long Vertical Photos, Videos & GIFs) -->
           <div style="background: #090d16; border-radius: 12px; padding: 8px; text-align: center; margin-bottom: 8px;">
@@ -1090,30 +1100,33 @@
             <button type="button" id="pf-fx-btn" onclick="cyclePfVisualFx()" title="Switch Glow / Vignette FX" style="margin-left: auto; padding: 4px 8px; border-radius: 7px; border: none; background: #7c3aed; color: #fff; font-size: 10.5px; font-weight: 800; cursor: pointer;">✨ Glow FX</button>
           </div>
 
-          <!-- Selected Layer Inspector -->
-          <div id="pf-layer-inspector" style="display: none; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px; margin-bottom: 8px; font-size: 11.5px;">
-            <div style="display: flex; gap: 5px; align-items: center; margin-bottom: 6px;">
-              <select id="pf-edit-role" onchange="updateSelectedLayerProps()" title="Broadcast Stage Role" style="padding: 5px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 11px; font-weight: 700;">
-                <option value="all">All Stages</option>
-                <option value="anchor">1 &amp; 4: Broadcaster</option>
-                <option value="spoken">2 &amp; 3L: Spoken</option>
-                <option value="fulfilled">3R: Fulfilled</option>
-              </select>
-              <input type="text" id="pf-edit-text" oninput="updateSelectedLayerProps()" placeholder="Edit text..." style="flex: 1; padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12px;">
-              <button type="button" onclick="removeSelectedLayer()" title="Remove Layer" style="background: #fee2e2; color: #dc2626; border: none; border-radius: 8px; padding: 5px 8px; font-weight: 800; cursor: pointer;">🗑</button>
+            <!-- Selected Layer Inspector (Mobile-Wrapped so Edit Input & Delete Never Overflow) -->
+            <div id="pf-layer-inspector" style="display: none; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px; margin-bottom: 8px; font-size: 11.5px; width: 100%; box-sizing: border-box;">
+              <div style="display: flex; gap: 5px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; width: 100%;">
+                <select id="pf-edit-role" onchange="updateSelectedLayerProps()" title="Broadcast Stage Role" style="max-width: 100%; padding: 5px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 11px; font-weight: 700;">
+                  <option value="all">All Stages</option>
+                  <option value="anchor">1 &amp; 4: Broadcaster</option>
+                  <option value="spoken">2 &amp; 3L: Spoken</option>
+                  <option value="fulfilled">3R: Fulfilled</option>
+                </select>
+                <div style="display: flex; gap: 5px; flex: 1; min-width: 150px; align-items: center;">
+                  <input type="text" id="pf-edit-text" oninput="updateSelectedLayerProps()" placeholder="Edit text..." style="flex: 1; min-width: 0; padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12px;">
+                  <button type="button" onclick="removeSelectedLayer()" title="Remove Layer" style="flex-shrink: 0; background: #fee2e2; color: #dc2626; border: none; border-radius: 8px; padding: 5px 8px; font-weight: 800; cursor: pointer;">🗑</button>
+                </div>
+              </div>
+              <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                <select id="pf-edit-anim" onchange="updateSelectedLayerProps()" style="padding: 3px 5px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 11px;">
+                  <option value="none">No Anim</option>
+                  <option value="pulse">Pulse</option>
+                  <option value="slide">Slide</option>
+                  <option value="zoom">Zoom</option>
+                </select>
+                <label style="display: flex; align-items: center; gap: 3px;">Opac <input type="range" id="pf-edit-opacity" min="0.1" max="1" step="0.05" value="1" oninput="updateSelectedLayerProps()" style="width: 52px;"></label>
+                <label style="display: flex; align-items: center; gap: 2px;">Start <input type="number" id="pf-edit-start" min="0" max="60" step="0.5" value="0" onchange="updateSelectedLayerProps()" style="width: 38px; padding: 2px; border: 1px solid #cbd5e1; border-radius: 5px;"></label>
+                <label style="display: flex; align-items: center; gap: 2px;">End <input type="number" id="pf-edit-end" min="1" max="60" step="0.5" value="14" onchange="updateSelectedLayerProps()" style="width: 38px; padding: 2px; border: 1px solid #cbd5e1; border-radius: 5px;"></label>
+              </div>
             </div>
-            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-              <select id="pf-edit-anim" onchange="updateSelectedLayerProps()" style="padding: 3px 5px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 11px;">
-                <option value="none">No Anim</option>
-                <option value="pulse">Pulse</option>
-                <option value="slide">Slide</option>
-                <option value="zoom">Zoom</option>
-              </select>
-              <label style="display: flex; align-items: center; gap: 3px;">Opac <input type="range" id="pf-edit-opacity" min="0.1" max="1" step="0.05" value="1" oninput="updateSelectedLayerProps()" style="width: 55px;"></label>
-              <label style="display: flex; align-items: center; gap: 3px;">Start <input type="number" id="pf-edit-start" min="0" max="60" step="0.5" value="0" onchange="updateSelectedLayerProps()" style="width: 40px; padding: 2px; border: 1px solid #cbd5e1; border-radius: 5px;"></label>
-              <label style="display: flex; align-items: center; gap: 3px;">End <input type="number" id="pf-edit-end" min="1" max="60" step="0.5" value="14" onchange="updateSelectedLayerProps()" style="width: 40px; padding: 2px; border: 1px solid #cbd5e1; border-radius: 5px;"></label>
-            </div>
-          </div>
+
 
           <!-- Active Layers & Deletable Saved Designs -->
           <div id="pf-layers-list" style="display: flex; gap: 5px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 6px; scrollbar-width: none;"></div>
@@ -10200,13 +10213,21 @@ function renderStorySlide() {
   
 
 </script>
-
-
 {% endif %}
-
-
-
-
+{% if current_user.is_authenticated and current_user.is_admin %}
+<script>
+  window.autoGrowPfScript = function(el) {
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = el.scrollHeight + 'px';
+    const cnt = document.getElementById('pf-script-count');
+    if (cnt) cnt.innerText = `${el.value.length} / 500`;
+  };
+  document.addEventListener('DOMContentLoaded', () => {
+    window.autoGrowPfScript(document.getElementById('pf-narration-script'));
+  });
+</script>
+{% endif %}
 
 
 </body>
