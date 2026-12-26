@@ -1825,6 +1825,8 @@ import urllib.request
 import urllib.parse
 from email.mime.text import MIMEText
 
+import json as _json
+
 def notify_all_members(category, title, details, link_path='/'):
     is_pg = 'postgres' in str(db.engine.url)
     pk = "SERIAL PRIMARY KEY" if is_pg else "INTEGER PRIMARY KEY AUTOINCREMENT"
@@ -1835,19 +1837,13 @@ def notify_all_members(category, title, details, link_path='/'):
                 body TEXT, link_path VARCHAR(200), created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """))
-        db.session.commit()
-    except Exception:
-        db.session.rollback()
-
-    try:
         db.session.execute(
             db.text("INSERT INTO app_notifications (category, title, body, link_path) VALUES (:c, :t, :b, :l)"),
             {'c': category, 't': title, 'b': details, 'l': link_path}
         )
         db.session.commit()
-    except Exception as e:
+    except Exception:
         db.session.rollback()
-        print("Notification insert error:", e)
 
     users = db.session.execute(db.text("SELECT id, phone, COALESCE(NULLIF(contact_email, ''), email) FROM users")).fetchall()
     all_ids = [u[0] for u in users if u[0] != current_user.id]
@@ -1856,34 +1852,50 @@ def notify_all_members(category, title, details, link_path='/'):
     full_url = request.host_url.rstrip('/') + link_path
     msg_text = f"SA Feed ({category}): {title} - {details}. Open: {full_url}"
 
-    # 1. Background Web Push
+    # 1. Background Web Push to Android & Chrome
     if all_ids and 'send_push_notification' in globals():
         try:
             send_push_notification(all_ids, f"🔴 {category}: {title}", details[:70])
         except Exception as pe:
             print("Push error:", pe)
 
-    # 2. Gmail via Port 587 STARTTLS (Works on Render)
+    # 2. HTTPS Email via Brevo API (Port 443 - Works on Render Free Tier) or Gmail SMTP fallback
+    email_status = "No recipient emails"
+    brevo_key = os.environ.get('BREVO_API_KEY', '').strip()
     smtp_user = os.environ.get('SMTP_USER', '').strip()
     smtp_pass = os.environ.get('SMTP_PASS', '').strip().replace(' ', '')
-    smtp_host = '.'.join(['smtp', 'gmail', 'com'])
-    if smtp_user and smtp_pass and emails:
+
+    if brevo_key and smtp_user and emails:
         try:
-            with smtplib.SMTP(smtp_host, 587, timeout=12) as srv:
-                srv.ehlo()
-                srv.starttls()
-                srv.ehlo()
+            payload = _json.dumps({
+                "sender": {"name": "SA Feed", "email": smtp_user},
+                "to": [{"email": em} for em in emails],
+                "subject": f"SA Feed: {category} - {title}",
+                "textContent": msg_text
+            }).encode('utf-8')
+            req = urllib.request.Request(
+                "https://brevo.com", data=payload,
+                headers={"api-key": brevo_key, "Content-Type": "application/json"}, method="POST"
+            )
+            urllib.request.urlopen(req, timeout=10)
+            email_status = f"Sent to {len(emails)} email(s) via HTTPS"
+        except Exception as be:
+            email_status = f"Brevo error: {be}"
+    elif smtp_user and smtp_pass and emails:
+        try:
+            with smtplib.SMTP('.'.join(['smtp', 'gmail', 'com']), 587, timeout=8) as srv:
+                srv.ehlo(); srv.starttls(); srv.ehlo()
                 srv.login(smtp_user, smtp_pass)
                 for em in emails:
                     m = MIMEText(msg_text)
-                    m['Subject'] = f"SA Feed: {category} - {title}"
-                    m['From'] = smtp_user
-                    m['To'] = em
+                    m['Subject'], m['From'], m['To'] = f"SA Feed: {category} - {title}", smtp_user, em
                     srv.sendmail(smtp_user, [em], m.as_string())
+            email_status = f"Sent to {len(emails)} email(s) via Gmail"
         except Exception as ee:
-            print("Gmail SMTP 587 error:", ee)
+            email_status = f"SMTP blocked on host ({ee})"
 
-    return f"sms:{','.join(phones)}?body={urllib.parse.quote(msg_text)}" if phones else ''
+    sms_uri = f"sms:{','.join(phones)}?body={urllib.parse.quote(msg_text)}" if phones else ''
+    return sms_uri
 
 @app.route('/api/notifications/latest')
 @login_required
