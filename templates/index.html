@@ -347,7 +347,36 @@
         }
 
     </style>
-      
+      <style>
+  @media (max-width: 480px) {
+    nav, .navbar, .top-nav {
+      padding-left: 8px !important;
+      padding-right: 8px !important;
+      gap: 4px !important;
+    }
+    .icon-tap {
+      width: 30px !important;
+      height: 30px !important;
+      min-width: 30px !important;
+      padding: 0 !important;
+    }
+    .icon-tap svg {
+      width: 15px !important;
+      height: 15px !important;
+    }
+    #live-push-btn {
+      padding: 4px 7px !important;
+      font-size: 10px !important;
+      gap: 3px !important;
+      height: 28px !important;
+    }
+    #live-push-btn svg {
+      width: 12px !important;
+      height: 12px !important;
+    }
+  }
+</style>
+
 
 <script type="application/ld+json">
 {
@@ -367,27 +396,7 @@
     return Uint8Array.from([...rawData].map((char) => char.charCodeAt(0)));
   }
 
-  // async function enablePush() {
-  //   const permission = await Notification.requestPermission();
-  //   if (permission !== 'granted') {
-  //     alert('Please allow notifications in browser settings.');
-  //     return;
-  //   }
-  //   const reg = await navigator.serviceWorker.ready;
-  //   const sub = await reg.pushManager.subscribe({
-  //     userVisibleOnly: true,
-  //     applicationServerKey: urlBase64ToUint8Array("{{ vapid_public_key }}")
-  //   });
-  //   await fetch('/api/save-subscription', {
-  //     method: 'POST',
-  //     headers: { 'Content-Type': 'application/json', 
-        
-  //               'X-CSRFToken': '{{ csrf_token() }}'
-  //      },
-  //     body: JSON.stringify(sub)
-  //   });
-  //   alert('Push alerts enabled!');
-  // }
+      
 </script>
 <link rel="stylesheet" href="/static/leaflet.css">
 
