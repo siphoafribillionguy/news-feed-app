@@ -1835,35 +1835,44 @@ def notify_all_members(category, title, details, link_path='/'):
                 body TEXT, link_path VARCHAR(200), created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """))
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+
+    try:
         db.session.execute(
             db.text("INSERT INTO app_notifications (category, title, body, link_path) VALUES (:c, :t, :b, :l)"),
             {'c': category, 't': title, 'b': details, 'l': link_path}
         )
         db.session.commit()
-    except Exception:
+    except Exception as e:
         db.session.rollback()
+        print("Notification insert error:", e)
 
     users = db.session.execute(db.text("SELECT id, phone, COALESCE(NULLIF(contact_email, ''), email) FROM users")).fetchall()
     all_ids = [u[0] for u in users if u[0] != current_user.id]
     phones = [u[1].strip() for u in users if u[1] and u[1].strip()]
-    emails = [u[2].strip() for u in users if u[2] and u[2].strip()]
+    emails = list({u[2].strip() for u in users if u[2] and u[2].strip()})
     full_url = request.host_url.rstrip('/') + link_path
     msg_text = f"SA Feed ({category}): {title} - {details}. Open: {full_url}"
 
-    # 1. Fire background Web Push to all subscribed phones
+    # 1. Background Web Push
     if all_ids and 'send_push_notification' in globals():
         try:
             send_push_notification(all_ids, f"🔴 {category}: {title}", details[:70])
         except Exception as pe:
-            print("Push notify error:", pe)
+            print("Push error:", pe)
 
-    # 2. Send Gmail emails via https://gmail.com
+    # 2. Gmail via Port 587 STARTTLS (Works on Render)
     smtp_user = os.environ.get('SMTP_USER', '').strip()
-    smtp_pass = os.environ.get('SMTP_PASS', '').strip()
+    smtp_pass = os.environ.get('SMTP_PASS', '').strip().replace(' ', '')
     smtp_host = '.'.join(['smtp', 'gmail', 'com'])
     if smtp_user and smtp_pass and emails:
         try:
-            with smtplib.SMTP_SSL(smtp_host, 465, timeout=10) as srv:
+            with smtplib.SMTP(smtp_host, 587, timeout=12) as srv:
+                srv.ehlo()
+                srv.starttls()
+                srv.ehlo()
                 srv.login(smtp_user, smtp_pass)
                 for em in emails:
                     m = MIMEText(msg_text)
@@ -1872,18 +1881,7 @@ def notify_all_members(category, title, details, link_path='/'):
                     m['To'] = em
                     srv.sendmail(smtp_user, [em], m.as_string())
         except Exception as ee:
-            print("Gmail SMTP error:", ee)
-
-    # 3. Optional SMS Webhook
-    sms_url = os.environ.get('SMS_WEBHOOK_URL', '').strip()
-    sms_key = os.environ.get('SMS_API_KEY', '').strip()
-    if sms_url and sms_key:
-        for ph in phones:
-            try:
-                data = urllib.parse.urlencode({'to': ph, 'message': msg_text, 'apiKey': sms_key}).encode()
-                urllib.request.urlopen(urllib.request.Request(sms_url, data=data, method='POST'), timeout=5)
-            except Exception:
-                pass
+            print("Gmail SMTP 587 error:", ee)
 
     return f"sms:{','.join(phones)}?body={urllib.parse.quote(msg_text)}" if phones else ''
 

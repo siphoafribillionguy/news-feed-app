@@ -10046,7 +10046,7 @@ function renderStorySlide() {
         body: body,
         icon: '/static/icon-192.png',
         badge: '/static/icon-192.png',
-        vibrate:,
+        vibrate: new Array(200, 100, 200),
         tag: 'sa-feed-live-' + Date.now(),
         renotify: true,
         data: { url: url || '/' }
@@ -10070,7 +10070,9 @@ function renderStorySlide() {
 
     async function pollGlobalAlerts() {
       try {
-        const data = await (await fetch('/api/notifications/latest')).json();
+        const res = await fetch('/api/notifications/latest');
+        if (!res.ok) return;
+        const data = await res.json();
         const seen = parseInt(localStorage.getItem('saLastNotifId') || '0', 10);
         if (data.id && data.id > seen) {
           localStorage.setItem('saLastNotifId', String(data.id));
@@ -10086,9 +10088,10 @@ function renderStorySlide() {
     }
 
     pollGlobalAlerts();
-    setInterval(pollGlobalAlerts, 5000);
+    setInterval(pollGlobalAlerts, 4500);
   })();
 </script>
+
 
 {% endif %}
 
