@@ -9865,22 +9865,33 @@ function renderStorySlide() {
     if (p) setTimeout(() => p.focus(), 400);
   };
 
-  window.saveUserContactInfo = async () => {
+    window.saveUserContactInfo = async () => {
     const phone = (document.getElementById('reg-phone-input')?.value || '').trim();
     const email = (document.getElementById('reg-email-input')?.value || '').trim();
+    if (!phone || !email) { alert('Please enter both your phone number and email.'); return; }
+
     const res = await fetch('/api/user/contact', {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.reqState.csrf },
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.reqState.csrf },
       body: JSON.stringify({ phone, email })
     });
-    const data = await res.json();
-    if (!res.ok) { alert(data.error || 'Please enter valid details'); return; }
-    window.loadUserRequests();
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { alert(data.error || 'Could not save contact details.'); return; }
+
+    const gate = document.getElementById('req-register-gate');
+    const form = document.getElementById('req-submit-form');
+    if (gate) gate.style.display = 'none';
+    if (form) form.style.display = 'block';
+
     const banner = document.getElementById('req-notify-banner');
     if (banner) {
       banner.style.display = 'block';
-      banner.innerText = '✅ Phone & Email registered! You can now send Prayer, Counselling, or Donation requests.';
+      banner.innerText = '✅ Phone & Email saved! Choose Prayer, Counselling, or Donate below.';
+      banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
+    window.loadUserRequests();
   };
+
 
   window.submitUserRequest = async () => {
     const inp = document.getElementById('req-message-input');

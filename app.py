@@ -1695,9 +1695,21 @@ def api_community_messages():
     db.session.commit()
     return jsonify({'status': 'ok', 'id': m.id})
 
+def _ensure_request_schema():
+    try:
+        db.session.execute(db.text("ALTER TABLE users ADD COLUMN phone VARCHAR(40)"))
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+    try:
+        UserRequest.__table__.create(db.engine, checkfirst=True)
+    except Exception:
+        db.session.rollback()
+
 @app.route('/api/user/contact', methods=['POST'])
 @login_required
 def update_user_contact():
+    _ensure_request_schema()
     data = request.get_json(silent=True) or {}
     email = (data.get('email') or '').strip()
     phone = (data.get('phone') or '').strip()
@@ -1711,16 +1723,11 @@ def update_user_contact():
 @app.route('/api/requests', methods=['GET', 'POST'])
 @login_required
 def api_user_requests():
-    try:
-        UserRequest.__table__.create(db.engine, checkfirst=True)
-    except Exception:
-        db.session.rollback()
-
+    _ensure_request_schema()
     admin_user = User.query.filter_by(is_admin=True).first()
     official_email = admin_user.email if admin_user and admin_user.email else 'Not set yet'
-    official_phone = admin_user.phone if admin_user and getattr(admin_user, 'phone', None) else 'Not set yet'
-    user_phone = getattr(current_user, 'phone', '') or ''
-    is_reg = bool(current_user.email and user_phone)
+    official_phone = admin_user.phone if admin_user and admin_user.phone else 'Not set yet'
+    is_reg = bool(current_user.email and current_user.phone)
 
     if request.method == 'GET':
         q = UserRequest.query.order_by(UserRequest.id.desc())
@@ -1733,8 +1740,8 @@ def api_user_requests():
                 'id': r.id,
                 'username': r.user.username if r.user else 'Member',
                 'avatar': (r.user.avatar_url if r.user and r.user.avatar_url else '/static/icon-192.png'),
-                'phone': getattr(r.user, 'phone', '') or '',
-                'email': r.user.email if r.user else '',
+                'phone': r.user.phone or '' if r.user else '',
+                'email': r.user.email or '' if r.user else '',
                 'category': r.category,
                 'contact_via': r.contact_via,
                 'message': r.message,
@@ -1743,9 +1750,8 @@ def api_user_requests():
             } for r in items]
         })
 
-
     if not is_reg:
-        return jsonify({'error': 'Please register your email and phone number in Account Settings first.'}), 400
+        return jsonify({'error': 'Please register your email and phone number first.'}), 400
 
     data = request.get_json(silent=True) or {}
     msg = (data.get('message') or '').strip()
