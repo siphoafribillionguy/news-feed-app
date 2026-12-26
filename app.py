@@ -1905,6 +1905,28 @@ def api_latest_notification():
         db.session.rollback()
     return jsonify({'id': 0})
 
+@app.route('/delete_post/<int:post_id>', methods=['POST', 'GET'])
+@app.route('/admin/delete_post/<int:post_id>', methods=['POST', 'GET'])
+@login_required
+def delete_post(post_id):
+    post = Post.query.get_or_404(post_id)
+    if not current_user.is_admin and post.user_id != current_user.id:
+        abort(403)
+
+    # Clear dependent likes and comments first so PostgreSQL foreign keys never fail
+    for sql in [
+        "DELETE FROM likes WHERE post_id = :pid",
+        "DELETE FROM comments WHERE post_id = :pid",
+        "DELETE FROM posts WHERE id = :pid"
+    ]:
+        try:
+            db.session.execute(db.text(sql), {'pid': post.id})
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+
+    flash('Post deleted.', 'success')
+    return redirect(url_for('feed'))
 
 
 if __name__ == '__main__':
