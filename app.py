@@ -715,6 +715,10 @@ def feed():
             db.session.add(new_post)
             db.session.commit()
 
+            if current_user.is_admin:
+                push_system_tray_only('New Admin Post', current_user.username, (content or 'Posted a new update')[:80], '/')
+
+
         
             members = User.query.filter(User.id != current_user.id).all()
             for m in members:
@@ -1152,6 +1156,9 @@ def create_story():
 
     if created_any:
         db.session.commit()
+        if current_user.is_admin:
+            push_system_tray_only('New Story', current_user.username, 'Added a new story — tap to view', '/')
+
         flash('24-hour story published!')
     else:
         flash('Please select an image/video or enter a story caption.')
@@ -1488,6 +1495,9 @@ def add_calendar_event():
             image_url=image_url
         ))
         db.session.commit()
+        if current_user.is_admin:
+            push_system_tray_only('Upcoming Event', title, f"{event_date} • {details}"[:80], '/')
+
         flash('Event added to the annual calendar!')
     return redirect(url_for('feed'))
 
@@ -1906,6 +1916,31 @@ def notify_all_members(category, title, details, link_path='/', include_self=Tru
 #     sms_uri = notify_all_members('Test Alert', 'Live & Bible Study Check', 'Testing Email, Push & SMS delivery', '/')
 #     return jsonify({'report': getattr(notify_all_members, 'last_report', 'Done'), 'sms_uri': sms_uri})
 
+def push_system_tray_only(category, title, details, link_path='/'):
+    is_pg = 'postgres' in str(db.engine.url)
+    pk = "SERIAL PRIMARY KEY" if is_pg else "INTEGER PRIMARY KEY AUTOINCREMENT"
+    try:
+        db.session.execute(db.text(f"""
+            CREATE TABLE IF NOT EXISTS app_notifications (
+                id {pk}, category VARCHAR(60), title VARCHAR(200),
+                body TEXT, link_path VARCHAR(200), created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """))
+        db.session.execute(
+            db.text("INSERT INTO app_notifications (category, title, body, link_path) VALUES (:c, :t, :b, :l)"),
+            {'c': category, 't': title, 'b': details, 'l': link_path}
+        )
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+
+    users = db.session.execute(db.text("SELECT id FROM users WHERE id != :uid"), {'uid': current_user.id}).fetchall()
+    target_ids = [u[0] for u in users]
+    if target_ids and 'send_push_notification' in globals():
+        try:
+            send_push_notification(target_ids, f"{category}: {title}", details[:80])
+        except Exception as pe:
+            print("System tray push error:", pe)
 
 @app.route('/api/notifications/latest')
 @login_required
