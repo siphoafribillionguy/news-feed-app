@@ -851,123 +851,7 @@
         </div>
 
 
-        {% if current_user.is_authenticated and current_user.is_admin %}
-        <!-- Admin Prophecy Fulfillment Layer Studio Card -->
-        <div class="card" style="padding: 14px; margin-bottom: 14px; border-top: 3px solid #7c3aed; text-align: left;">
-          <!-- Header & Action Icons (Play Preview, Export Video with Audio, Saved Designs) -->
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-            <div style="display: flex; align-items: center; gap: 8px;">
-              <div style="width: 32px; height: 32px; border-radius: 50%; background: #f3e8ff; color: #7c3aed; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
-              </div>
-              <div>
-                <div style="font-size: 14.5px; font-weight: 800; color: #050505;">Prophecy Fulfillment Studio</div>
-                <div style="font-size: 11px; color: #65676b;">Compile videos, GIFs, audio &amp; dates in layers</div>
-              </div>
-            </div>
-
-            <div style="display: flex; gap: 5px; align-items: center;">
-              <button type="button" onclick="toggleProphecyPlayback()" id="pf-play-btn" title="Play / Pause Compilation" style="width: 30px; height: 30px; border-radius: 50%; background: #7c3aed; color: #fff; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-              </button>
-              <button type="button" onclick="saveProphecyDesign()" title="Save Design to List" style="width: 30px; height: 30px; border-radius: 50%; background: #0866ff; color: #fff; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/></svg>
-              </button>
-              <button type="button" onclick="exportProphecyCompilation()" title="Compile & Download Video" style="width: 30px; height: 30px; border-radius: 50%; background: #16a34a; color: #fff; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-              </button>
-            </div>
-          </div>
-
-          <!-- Prophecy Fulfillment Templates Strip -->
-          <div style="display: flex; gap: 5px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; scrollbar-width: none;">
-            <button type="button" onclick="applyProphecyTemplate('split')" style="white-space: nowrap; padding: 4px 9px; border-radius: 12px; border: 1px solid #d8b4fe; background: #f3e8ff; color: #6b21a8; font-size: 11px; font-weight: 800; cursor: pointer;">⚖️ Spoken vs Fulfilled</button>
-            <button type="button" onclick="applyProphecyTemplate('timeline')" style="white-space: nowrap; padding: 4px 9px; border-radius: 12px; border: 1px solid #fde68a; background: #fef3c7; color: #92400e; font-size: 11px; font-weight: 800; cursor: pointer;">📅 Date Stamp Banner</button>
-            <button type="button" onclick="applyProphecyTemplate('breaking')" style="white-space: nowrap; padding: 4px 9px; border-radius: 12px; border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; font-size: 11px; font-weight: 800; cursor: pointer;">🔥 Prophecy Fulfilled</button>
-            <button type="button" onclick="applyProphecyTemplate('pip')" style="white-space: nowrap; padding: 4px 9px; border-radius: 12px; border: 1px solid #bae6fd; background: #f0f9ff; color: #0369a1; font-size: 11px; font-weight: 800; cursor: pointer;">🖼️ Witness PiP</button>
-          </div>
-
-          <!-- Prophecy Spoken Date & Fulfilled Date Inputs -->
-          <div style="display: flex; gap: 6px; margin-bottom: 8px;">
-            <input type="text" id="pf-spoken-date" value="Spoken: 14 Mar 2024" oninput="syncTemplateDates()" placeholder="Prophecy spoken date..." style="flex: 1; padding: 6px 9px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 11.5px; font-weight: 700;">
-            <input type="text" id="pf-fulfilled-date" value="Fulfilled: 26 Dec 2026" oninput="syncTemplateDates()" placeholder="Fulfilled date..." style="flex: 1; padding: 6px 9px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 11.5px; font-weight: 700;">
-          </div>
-
-          <!-- Multi-Layer Composition Preview Stage -->
-          <div style="background: #090d16; border-radius: 12px; padding: 8px; text-align: center; margin-bottom: 8px;">
-            <canvas id="prophecy-studio-canvas" width="420" height="236" style="width: 100%; max-width: 420px; border-radius: 8px; display: block; margin: 0 auto; background: #000;"></canvas>
-            <div id="pf-status-line" style="font-size: 11px; font-weight: 700; color: #fde68a; margin-top: 5px;">Ready • Add video, GIF, image, text, or audio layers</div>
-          </div>
-
-            <!-- Icon-Only Add Layer Toolbar: Video/GIF, Image, Internet Search, Text, Shape, Audio Song, Mute Video -->
-            <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 8px;">
-              <label title="Add Video or .GIF Layer" style="height: 32px; border-radius: 10px; background: #f3e8ff; color: #7c3aed; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
-                <input type="file" accept="video/*,image/gif" onchange="addProphecyMediaLayer(this, 'video')" style="display: none;">
-              </label>
-
-              <label title="Upload Image Layer" style="height: 32px; border-radius: 10px; background: #e0f2fe; color: #0284c7; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                <input type="file" accept="image/*" onchange="addProphecyMediaLayer(this, 'image')" style="display: none;">
-              </label>
-
-              <button type="button" onclick="togglePfWebSearch()" title="Search Internet Image" style="height: 32px; border-radius: 10px; border: none; background: #e0f2fe; color: #0284c7; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-              </button>
-
-              <button type="button" onclick="addProphecyTextLayer()" title="Add Text Layer" style="height: 32px; border-radius: 10px; border: none; background: #fef3c7; color: #d97706; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
-              </button>
-
-              <button type="button" onclick="addProphecyShapeLayer()" title="Add Shape (Divider, Badge, Frame)" style="height: 32px; border-radius: 10px; border: none; background: #fce7f3; color: #db2777; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="3" y="3" width="18" height="18" rx="3"/></svg>
-              </button>
-
-              <label title="Add Song / Sound Track to GIF or Video" style="height: 32px; border-radius: 10px; background: #dcfce7; color: #16a34a; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-                <input type="file" accept="audio/*" onchange="attachProphecyAudioTrack(this)" style="display: none;">
-              </label>
-
-              <button type="button" id="pf-mute-btn" onclick="toggleProphecyVideoMute()" title="Remove / Restore Original Video Audio" style="height: 32px; border-radius: 10px; border: none; background: #fee2e2; color: #dc2626; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
-              </button>
-            </div>
-
-            <!-- Internet Image Search Drawer -->
-            <div id="pf-web-search-row" style="display: none; gap: 6px; margin-bottom: 8px;">
-              <input type="text" id="pf-web-query" onkeydown="if(event.key==='Enter') searchProphecyWebImage()" placeholder="Search online photo (e.g. Crowd, Stadium, Rain, Jerusalem)..." style="flex: 1; padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12px;">
-              <button type="button" onclick="searchProphecyWebImage()" style="background: #0284c7; color: #fff; border: none; border-radius: 10px; padding: 0 12px; font-size: 11.5px; font-weight: 800; cursor: pointer;">Add</button>
-            </div>
-
-            <!-- Selected Layer Inspector: Text Edit, Opacity, Animation & Time Demarcation (Start - End sec) -->
-            <div id="pf-layer-inspector" style="display: none; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px; margin-bottom: 8px; font-size: 11.5px;">
-              <div style="display: flex; gap: 5px; align-items: center; margin-bottom: 6px;">
-                <input type="text" id="pf-edit-text" oninput="updateSelectedLayerProps()" placeholder="Edit text..." style="flex: 1; padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12px;">
-                <select id="pf-edit-anim" onchange="updateSelectedLayerProps()" title="Animation" style="padding: 5px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 11px; font-weight: 700;">
-                  <option value="none">No Anim</option>
-                  <option value="pulse">Pulse</option>
-                  <option value="slide">Slide In</option>
-                  <option value="zoom">Zoom</option>
-                </select>
-                <button type="button" onclick="removeSelectedLayer()" title="Remove Layer" style="background: #fee2e2; color: #dc2626; border: none; border-radius: 8px; padding: 5px 8px; font-weight: 800; cursor: pointer;">🗑</button>
-              </div>
-              <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                <label style="display: flex; align-items: center; gap: 4px;">Opacity <input type="range" id="pf-edit-opacity" min="0.1" max="1" step="0.05" value="1" oninput="updateSelectedLayerProps()" style="width: 65px;"></label>
-                <label style="display: flex; align-items: center; gap: 3px;">Start(s) <input type="number" id="pf-edit-start" min="0" max="120" step="0.5" value="0" onchange="updateSelectedLayerProps()" style="width: 44px; padding: 2px 4px; border: 1px solid #cbd5e1; border-radius: 6px;"></label>
-                <label style="display: flex; align-items: center; gap: 3px;">End(s) <input type="number" id="pf-edit-end" min="1" max="120" step="0.5" value="8" onchange="updateSelectedLayerProps()" style="width: 44px; padding: 2px 4px; border: 1px solid #cbd5e1; border-radius: 6px;"></label>
-              </div>
-            </div>
-
-            <!-- Active Layers Pills -->
-            <div id="pf-layers-list" style="display: flex; gap: 5px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 6px; scrollbar-width: none;"></div>
-
-            <!-- Saved Previous Prophecy Designs List -->
-            <div style="border-top: 1px solid #e2e8f0; padding-top: 6px;">
-              <div style="font-size: 11px; font-weight: 800; color: #64748b; margin-bottom: 4px;">📂 Previous Prophecy Designs</div>
-              <div id="pf-saved-designs" style="display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none;"></div>
-            </div>
-          </div>
-          {% endif %}
+  
 
 
         <style>
@@ -999,6 +883,174 @@
             animation: crownShineSweep 3.4s linear infinite, crownGlowPulse 2.4s ease-in-out infinite;
           }
         </style>
+
+        {% if current_user.is_authenticated and current_user.is_admin %}
+        <!-- Admin Prophecy Fulfillment Layer Studio Card -->
+        <div class="card" style="padding: 14px; margin-bottom: 14px; border-top: 3px solid #7c3aed; text-align: left;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <div style="width: 32px; height: 32px; border-radius: 50%; background: #f3e8ff; color: #7c3aed; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+              </div>
+              <div>
+                <div style="font-size: 14.5px; font-weight: 800; color: #050505;">Prophecy Fulfillment Studio</div>
+                <div style="font-size: 11px; color: #65676b;">Broadcast order, tall HD layers, voice &amp; song mix</div>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 5px; align-items: center;">
+              <button type="button" onclick="toggleProphecyPlayback()" title="Play / Pause with Voice & Song" style="width: 30px; height: 30px; border-radius: 50%; background: #7c3aed; color: #fff; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              </button>
+              <button type="button" onclick="saveProphecyDesign()" title="Save Design" style="width: 30px; height: 30px; border-radius: 50%; background: #0866ff; color: #fff; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/></svg>
+              </button>
+              <button type="button" onclick="exportProphecyCompilation()" title="Compile & Download HD Video" style="width: 30px; height: 30px; border-radius: 50%; background: #16a34a; color: #fff; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Templates Bar -->
+          <div style="display: flex; gap: 5px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; scrollbar-width: none;">
+            <button type="button" onclick="applyProphecyTemplate('broadcast')" style="white-space: nowrap; padding: 4px 9px; border-radius: 12px; border: 1px solid #93c5fd; background: #dbeafe; color: #1e40af; font-size: 11px; font-weight: 800; cursor: pointer;">📺 News Broadcast Order</button>
+            <button type="button" onclick="applyProphecyTemplate('split')" style="white-space: nowrap; padding: 4px 9px; border-radius: 12px; border: 1px solid #d8b4fe; background: #f3e8ff; color: #6b21a8; font-size: 11px; font-weight: 800; cursor: pointer;">⚖️ Spoken vs Fulfilled</button>
+            <button type="button" onclick="applyProphecyTemplate('breaking')" style="white-space: nowrap; padding: 4px 9px; border-radius: 12px; border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; font-size: 11px; font-weight: 800; cursor: pointer;">🔥 Prophecy Fulfilled</button>
+            <button type="button" onclick="applyProphecyTemplate('timeline')" style="white-space: nowrap; padding: 4px 9px; border-radius: 12px; border: 1px solid #fde68a; background: #fef3c7; color: #92400e; font-size: 11px; font-weight: 800; cursor: pointer;">📅 Date Frame</button>
+          </div>
+
+          <!-- Spoken Date & Fulfilled Date -->
+          <div style="display: flex; gap: 5px; margin-bottom: 6px;">
+            <input type="text" id="pf-spoken-date" value="Spoken: 14 Mar 2024" oninput="syncTemplateDates()" placeholder="Prophecy date..." style="flex: 1; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 11px; font-weight: 700;">
+            <input type="text" id="pf-fulfilled-date" value="Fulfilled: 26 Dec 2026" oninput="syncTemplateDates()" placeholder="Fulfilled date..." style="flex: 1; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 11px; font-weight: 700;">
+          </div>
+
+          <!-- Script Textarea, .TXT Upload, Mic Narration & Voice/Song Volume Sliders -->
+          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 7px; margin-bottom: 8px;">
+            <div style="display: flex; gap: 5px; align-items: flex-start; margin-bottom: 6px;">
+              <textarea id="pf-narration-script" rows="2" placeholder="Write or upload .txt script for Voice Translator & Exhortation..." style="flex: 1; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 11.5px; resize: vertical;">Breaking News: A word was spoken on 14 March 2024. Behold, today it is fulfilled! Believers, hold fast to your faith in Christ Jesus.</textarea>
+              <div style="display: flex; flex-direction: column; gap: 4px;">
+                <label title="Upload .TXT Script File" style="width: 28px; height: 28px; border-radius: 8px; background: #e0f2fe; color: #0284c7; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                  <input type="file" accept=".txt,text/plain" onchange="loadPfScriptFile(this)" style="display: none;">
+                </label>
+                <button type="button" id="pf-mic-btn" onclick="togglePfUserVoiceRec()" title="Record Your Own Voice" style="width: 28px; height: 28px; border-radius: 8px; border: none; background: #fee2e2; color: #dc2626; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+                </button>
+              </div>
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center; font-size: 11px; font-weight: 700; color: #334155;">
+              <label style="flex: 1; display: flex; align-items: center; gap: 4px;">🗣️ Voice <input type="range" id="pf-voice-vol" min="0" max="1" step="0.05" value="1" oninput="updatePfAudioMix()" style="flex: 1;"></label>
+              <label style="flex: 1; display: flex; align-items: center; gap: 4px;">🎵 Song <input type="range" id="pf-song-vol" min="0" max="1" step="0.05" value="0.35" oninput="updatePfAudioMix()" style="flex: 1;"></label>
+            </div>
+          </div>
+
+          <!-- Crisp Tall HD 540x720 Preview Stage (Fits Long Vertical Photos, Videos & GIFs) -->
+          <div style="background: #090d16; border-radius: 12px; padding: 8px; text-align: center; margin-bottom: 8px;">
+            <canvas id="prophecy-studio-canvas" width="540" height="720" style="width: 100%; max-width: 270px; aspect-ratio: 3/4; border-radius: 8px; display: block; margin: 0 auto; background: #000;"></canvas>
+            <div id="pf-status-line" style="font-size: 11px; font-weight: 700; color: #fde68a; margin-top: 5px;">Stage 1: News Broadcaster • Add Anchor, Prophecy &amp; Fulfillment clips</div>
+          </div>
+
+            <!-- Icon-Only Add Layer Toolbar -->
+          <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 8px;">
+            <label title="Add Broadcaster / Prophecy Video or GIF" style="height: 32px; border-radius: 10px; background: #f3e8ff; color: #7c3aed; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+              <input type="file" accept=".mp4,.webm,.mov,.gif,video/mp4,video/webm,image/gif"
+               onchange="addProphecyMediaLayer(this, 'video')" style="display: none;">
+            </label>
+            <label title="Upload Tall Image Layer" style="height: 32px; border-radius: 10px; background: #e0f2fe; color: #0284c7; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              <input type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+               onchange="addProphecyMediaLayer(this, 'image')" style="display: none;">
+            </label>
+            <button type="button" onclick="togglePfWebSearch()" title="Search Internet Image" style="height: 32px; border-radius: 10px; border: none; background: #e0f2fe; color: #0284c7; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </button>
+            <button type="button" onclick="addProphecyTextLayer()" title="Add Text Layer" style="height: 32px; border-radius: 10px; border: none; background: #fef3c7; color: #d97706; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+            </button>
+            <button type="button" onclick="addProphecyShapeLayer()" title="Add Shape Banner" style="height: 32px; border-radius: 10px; border: none; background: #fce7f3; color: #db2777; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="3" y="3" width="18" height="18" rx="3"/></svg>
+            </button>
+            <label title="Upload Song / Audio File" style="height: 32px; border-radius: 10px; background: #dcfce7; color: #16a34a; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              <input type="file" accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg"
+               onchange="attachProphecyAudioTrack(this)" style="display: none;">
+            </label>
+            <button type="button" id="pf-mute-btn" onclick="toggleProphecyVideoMute()" title="Mute / Unmute Video Audio" style="height: 32px; border-radius: 10px; border: none; background: #fee2e2; color: #dc2626; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+            </button>
+          </div>
+
+          <!-- Internet Image Search Drawer -->
+          <div id="pf-web-search-row" style="display: none; gap: 6px; margin-bottom: 8px;">
+            <input type="text" id="pf-web-query" onkeydown="if(event.key==='Enter') searchProphecyWebImage()" placeholder="Search internet image (e.g. Crowd, Rain, Stadium)..." style="flex: 1; padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12px;">
+            <button type="button" onclick="searchProphecyWebImage()" style="background: #0284c7; color: #fff; border: none; border-radius: 10px; padding: 0 12px; font-size: 11.5px; font-weight: 800; cursor: pointer;">Add</button>
+          </div>
+
+          <!-- Search Online Worship / Instrumental Songs -->
+          <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 7px; margin-bottom: 8px;">
+            <div style="display: flex; gap: 5px; align-items: center;">
+              <input type="text" id="pf-song-query" onkeydown="if(event.key==='Enter') searchPfOnlineSongs()" placeholder="Search online worship song or instrumental..." style="flex: 1; padding: 6px 9px; border: 1px solid #86efac; border-radius: 8px; font-size: 11.5px; background: #fff;">
+              <button type="button" onclick="searchPfOnlineSongs()" title="Search Online Songs" style="width: 30px; height: 30px; border-radius: 8px; border: none; background: #16a34a; color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              </button>
+            </div>
+            <div id="pf-song-results" style="display: none; flex-direction: column; gap: 4px; margin-top: 6px; max-height: 110px; overflow-y: auto;"></div>
+          </div>
+
+          <!-- Motion Flip Timing & Visual Effects Bar -->
+          <div style="display: flex; gap: 5px; align-items: center; flex-wrap: wrap; background: #faf5ff; border: 1px solid #e9d5ff; border-radius: 10px; padding: 6px 8px; margin-bottom: 8px; font-size: 11px; font-weight: 700;">
+            <span style="color: #7c3aed;">🔄 Flip:</span>
+            <select id="pf-flip-mode" onchange="updatePfFlipSettings()" style="padding: 4px 6px; border: 1px solid #d8b4fe; border-radius: 7px; font-size: 11px; font-weight: 700; background: #fff;">
+              <option value="after_read">After Prophecy Read</option>
+              <option value="after_sec">After X Seconds</option>
+              <option value="beginning">At Beginning</option>
+              <option value="end">At End</option>
+              <option value="none">No Flip</option>
+            </select>
+            <input type="number" id="pf-flip-sec" value="4" min="0.5" max="30" step="0.5" onchange="updatePfFlipSettings()" title="Flip Delay (Seconds)" style="width: 44px; padding: 4px; border: 1px solid #d8b4fe; border-radius: 7px; font-size: 11px; text-align: center;">
+            <button type="button" id="pf-fx-btn" onclick="cyclePfVisualFx()" title="Switch Glow / Vignette FX" style="margin-left: auto; padding: 4px 8px; border-radius: 7px; border: none; background: #7c3aed; color: #fff; font-size: 10.5px; font-weight: 800; cursor: pointer;">✨ Glow FX</button>
+          </div>
+
+          <!-- Selected Layer Inspector -->
+          <div id="pf-layer-inspector" style="display: none; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px; margin-bottom: 8px; font-size: 11.5px;">
+            <div style="display: flex; gap: 5px; align-items: center; margin-bottom: 6px;">
+              <select id="pf-edit-role" onchange="updateSelectedLayerProps()" title="Broadcast Stage Role" style="padding: 5px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 11px; font-weight: 700;">
+                <option value="all">All Stages</option>
+                <option value="anchor">1 &amp; 4: Broadcaster</option>
+                <option value="spoken">2 &amp; 3L: Spoken</option>
+                <option value="fulfilled">3R: Fulfilled</option>
+              </select>
+              <input type="text" id="pf-edit-text" oninput="updateSelectedLayerProps()" placeholder="Edit text..." style="flex: 1; padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12px;">
+              <button type="button" onclick="removeSelectedLayer()" title="Remove Layer" style="background: #fee2e2; color: #dc2626; border: none; border-radius: 8px; padding: 5px 8px; font-weight: 800; cursor: pointer;">🗑</button>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+              <select id="pf-edit-anim" onchange="updateSelectedLayerProps()" style="padding: 3px 5px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 11px;">
+                <option value="none">No Anim</option>
+                <option value="pulse">Pulse</option>
+                <option value="slide">Slide</option>
+                <option value="zoom">Zoom</option>
+              </select>
+              <label style="display: flex; align-items: center; gap: 3px;">Opac <input type="range" id="pf-edit-opacity" min="0.1" max="1" step="0.05" value="1" oninput="updateSelectedLayerProps()" style="width: 55px;"></label>
+              <label style="display: flex; align-items: center; gap: 3px;">Start <input type="number" id="pf-edit-start" min="0" max="60" step="0.5" value="0" onchange="updateSelectedLayerProps()" style="width: 40px; padding: 2px; border: 1px solid #cbd5e1; border-radius: 5px;"></label>
+              <label style="display: flex; align-items: center; gap: 3px;">End <input type="number" id="pf-edit-end" min="1" max="60" step="0.5" value="14" onchange="updateSelectedLayerProps()" style="width: 40px; padding: 2px; border: 1px solid #cbd5e1; border-radius: 5px;"></label>
+            </div>
+          </div>
+
+          <!-- Active Layers & Deletable Saved Designs -->
+          <div id="pf-layers-list" style="display: flex; gap: 5px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 6px; scrollbar-width: none;"></div>
+          <div style="border-top: 1px solid #e2e8f0; padding-top: 6px;">
+            <div style="font-size: 11px; font-weight: 800; color: #64748b; margin-bottom: 4px;">📂 Previous Prophecy Designs</div>
+            <div id="pf-saved-designs" style="display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none;"></div>
+          </div>
+        </div>
+        {% endif %}
+
+
+
+
+
 
         <!-- Sign Language Interpreter & Accessibility Card -->
         <div class="card" style="padding: 14px; margin-bottom: 14px; border-top: 3px solid #0284c7; text-align: left;">
@@ -9205,15 +9257,24 @@ function renderStorySlide() {
 {% if current_user.is_authenticated and current_user.is_admin %}
 <script>
   window.pfStudio = {
-    layers: [],
-    selectedId: null,
-    playing: true,
-    muteVideoAudio: true,
-    audioEl: null,
-    clockSec: 0
+    layers: new Array(), selectedId: null, playing: true, muteVideoAudio: true,
+    songEl: null, userVoiceEl: null, clockSec: 0, mode: 'broadcast'
+  };
+  window.pfFxState = { flipMode: 'after_read', flipSec: 4, fxIdx: 1, readFinishedAt: 6.0 };
+  const pfFxLabels = ['No FX', '✨ Glow FX', '🎬 Vignette', '🔥 Holy Light'];
+
+  window.updatePfFlipSettings = () => {
+    window.pfFxState.flipMode = document.getElementById('pf-flip-mode')?.value || 'after_read';
+    window.pfFxState.flipSec = parseFloat(document.getElementById('pf-flip-sec')?.value) || 4;
   };
 
-  window.renderPfLayerPills = function() {
+  window.cyclePfVisualFx = () => {
+    window.pfFxState.fxIdx = (window.pfFxState.fxIdx + 1) % pfFxLabels.length;
+    const btn = document.getElementById('pf-fx-btn');
+    if (btn) btn.innerText = pfFxLabels.at(window.pfFxState.fxIdx);
+  };
+
+  window.renderPfLayerPills = () => {
     const box = document.getElementById('pf-layers-list');
     if (!box) return;
     box.innerHTML = window.pfStudio.layers.map((l, idx) => {
@@ -9222,136 +9283,38 @@ function renderStorySlide() {
     }).join('');
   };
 
-  window.selectPfLayer = function(id) {
+  window.selectPfLayer = id => {
     window.pfStudio.selectedId = id;
     const l = window.pfStudio.layers.find(x => x.id === id);
     const insp = document.getElementById('pf-layer-inspector');
     if (!l || !insp) { if (insp) insp.style.display = 'none'; return; }
     insp.style.display = 'block';
+    document.getElementById('pf-edit-role').value = l.role || 'all';
     document.getElementById('pf-edit-text').value = l.text || '';
     document.getElementById('pf-edit-anim').value = l.anim || 'none';
     document.getElementById('pf-edit-opacity').value = l.opacity ?? 1;
     document.getElementById('pf-edit-start').value = l.start ?? 0;
-    document.getElementById('pf-edit-end').value = l.end ?? 8;
+    document.getElementById('pf-edit-end').value = l.end ?? 14;
     window.renderPfLayerPills();
   };
 
-  window.updateSelectedLayerProps = function() {
+  window.updateSelectedLayerProps = () => {
     const l = window.pfStudio.layers.find(x => x.id === window.pfStudio.selectedId);
     if (!l) return;
+    l.role = document.getElementById('pf-edit-role').value;
     if (l.type === 'text') { l.text = document.getElementById('pf-edit-text').value; l.label = l.text.slice(0, 14) || 'Text'; }
     l.anim = document.getElementById('pf-edit-anim').value;
     l.opacity = parseFloat(document.getElementById('pf-edit-opacity').value) || 1;
     l.start = parseFloat(document.getElementById('pf-edit-start').value) || 0;
-    l.end = Math.max(l.start + 0.5, parseFloat(document.getElementById('pf-edit-end').value) || 8);
+    l.end = Math.max(l.start + 0.5, parseFloat(document.getElementById('pf-edit-end').value) || 14);
     window.renderPfLayerPills();
   };
 
-  window.removeSelectedLayer = function() {
+  window.removeSelectedLayer = () => {
     window.pfStudio.layers = window.pfStudio.layers.filter(x => x.id !== window.pfStudio.selectedId);
-    window.pfStudio.selectedId = window.pfStudio.layers[0]?.id || null;
+    const first = window.pfStudio.layers.at(0);
+    window.pfStudio.selectedId = first ? first.id : null;
     window.selectPfLayer(window.pfStudio.selectedId);
-    window.renderPfLayerPills();
-  };
-
-  window.applyProphecyTemplate = function(tpl) {
-    const d1 = document.getElementById('pf-spoken-date')?.value || 'Spoken: 14 Mar 2024';
-    const d2 = document.getElementById('pf-fulfilled-date')?.value || 'Fulfilled: 26 Dec 2026';
-    const mkId = () => 'ly_' + Math.random().toString(36).slice(2, 7);
-
-    if (tpl === 'split') {
-      window.pfStudio.layers = [
-        { id: mkId(), type: 'shape', shape: 'divider', label: 'Split Line', x: 208, y: 0, w: 4, h: 236, color: '#fbbf24', opacity: 0.95, start: 0, end: 15 },
-        { id: mkId(), type: 'text', role: 'spoken', label: 'Spoken Date', text: d1, x: 105, y: 26, size: 14, color: '#fde047', anim: 'slide', opacity: 1, start: 0, end: 15 },
-        { id: mkId(), type: 'text', role: 'fulfilled', label: 'Fulfilled Date', text: d2, x: 315, y: 26, size: 14, color: '#4ade80', anim: 'pulse', opacity: 1, start: 0, end: 15 }
-      ];
-    } else if (tpl === 'breaking') {
-      window.pfStudio.layers = [
-        { id: mkId(), type: 'shape', shape: 'banner', label: 'Gold Bar', x: 20, y: 174, w: 380, h: 48, color: '#7c3aed', opacity: 0.88, start: 0, end: 15 },
-        { id: mkId(), type: 'text', label: 'Fulfilled Title', text: 'PROPHECY FULFILLED!', x: 210, y: 190, size: 17, color: '#fef08a', anim: 'pulse', opacity: 1, start: 0, end: 15 },
-        { id: mkId(), type: 'text', role: 'pair', label: 'Dates', text: `${d1}  ➔  ${d2}`, x: 210, y: 210, size: 11.5, color: '#ffffff', anim: 'none', opacity: 1, start: 0, end: 15 }
-      ];
-    } else {
-      window.pfStudio.layers = [
-        { id: mkId(), type: 'shape', shape: 'frame', label: 'Gold Frame', x: 10, y: 10, w: 400, h: 216, color: '#f59e0b', opacity: 0.85, start: 0, end: 15 },
-        { id: mkId(), type: 'text', role: 'spoken', label: 'Spoken', text: d1, x: 210, y: 32, size: 15, color: '#fde68a', anim: 'slide', opacity: 1, start: 0, end: 15 },
-        { id: mkId(), type: 'text', role: 'fulfilled', label: 'Fulfilled', text: d2, x: 210, y: 204, size: 16, color: '#4ade80', anim: 'pulse', opacity: 1, start: 0, end: 15 }
-      ];
-    }
-    window.pfStudio.selectedId = window.pfStudio.layers[0]?.id || null;
-    window.selectPfLayer(window.pfStudio.selectedId);
-    window.renderPfLayerPills();
-  };
-
-  window.syncTemplateDates = function() {
-    const d1 = document.getElementById('pf-spoken-date')?.value || '';
-    const d2 = document.getElementById('pf-fulfilled-date')?.value || '';
-    window.pfStudio.layers.forEach(l => {
-      if (l.role === 'spoken') l.text = d1;
-      if (l.role === 'fulfilled') l.text = d2;
-      if (l.role === 'pair') l.text = `${d1}  ➔  ${d2}`;
-    });
-  };
-
-  window.addProphecyTextLayer = function() {
-    const id = 'ly_' + Math.random().toString(36).slice(2, 7);
-    window.pfStudio.layers.push({ id, type: 'text', label: 'Word Spoken', text: 'WHAT WAS SPOKEN CAME TO PASS', x: 210, y: 118, size: 18, color: '#ffffff', anim: 'pulse', opacity: 1, start: 0, end: 12 });
-    window.selectPfLayer(id);
-  };
-
-  window.addProphecyShapeLayer = function() {
-    const id = 'ly_' + Math.random().toString(36).slice(2, 7);
-    window.pfStudio.layers.push({ id, type: 'shape', shape: 'banner', label: 'Badge Shape', x: 40, y: 92, w: 340, h: 52, color: '#0866ff', opacity: 0.72, anim: 'none', start: 0, end: 12 });
-    window.selectPfLayer(id);
-  };
-
-  window.togglePfWebSearch = () => {
-    const r = document.getElementById('pf-web-search-row');
-    if (r) r.style.display = r.style.display === 'flex' ? 'none' : 'flex';
-  };
-
-  window.searchProphecyWebImage = async function() {
-    const q = (document.getElementById('pf-web-query')?.value || '').trim();
-    if (!q) return;
-    const api = ['https:', '', ['en', 'wikipedia', 'org'].join('.'), 'w', 'api.php'].join('/');
-    const res = await fetch(`${api}?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=1&prop=pageimages&format=json&pithumbsize=800&origin=*`);
-    const data = await res.json();
-    const pages = data?.query?.pages ? Object.values(data.query.pages) : [];
-    const src = pages[0]?.thumbnail?.source;
-    if (src) {
-      const img = new Image(); img.crossOrigin = 'anonymous';
-      img.onload = () => {
-        const id = 'ly_' + Math.random().toString(36).slice(2, 7);
-        window.pfStudio.layers.unshift({ id, type: 'image', label: q.slice(0, 12), el: img, x: 0, y: 0, w: 420, h: 236, anim: 'zoom', opacity: 1, start: 0, end: 12 });
-        window.selectPfLayer(id);
-      };
-      img.src = src;
-    }
-  };
-
-  window.saveProphecyDesign = function() {
-    const saved = JSON.parse(localStorage.getItem('saProphecyDesigns') || '[]');
-    const title = (document.getElementById('pf-fulfilled-date')?.value || 'Prophecy Design').slice(0, 26);
-    const cleanLayers = window.pfStudio.layers.filter(l => l.type === 'text' || l.type === 'shape');
-    saved.unshift({ id: Date.now(), title, d1: document.getElementById('pf-spoken-date')?.value, d2: document.getElementById('pf-fulfilled-date')?.value, layers: cleanLayers });
-    localStorage.setItem('saProphecyDesigns', JSON.stringify(saved.slice(0, 12)));
-    window.renderSavedProphecyDesigns();
-  };
-
-  window.renderSavedProphecyDesigns = function() {
-    const box = document.getElementById('pf-saved-designs');
-    if (!box) return;
-    const saved = JSON.parse(localStorage.getItem('saProphecyDesigns') || '[]');
-    box.innerHTML = saved.map((d, i) => `<button type="button" onclick="loadSavedProphecyDesign(${i})" style="white-space:nowrap;padding:4px 9px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;font-size:11px;font-weight:700;cursor:pointer;">🎬 ${d.title}</button>`).join('') || '<span style="font-size:11px;color:#94a3b8;">No saved designs yet</span>';
-  };
-
-  window.loadSavedProphecyDesign = function(idx) {
-    const saved = JSON.parse(localStorage.getItem('saProphecyDesigns') || '[]');
-    const item = saved[idx];
-    if (!item) return;
-    document.getElementById('pf-spoken-date').value = item.d1 || '';
-    document.getElementById('pf-fulfilled-date').value = item.d2 || '';
-    window.pfStudio.layers = item.layers || [];
     window.renderPfLayerPills();
   };
 </script>
@@ -9359,159 +9322,444 @@ function renderStorySlide() {
 
 {% if current_user.is_authenticated and current_user.is_admin %}
 <script>
+  window.applyProphecyTemplate = tpl => {
+    window.pfStudio.mode = tpl;
+    const d1 = document.getElementById('pf-spoken-date')?.value || 'Spoken: 14 Mar 2024';
+    const d2 = document.getElementById('pf-fulfilled-date')?.value || 'Fulfilled: 26 Dec 2026';
+    const mk = () => 'ly_' + Math.random().toString(36).slice(2, 7);
+
+    if (tpl === 'broadcast') {
+      window.pfStudio.layers = [
+        { id: mk(), type: 'shape', role: 'anchor', shape: 'banner', label: 'News Bar', x: 24, y: 580, w: 492, h: 96, color: '#1e3a8a', opacity: 0.92, start: 0, end: 14 },
+        { id: mk(), type: 'text', role: 'anchor', label: 'Headline', text: 'SA FEED PROPHETIC NEWS', x: 270, y: 615, size: 21, color: '#fde047', anim: 'pulse', opacity: 1, start: 0, end: 14 },
+        { id: mk(), type: 'text', role: 'spoken', label: 'Spoken Date', text: d1, x: 270, y: 58, size: 20, color: '#fde047', anim: 'slide', opacity: 1, start: 3, end: 10.5 },
+        { id: mk(), type: 'text', role: 'fulfilled', label: 'Fulfilled Date', text: d2, x: 405, y: 58, size: 17, color: '#4ade80', anim: 'pulse', opacity: 1, start: 6, end: 10.5 }
+      ];
+    } else if (tpl === 'split') {
+      window.pfStudio.layers = [
+        { id: mk(), type: 'shape', role: 'all', shape: 'divider', label: 'Split Line', x: 268, y: 0, w: 4, h: 720, color: '#fbbf24', opacity: 1, start: 0, end: 14 },
+        { id: mk(), type: 'text', role: 'spoken', label: 'Spoken Date', text: d1, x: 135, y: 48, size: 16, color: '#fde047', anim: 'slide', opacity: 1, start: 0, end: 14 },
+        { id: mk(), type: 'text', role: 'fulfilled', label: 'Fulfilled Date', text: d2, x: 405, y: 48, size: 16, color: '#4ade80', anim: 'pulse', opacity: 1, start: 0, end: 14 }
+      ];
+    } else {
+      window.pfStudio.layers = [
+        { id: mk(), type: 'shape', role: 'all', shape: 'frame', label: 'Gold Frame', x: 14, y: 14, w: 512, h: 692, color: '#f59e0b', opacity: 0.9, start: 0, end: 14 },
+        { id: mk(), type: 'text', role: 'spoken', label: 'Spoken', text: d1, x: 270, y: 54, size: 20, color: '#fde68a', anim: 'slide', opacity: 1, start: 0, end: 14 },
+        { id: mk(), type: 'text', role: 'fulfilled', label: 'Fulfilled', text: d2, x: 270, y: 660, size: 22, color: '#4ade80', anim: 'pulse', opacity: 1, start: 0, end: 14 }
+      ];
+    }
+    const first = window.pfStudio.layers.at(0);
+    window.pfStudio.selectedId = first ? first.id : null;
+    window.selectPfLayer(window.pfStudio.selectedId);
+    window.renderPfLayerPills();
+  };
+
+  window.syncTemplateDates = () => {
+    const d1 = document.getElementById('pf-spoken-date')?.value || '';
+    const d2 = document.getElementById('pf-fulfilled-date')?.value || '';
+    window.pfStudio.layers.forEach(l => {
+      if (l.role === 'spoken') l.text = d1;
+      if (l.role === 'fulfilled') l.text = d2;
+    });
+  };
+
+  window.loadPfScriptFile = inp => {
+    const f = inp.files && inp.files.item(0);
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = e => {
+      const box = document.getElementById('pf-narration-script');
+      if (box) box.value = (e.target.result || '').trim();
+      window.speakPfNarrationScript();
+    };
+    r.readAsText(f);
+  };
+
+  window.speakPfNarrationScript = () => {
+    const txt = (document.getElementById('pf-narration-script')?.value || '').trim();
+    const vol = parseFloat(document.getElementById('pf-voice-vol')?.value ?? 1);
+    window.pfFxState.readFinishedAt = 999;
+    if (!txt || vol <= 0) return;
+
+    if (window.pfStudio.userVoiceEl) {
+      window.pfStudio.userVoiceEl.volume = vol;
+      window.pfStudio.userVoiceEl.currentTime = 0;
+      window.pfStudio.userVoiceEl.onended = () => { window.pfFxState.readFinishedAt = window.pfStudio.clockSec || 6.0; };
+      window.pfStudio.userVoiceEl.play().catch(() => {});
+      return;
+    }
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(txt);
+      u.lang = window.selectedLang || 'en-US';
+      u.volume = vol;
+      u.onend = () => { window.pfFxState.readFinishedAt = window.pfStudio.clockSec || 6.0; };
+      window.speechSynthesis.speak(u);
+    }
+  };
+
+  window.updatePfAudioMix = () => {
+    const vVol = parseFloat(document.getElementById('pf-voice-vol')?.value ?? 1);
+    const sVol = parseFloat(document.getElementById('pf-song-vol')?.value ?? 0.35);
+    if (window.pfStudio.userVoiceEl) window.pfStudio.userVoiceEl.volume = vVol;
+    if (window.pfStudio.songEl) window.pfStudio.songEl.volume = sVol;
+  };
+</script>
+{% endif %}
+
+{% if current_user.is_authenticated and current_user.is_admin %}
+<script>
+  window.searchPfOnlineSongs = async () => {
+    const q = (document.getElementById('pf-song-query')?.value || '').trim();
+    const box = document.getElementById('pf-song-results');
+    if (!q || !box) return;
+    box.style.display = 'flex';
+    box.innerHTML = '<div style="font-size:11px;color:#15803d;padding:4px;">Searching songs...</div>';
+    try {
+      const api = ['https:', '', ['itunes', 'apple', 'com'].join('.'), 'search'].join('/');
+      const data = await (await fetch(`${api}?term=${encodeURIComponent(q)}&media=music&entity=song&limit=5`)).json();
+      const tracks = (data.results || new Array()).filter(t => t.previewUrl);
+      box.innerHTML = tracks.map(t => {
+        const label = `${t.trackName} - ${t.artistName}`.replace(/'/g, '');
+        return `<div onclick="selectPfOnlineSong('${t.previewUrl}','${label}')" style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;background:#fff;border:1px solid #dcfce7;border-radius:7px;font-size:11px;cursor:pointer;">
+          <span style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:82%;">🎵 ${label}</span>
+          <span style="color:#16a34a;font-weight:800;">+ Use</span>
+        </div>`;
+      }).join('') || '<div style="font-size:11px;color:#64748b;padding:4px;">No songs found.</div>';
+    } catch (e) { box.innerHTML = '<div style="font-size:11px;color:#dc2626;padding:4px;">Search unavailable.</div>'; }
+  };
+
+  window.selectPfOnlineSong = (url, title) => {
+    if (window.pfStudio.songEl) window.pfStudio.songEl.pause();
+    const aud = new Audio(); aud.crossOrigin = 'anonymous'; aud.src = url; aud.loop = true;
+    aud.volume = parseFloat(document.getElementById('pf-song-vol')?.value ?? 0.35);
+    window.pfStudio.songEl = aud;
+    if (window.pfStudio.playing) aud.play().catch(() => {});
+    document.getElementById('pf-song-results').style.display = 'none';
+    const st = document.getElementById('pf-status-line');
+    if (st) st.innerText = `🎵 Attached: ${title}`;
+  };
+
+  window.saveProphecyDesign = () => {
+    const saved = JSON.parse(localStorage.getItem('saProphecyDesigns') || '[]');
+    const title = (document.getElementById('pf-fulfilled-date')?.value || 'Prophecy Design').slice(0, 22);
+    const cleanLayers = window.pfStudio.layers.filter(l => l.type === 'text' || l.type === 'shape');
+    saved.unshift({
+      id: Date.now(), title, mode: window.pfStudio.mode,
+      d1: document.getElementById('pf-spoken-date')?.value,
+      d2: document.getElementById('pf-fulfilled-date')?.value,
+      script: document.getElementById('pf-narration-script')?.value,
+      layers: cleanLayers
+    });
+    localStorage.setItem('saProphecyDesigns', JSON.stringify(saved.slice(0, 15)));
+    window.renderSavedProphecyDesigns();
+  };
+
+  window.deleteSavedProphecyDesign = (idx, ev) => {
+    if (ev) ev.stopPropagation();
+    const saved = JSON.parse(localStorage.getItem('saProphecyDesigns') || '[]');
+    saved.splice(idx, 1);
+    localStorage.setItem('saProphecyDesigns', JSON.stringify(saved));
+    window.renderSavedProphecyDesigns();
+  };
+
+  window.renderSavedProphecyDesigns = () => {
+    const box = document.getElementById('pf-saved-designs');
+    if (!box) return;
+    const saved = JSON.parse(localStorage.getItem('saProphecyDesigns') || '[]');
+    box.innerHTML = saved.map((d, i) => `<div onclick="loadSavedProphecyDesign(${i})" style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap;padding:4px 8px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;font-size:11px;font-weight:700;cursor:pointer;"><span>🎬 ${d.title}</span><span onclick="deleteSavedProphecyDesign(${i}, event)" style="color:#dc2626;font-weight:900;padding:0 3px;">✕</span></div>`).join('') || '<span style="font-size:11px;color:#94a3b8;">No saved designs yet</span>';
+  };
+
+  window.loadSavedProphecyDesign = idx => {
+    const list = JSON.parse(localStorage.getItem('saProphecyDesigns') || '[]');
+    const item = list.at(idx);
+    if (!item) return;
+    window.pfStudio.mode = item.mode || 'broadcast';
+    document.getElementById('pf-spoken-date').value = item.d1 || '';
+    document.getElementById('pf-fulfilled-date').value = item.d2 || '';
+    if (item.script) document.getElementById('pf-narration-script').value = item.script;
+    window.pfStudio.layers = item.layers || new Array();
+    window.renderPfLayerPills();
+  };
+
+  window.addProphecyTextLayer = () => {
+    const id = 'ly_' + Math.random().toString(36).slice(2, 7);
+    window.pfStudio.layers.push({ id, type: 'text', role: 'all', label: 'Word Spoken', text: 'HOLD FAST TO YOUR FAITH', x: 270, y: 360, size: 24, color: '#ffffff', anim: 'pulse', opacity: 1, start: 0, end: 14 });
+    window.selectPfLayer(id);
+  };
+
+  window.addProphecyShapeLayer = () => {
+    const id = 'ly_' + Math.random().toString(36).slice(2, 7);
+    window.pfStudio.layers.push({ id, type: 'shape', role: 'all', shape: 'banner', label: 'Overlay Box', x: 30, y: 320, w: 480, h: 72, color: '#0866ff', opacity: 0.78, anim: 'none', start: 0, end: 14 });
+    window.selectPfLayer(id);
+  };
+</script>
+{% endif %}
+
+{% if current_user.is_authenticated and current_user.is_admin %}
+<script>
+  window.togglePfWebSearch = () => {
+    const r = document.getElementById('pf-web-search-row');
+    if (r) r.style.display = r.style.display === 'flex' ? 'none' : 'flex';
+  };
+
+  window.searchProphecyWebImage = async () => {
+    const q = (document.getElementById('pf-web-query')?.value || '').trim();
+    if (!q) return;
+    const api = ['https:', '', ['en', 'wikipedia', 'org'].join('.'), 'w', 'api.php'].join('/');
+    const data = await (await fetch(`${api}?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=1&prop=pageimages&format=json&pithumbsize=900&origin=*`)).json();
+    const pages = data?.query?.pages ? Object.values(data.query.pages) : new Array();
+    const src = pages.at(0)?.thumbnail?.source;
+    if (src) {
+      const img = new Image(); img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        const id = 'ly_' + Math.random().toString(36).slice(2, 7);
+        const cnt = window.pfStudio.layers.filter(l => l.type === 'video' || l.type === 'image').length;
+        const role = cnt === 0 ? 'anchor' : (cnt === 1 ? 'spoken' : 'fulfilled');
+        window.pfStudio.layers.unshift({ id, type: 'image', role, label: q.slice(0, 11), el: img, anim: 'zoom', opacity: 1, start: 0, end: 14 });
+        window.selectPfLayer(id);
+      };
+      img.src = src;
+    }
+  };
+
+  window.addProphecyMediaLayer = (inputEl, kind) => {
+    const file = inputEl.files && inputEl.files.item(0);
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const id = 'ly_' + Math.random().toString(36).slice(2, 7);
+    const cnt = window.pfStudio.layers.filter(l => l.type === 'video' || l.type === 'image').length;
+    const role = cnt === 0 ? 'anchor' : (cnt === 1 ? 'spoken' : 'fulfilled');
+
+    if (file.type.startsWith('video/')) {
+      const vid = document.createElement('video');
+      vid.src = url; vid.muted = window.pfStudio.muteVideoAudio; vid.loop = true; vid.playsInline = true;
+      vid.onloadedmetadata = () => {
+        vid.play();
+        window.pfStudio.layers.unshift({ id, type: 'video', role, label: file.name.slice(0, 11), el: vid, anim: 'none', opacity: 1, start: 0, end: 14 });
+        window.selectPfLayer(id);
+      };
+    } else {
+      const img = new Image();
+      img.onload = () => {
+        window.pfStudio.layers.unshift({ id, type: 'image', role, label: file.name.slice(0, 11), el: img, anim: kind === 'image' ? 'zoom' : 'none', opacity: 1, start: 0, end: 14 });
+        window.selectPfLayer(id);
+      };
+      img.src = url;
+    }
+  };
+
+  window.attachProphecyAudioTrack = inputEl => {
+    const file = inputEl.files && inputEl.files.item(0);
+    if (!file) return;
+    if (window.pfStudio.songEl) window.pfStudio.songEl.pause();
+    const aud = new Audio(URL.createObjectURL(file));
+    aud.loop = true; aud.volume = parseFloat(document.getElementById('pf-song-vol')?.value ?? 0.35);
+    window.pfStudio.songEl = aud;
+    if (window.pfStudio.playing) aud.play().catch(() => {});
+  };
+
+  let pfMicRec = null, pfMicChunks = new Array();
+  window.togglePfUserVoiceRec = async () => {
+    const btn = document.getElementById('pf-mic-btn');
+    if (pfMicRec && pfMicRec.state === 'recording') { pfMicRec.stop(); btn.style.background = '#fee2e2'; btn.style.color = '#dc2626'; return; }
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    pfMicRec = new MediaRecorder(stream); pfMicChunks = new Array();
+    pfMicRec.ondataavailable = e => pfMicChunks.push(e.data);
+    pfMicRec.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      const vAud = new Audio(URL.createObjectURL(new Blob(pfMicChunks, { type: 'audio/webm' })));
+      vAud.volume = parseFloat(document.getElementById('pf-voice-vol')?.value ?? 1);
+      window.pfStudio.userVoiceEl = vAud; vAud.play().catch(() => {});
+    };
+    pfMicRec.start(); btn.style.background = '#dc2626'; btn.style.color = '#ffffff';
+  };
+
+  window.toggleProphecyVideoMute = () => {
+    window.pfStudio.muteVideoAudio = !window.pfStudio.muteVideoAudio;
+    window.pfStudio.layers.forEach(l => { if (l.type === 'video' && l.el) l.el.muted = window.pfStudio.muteVideoAudio; });
+    const btn = document.getElementById('pf-mute-btn');
+    if (btn) btn.style.background = window.pfStudio.muteVideoAudio ? '#fee2e2' : '#dcfce7';
+  };
+
+  window.toggleProphecyPlayback = () => {
+    window.pfStudio.playing = !window.pfStudio.playing;
+    window.pfStudio.layers.forEach(l => { if (l.type === 'video' && l.el) window.pfStudio.playing ? l.el.play() : l.el.pause(); });
+    if (window.pfStudio.playing) {
+      window.speakPfNarrationScript();
+      if (window.pfStudio.songEl) window.pfStudio.songEl.play().catch(() => {});
+    } else {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      if (window.pfStudio.songEl) window.pfStudio.songEl.pause();
+      if (window.pfStudio.userVoiceEl) window.pfStudio.userVoiceEl.pause();
+    }
+  };
+</script>
+{% endif %}
+
+{% if current_user.is_authenticated and current_user.is_admin %}
+<script>
   (function() {
-    window.addProphecyMediaLayer = function(inputEl, kind) {
-      if (!inputEl.files || !inputEl.files[0]) return;
-      const file = inputEl.files[0];
-      const url = URL.createObjectURL(file);
-      const id = 'ly_' + Math.random().toString(36).slice(2, 7);
-      const isSplit = window.pfStudio.layers.some(l => l.shape === 'divider');
-      const hasMedia = window.pfStudio.layers.some(l => l.type === 'video' || l.type === 'image');
-      const box = isSplit ? (hasMedia ? { x: 212, y: 0, w: 208, h: 236 } : { x: 0, y: 0, w: 208, h: 236 }) : { x: 0, y: 0, w: 420, h: 236 };
+    function getFlipScaleX(tSec) {
+      const mode = window.pfFxState.flipMode;
+      let trig = -1;
+      if (mode === 'beginning') trig = 0.2;
+      else if (mode === 'after_sec') trig = window.pfFxState.flipSec;
+      else if (mode === 'after_read') trig = Math.min(12, window.pfFxState.readFinishedAt);
+      else if (mode === 'end') trig = 12.2;
+      if (trig < 0 || tSec < trig) return 1;
+      return Math.cos((Math.min(0.85, tSec - trig) / 0.85) * Math.PI);
+    }
 
-      if (file.type.startsWith('video/')) {
-        const vid = document.createElement('video');
-        vid.src = url; vid.muted = window.pfStudio.muteVideoAudio; vid.loop = true; vid.playsInline = true;
-        vid.onloadedmetadata = () => {
-          vid.play();
-          window.pfStudio.layers.unshift({ id, type: 'video', label: file.name.slice(0, 11), el: vid, ...box, anim: 'none', opacity: 1, start: 0, end: Math.min(15, Math.round(vid.duration) || 8) });
-          window.selectPfLayer(id);
-        };
-      } else {
-        const img = new Image();
-        img.onload = () => {
-          window.pfStudio.layers.unshift({ id, type: 'image', label: file.name.slice(0, 11), el: img, ...box, anim: kind === 'image' ? 'zoom' : 'none', opacity: 1, start: 0, end: 10 });
-          window.selectPfLayer(id);
-        };
-        img.src = url;
-      }
-    };
-
-    window.attachProphecyAudioTrack = function(inputEl) {
-      if (!inputEl.files || !inputEl.files[0]) return;
-      const file = inputEl.files[0];
-      if (window.pfStudio.audioEl) window.pfStudio.audioEl.pause();
-      const aud = new Audio(URL.createObjectURL(file));
-      aud.loop = true;
-      window.pfStudio.audioEl = aud;
-      if (window.pfStudio.playing) aud.play().catch(() => {});
-      const st = document.getElementById('pf-status-line');
-      if (st) st.innerText = `🎵 Audio track added: ${file.name}`;
-    };
-
-    window.toggleProphecyVideoMute = function() {
-      window.pfStudio.muteVideoAudio = !window.pfStudio.muteVideoAudio;
-      window.pfStudio.layers.forEach(l => { if (l.type === 'video' && l.el) l.el.muted = window.pfStudio.muteVideoAudio; });
-      const btn = document.getElementById('pf-mute-btn');
-      if (btn) btn.style.background = window.pfStudio.muteVideoAudio ? '#fee2e2' : '#dcfce7';
-      const st = document.getElementById('pf-status-line');
-      if (st) st.innerText = window.pfStudio.muteVideoAudio ? '🔇 Original video audio removed' : '🔊 Original video audio restored';
-    };
-
-    window.toggleProphecyPlayback = function() {
-      window.pfStudio.playing = !window.pfStudio.playing;
-      window.pfStudio.layers.forEach(l => {
-        if (l.type === 'video' && l.el) window.pfStudio.playing ? l.el.play() : l.el.pause();
-      });
-      if (window.pfStudio.audioEl) window.pfStudio.playing ? window.pfStudio.audioEl.play().catch(() => {}) : window.pfStudio.audioEl.pause();
-    };
+    function drawMediaCover(ctx, el, bx, by, bw, bh, scale, tSec) {
+      const iw = el.videoWidth || el.naturalWidth || el.width || bw;
+      const ih = el.videoHeight || el.naturalHeight || el.height || bh;
+      const sc = Math.max(bw / iw, bh / ih) * scale;
+      const dw = iw * sc, dh = ih * sc;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(bx, by, bw, bh); ctx.clip();
+      ctx.translate(bx + bw / 2, by + bh / 2);
+      ctx.scale(getFlipScaleX(tSec), 1);
+      ctx.drawImage(el, -dw / 2, -dh / 2, dw, dh);
+      ctx.restore();
+    }
 
     function drawProphecyCanvasFrame(tSec) {
       const c = document.getElementById('prophecy-studio-canvas');
       if (!c) return;
       const ctx = c.getContext('2d'), w = c.width, h = c.height;
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
       ctx.fillStyle = '#090d16'; ctx.fillRect(0, 0, w, h);
 
-      window.pfStudio.layers.forEach(l => {
-        if (tSec < (l.start ?? 0) || tSec > (l.end ?? 15)) return;
+      const isBroadcast = window.pfStudio.mode === 'broadcast';
+      let stage = 'all', splitRatio = 0;
+      if (isBroadcast) {
+        if (tSec < 3) stage = 'anchor_intro';
+        else if (tSec < 6) stage = 'spoken_solo';
+        else if (tSec < 10.5) { stage = 'split_anim'; splitRatio = Math.min(1, (tSec - 6) * 2.2); }
+        else stage = 'anchor_outro';
+      }
+
+      const anchor = window.pfStudio.layers.find(l => (l.type === 'video' || l.type === 'image') && l.role === 'anchor');
+      const spoken = window.pfStudio.layers.find(l => (l.type === 'video' || l.type === 'image') && l.role === 'spoken') || anchor;
+      const fulfilled = window.pfStudio.layers.find(l => (l.type === 'video' || l.type === 'image') && l.role === 'fulfilled') || spoken;
+
+      if (isBroadcast) {
+        if ((stage === 'anchor_intro' || stage === 'anchor_outro') && anchor?.el) drawMediaCover(ctx, anchor.el, 0, 0, w, h, 1, tSec);
+        else if (stage === 'spoken_solo' && spoken?.el) drawMediaCover(ctx, spoken.el, 0, 0, w, h, 1.04, tSec);
+        else if (stage === 'split_anim') {
+          const rw = Math.round((w / 2) * splitRatio), lw = w - rw;
+          if (spoken?.el) drawMediaCover(ctx, spoken.el, 0, 0, lw, h, 1, tSec);
+          if (fulfilled?.el && rw > 4) drawMediaCover(ctx, fulfilled.el, lw, 0, rw, h, 1, tSec);
+          ctx.fillStyle = '#fbbf24'; ctx.fillRect(lw - 2, 0, 4, h);
+        }
+      } else {
+        window.pfStudio.layers.forEach(l => {
+          if ((l.type === 'video' || l.type === 'image') && l.el && tSec >= (l.start ?? 0) && tSec <= (l.end ?? 14)) {
+            const isRight = window.pfStudio.mode === 'split' && l.role === 'fulfilled';
+            drawMediaCover(ctx, l.el, isRight ? w / 2 : 0, 0, window.pfStudio.mode === 'split' ? w / 2 : w, h, l.anim === 'zoom' ? 1.06 : 1, tSec);
+          }
+        });
+      }
+
+      const fx = window.pfFxState.fxIdx;
+      if (fx > 0) {
         ctx.save();
-        ctx.globalAlpha = l.opacity ?? 1;
+        if (fx === 1 || fx === 3) {
+          const sx = ((tSec * 95) % (w + 260)) - 130;
+          const g = ctx.createLinearGradient(sx - 60, 0, sx + 60, h);
+          g.addColorStop(0, 'rgba(254,240,138,0)'); g.addColorStop(0.5, 'rgba(255,255,255,0.16)'); g.addColorStop(1, 'rgba(254,240,138,0)');
+          ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+        }
+        if (fx === 2 || fx === 3) {
+          const vg = ctx.createRadialGradient(w / 2, h / 2, w * 0.28, w / 2, h / 2, h * 0.65);
+          vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.6)');
+          ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
+        }
+        ctx.restore();
+      }
 
-        let scale = 1, dx = 0;
-        if (l.anim === 'pulse') scale = 1 + Math.sin(tSec * 5) * 0.04;
-        else if (l.anim === 'zoom') scale = 1 + ((tSec % 8) / 8) * 0.12;
-        else if (l.anim === 'slide') dx = Math.max(0, 1 - (tSec - (l.start || 0)) * 2.5) * -40;
-
-        if ((l.type === 'video' || l.type === 'image') && l.el) {
-          const cx = l.x + l.w / 2 + dx, cy = l.y + l.h / 2;
-          ctx.translate(cx, cy); ctx.scale(scale, scale);
-          ctx.drawImage(l.el, -l.w / 2, -l.h / 2, l.w, l.h);
-        } else if (l.type === 'shape') {
-          ctx.fillStyle = l.color || '#7c3aed';
-          if (l.shape === 'frame') { ctx.strokeStyle = l.color; ctx.lineWidth = 4; ctx.strokeRect(l.x, l.y, l.w, l.h); }
-          else ctx.fillRect(l.x + dx, l.y, l.w, l.h);
+      window.pfStudio.layers.forEach(l => {
+        if (l.type === 'video' || l.type === 'image' || tSec < (l.start ?? 0) || tSec > (l.end ?? 14)) return;
+        if (isBroadcast && l.role === 'anchor' && stage !== 'anchor_intro' && stage !== 'anchor_outro') return;
+        if (isBroadcast && l.role === 'fulfilled' && stage !== 'split_anim') return;
+        ctx.save(); ctx.globalAlpha = l.opacity ?? 1;
+        if (l.type === 'shape') {
+          ctx.fillStyle = l.color || '#1e3a8a';
+          if (l.shape === 'frame') { ctx.strokeStyle = l.color; ctx.lineWidth = 5; ctx.strokeRect(l.x, l.y, l.w, l.h); }
+          else ctx.fillRect(l.x, l.y, l.w, l.h);
         } else if (l.type === 'text') {
-          ctx.translate(l.x + dx, l.y); ctx.scale(scale, scale);
-          ctx.font = `900 ${l.size || 16}px Arial, sans-serif`;
+          ctx.font = `900 ${l.size || 20}px Arial, sans-serif`;
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 6;
-          ctx.fillStyle = l.color || '#ffffff';
-          ctx.fillText(l.text || '', 0, 0);
+          ctx.shadowColor = 'rgba(0,0,0,0.95)'; ctx.shadowBlur = 7;
+          ctx.fillStyle = l.color || '#ffffff'; ctx.fillText(l.text || '', l.x, l.y);
         }
         ctx.restore();
       });
+
+      if (isBroadcast && stage === 'anchor_outro') {
+        const script = (document.getElementById('pf-narration-script')?.value || '').trim();
+        const exhort = script.split('.').slice(-2).join('. ').trim() || 'Believers, stand firm in faith—God keeps His Word!';
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)'; ctx.fillRect(20, h - 135, w - 40, 95);
+        ctx.fillStyle = '#fef08a'; ctx.font = '800 15px Arial, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(exhort.slice(0, 48), w / 2, h - 98);
+        if (exhort.length > 48) ctx.fillText(exhort.slice(48, 96), w / 2, h - 72);
+      }
     }
 
-    // Export compiled layers + added song/audio into a downloadable video file
-    window.exportProphecyCompilation = function() {
+    window.exportProphecyCompilation = () => {
       const c = document.getElementById('prophecy-studio-canvas');
-      const st = document.getElementById('pf-status-line');
       if (!c || !window.MediaRecorder) return;
-
-      const maxEnd = Math.min(12, Math.max(4, ...window.pfStudio.layers.map(l => l.end || 6)));
-      if (st) st.innerText = `🎬 Compiling ${maxEnd}s Prophecy Video...`;
-
       const stream = c.captureStream(25);
-      if (window.pfStudio.audioEl) {
-        try {
-          const ac = new (window.AudioContext || window.webkitAudioContext)();
-          const src = ac.createMediaElementSource(window.pfStudio.audioEl);
-          const dest = ac.createMediaStreamDestination();
-          src.connect(dest); src.connect(ac.destination);
-          dest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
-          window.pfStudio.audioEl.currentTime = 0;
-          window.pfStudio.audioEl.play();
-        } catch (e) {}
-      }
+      try {
+        const ac = new (window.AudioContext || window.webkitAudioContext)();
+        const dest = ac.createMediaStreamDestination();
+        if (window.pfStudio.songEl) {
+          const sSrc = ac.createMediaElementSource(window.pfStudio.songEl);
+          sSrc.connect(dest); sSrc.connect(ac.destination);
+          window.pfStudio.songEl.currentTime = 0; window.pfStudio.songEl.play();
+        }
+        if (window.pfStudio.userVoiceEl) {
+          const vSrc = ac.createMediaElementSource(window.pfStudio.userVoiceEl);
+          vSrc.connect(dest); vSrc.connect(ac.destination);
+          window.pfStudio.userVoiceEl.currentTime = 0; window.pfStudio.userVoiceEl.play();
+        }
+        dest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
+      } catch (e) {}
 
-      const chunks = [];
-      const rec = new MediaRecorder(stream);
+      window.speakPfNarrationScript();
+      const chunks = new Array(), rec = new MediaRecorder(stream);
       rec.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
       rec.onstop = () => {
-        const blob = new Blob(chunks, { type: 'video/webm' });
         const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `prophecy-fulfilled-${Date.now()}.webm`;
+        a.href = URL.createObjectURL(new Blob(chunks, { type: 'video/webm' }));
+        a.download = `prophecy-broadcast-${Date.now()}.webm`;
         document.body.appendChild(a); a.click(); document.body.removeChild(a);
-        if (st) st.innerText = `✅ Compiled Prophecy Video downloaded!`;
       };
-
-      window.pfStudio.clockSec = 0;
-      window.pfStudio.playing = true;
+      window.pfStudio.clockSec = 0; window.pfStudio.playing = true;
       rec.start();
-      setTimeout(() => { if (rec.state === 'recording') rec.stop(); }, maxEnd * 1000);
+      setTimeout(() => { if (rec.state === 'recording') rec.stop(); }, 14000);
     };
 
     let lastTs = performance.now();
     function loopStudio(now) {
-      const dt = (now - lastTs) / 1000;
-      lastTs = now;
-      if (window.pfStudio.playing) {
-        const loopLen = Math.max(6, ...window.pfStudio.layers.map(l => l.end || 8));
-        window.pfStudio.clockSec = (window.pfStudio.clockSec + dt) % loopLen;
-      }
+      const dt = (now - lastTs) / 1000; lastTs = now;
+      if (window.pfStudio.playing) window.pfStudio.clockSec = (window.pfStudio.clockSec + dt) % 14;
       drawProphecyCanvasFrame(window.pfStudio.clockSec);
       requestAnimationFrame(loopStudio);
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-      window.applyProphecyTemplate('split');
+      window.applyProphecyTemplate('broadcast');
       window.renderSavedProphecyDesigns();
       requestAnimationFrame(loopStudio);
     });
   })();
 </script>
 {% endif %}
+
+
 
 
 
