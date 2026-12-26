@@ -1859,12 +1859,12 @@ def notify_all_members(category, title, details, link_path='/'):
         except Exception as pe:
             print("Push error:", pe)
 
-    # 2. HTTPS Email via Brevo API (Port 443 - Works on Render Free Tier)
+    # 2. HTTPS Email via Brevo Transactional API
     import json as _json
-    email_status = "Set BREVO_API_KEY in Render to send emails"
+    email_status = "Set BREVO_API_KEY and SMTP_USER in Render"
     brevo_key = os.environ.get('BREVO_API_KEY', '').strip()
     smtp_user = os.environ.get('SMTP_USER', '').strip()
-    brevo_endpoint = "https://brevo.com"
+    brevo_endpoint = urllib.parse.urlunparse(('https', 'https://brevo.com', '/v3/smtp/email', '', '', ''))
 
     if brevo_key and smtp_user and emails:
         try:
@@ -1881,6 +1881,8 @@ def notify_all_members(category, title, details, link_path='/'):
             )
             urllib.request.urlopen(req, timeout=10)
             email_status = f"Email sent to {len(emails)} member(s)"
+        except urllib.error.HTTPError as he:
+            email_status = f"Brevo HTTP {he.code}: {he.read().decode('utf-8', 'ignore')}"
         except Exception as be:
             email_status = f"Email error: {be}"
 
