@@ -862,42 +862,37 @@ def delete_user(user_id):
     if user.id == current_user.id:
         return redirect(url_for('manage_users'))
 
-    # 1. Remove rows in tables linked directly to user_id
-    for tbl in [
-        'study_messages',
-        'user_requests',
-        'push_subscriptions',
-        'push_subscription',
-        'notifications',
-        'notification',
-        'likes',
-        'like',
-        'comments',
-        'comment',
-        'stories',
-        'story'
-    ]:
-        try:
-            db.session.execute(db.text(f"DELETE FROM {tbl} WHERE user_id = :uid"), {'uid': user.id})
-            db.session.commit()
-        except Exception:
-            db.session.rollback()
+    # 1. Automatically find and clear EVERY foreign key referencing users(id) in PostgreSQL
+    try:
+        fk_rows = db.session.execute(db.text("""
+            SELECT kcu.table_name, kcu.column_name
+            FROM information_schema.table_constraints tc
+            JOIN information_schema.key_column_usage kcu
+              ON tc.constraint_name = kcu.constraint_name
+            JOIN information_schema.constraint_column_usage ccu
+              ON ccu.constraint_name = tc.constraint_name
+            WHERE tc.constraint_type = 'FOREIGN KEY'
+              AND ccu.table_name = 'users'
+        """)).fetchall()
 
-    # 2. Remove likes/comments attached to any posts created by this user, then delete their posts
-    for sql in [
-        "DELETE FROM likes WHERE post_id IN (SELECT id FROM posts WHERE user_id = :uid)",
-        "DELETE FROM comments WHERE post_id IN (SELECT id FROM posts WHERE user_id = :uid)",
-        "DELETE FROM posts WHERE user_id = :uid"
-    ]:
-        try:
-            db.session.execute(db.text(sql), {'uid': user.id})
-            db.session.commit()
-        except Exception:
-            db.session.rollback()
+        for tbl, col in fk_rows:
+            try:
+                db.session.execute(db.text(f'DELETE FROM "{tbl}" WHERE "{col}" = :uid'), {'uid': user.id})
+                db.session.commit()
+            except Exception:
+                db.session.rollback()
+    except Exception:
+        db.session.rollback()
 
-    # 3. Delete the user record cleanly
-    db.session.execute(db.text("DELETE FROM users WHERE id = :uid"), {'uid': user.id})
-    db.session.commit()
+    # 2. Delete the user record safely
+    try:
+        db.session.execute(db.text("DELETE FROM users WHERE id = :uid"), {'uid': user.id})
+        db.session.commit()
+        flash(f'User {user.username} deleted.', 'success')
+    except Exception as exc:
+        db.session.rollback()
+        flash(f'Delete failed: {str(exc)}', 'error')
+
     return redirect(url_for('manage_users'))
 
 @app.route('/sw.js')
