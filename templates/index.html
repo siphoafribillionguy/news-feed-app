@@ -367,27 +367,27 @@
     return Uint8Array.from([...rawData].map((char) => char.charCodeAt(0)));
   }
 
-  async function enablePush() {
-    const permission = await Notification.requestPermission();
-    if (permission !== 'granted') {
-      alert('Please allow notifications in browser settings.');
-      return;
-    }
-    const reg = await navigator.serviceWorker.ready;
-    const sub = await reg.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array("{{ vapid_public_key }}")
-    });
-    await fetch('/api/save-subscription', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 
+  // async function enablePush() {
+  //   const permission = await Notification.requestPermission();
+  //   if (permission !== 'granted') {
+  //     alert('Please allow notifications in browser settings.');
+  //     return;
+  //   }
+  //   const reg = await navigator.serviceWorker.ready;
+  //   const sub = await reg.pushManager.subscribe({
+  //     userVisibleOnly: true,
+  //     applicationServerKey: urlBase64ToUint8Array("{{ vapid_public_key }}")
+  //   });
+  //   await fetch('/api/save-subscription', {
+  //     method: 'POST',
+  //     headers: { 'Content-Type': 'application/json', 
         
-                'X-CSRFToken': '{{ csrf_token() }}'
-       },
-      body: JSON.stringify(sub)
-    });
-    alert('Push alerts enabled!');
-  }
+  //               'X-CSRFToken': '{{ csrf_token() }}'
+  //      },
+  //     body: JSON.stringify(sub)
+  //   });
+  //   alert('Push alerts enabled!');
+  // }
 </script>
 <link rel="stylesheet" href="/static/leaflet.css">
 
@@ -498,8 +498,7 @@
           </a>
           
 
-        <button type="button" onclick="registerAndroidPush()" title="Enable Android Push Notifications" style="background: #fee2e2; color: #dc2626; border: none; border-radius: 14px; padding: 5px 10px; font-size: 11px; font-weight: 800; cursor: pointer;">🔔 Phone Alerts</button>
-
+        
         <!-- In-App Notifications Bell (keep your existing onclick & badge inside) -->
           
           {% if current_user.is_authenticated %}
@@ -10109,35 +10108,62 @@ function renderStorySlide() {
 
   
 
-      window.registerAndroidPush = async function() {
-    window.playAlertChime();
-    if (!('Notification' in window)) {
-      alert('System notifications are not supported in this browser/WebView. Open SA Feed in Chrome and tap "Add to Home screen".');
+    async function enablePush() {
+    if (typeof window.playAlertChime === 'function') window.playAlertChime();
+
+    if (!('Notification' in window) || !('serviceWorker' in navigator)) {
+      alert('Notifications require Chrome or the installed SA Feed app.');
       return;
     }
-    const perm = await Notification.requestPermission();
-    if (perm !== 'granted') {
-      alert('Permission status: ' + perm + '. Go to Android Settings > Apps > Chrome (or SA Feed) > Notifications and turn them ON.');
+
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') {
+      alert('Notifications are blocked. Enable them in Chrome or Android App Settings > Notifications.');
       return;
     }
+
     try {
-      if (!('serviceWorker' in navigator)) {
-        alert('Service Worker unavailable. Please open SA Feed over HTTPS in Chrome.');
-        return;
-      }
-      const reg = await navigator.serviceWorker.register('/sw.js');
-      await navigator.serviceWorker.ready;
-      if (typeof subscribeUserToPush === 'function') {
-        try { await subscribeUserToPush(); } catch (subErr) {}
-      }
-      await reg.showNotification('SA Feed Alerts Active', {
-        body: 'Live Teaching, Worship & Bible Study alerts are active!',
-        icon: '/static/icon-192.png'
+      await navigator.serviceWorker.register('/sw.js');
+      const reg = await navigator.serviceWorker.ready;
+
+      // Save background VAPID push subscription for when the app/browser is closed
+      try {
+        const sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array("{{ vapid_public_key }}")
+        });
+        await fetch('/api/save-subscription', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token() }}'
+          },
+          body: JSON.stringify(sub)
+        });
+      } catch (subErr) {}
+
+      // Fire immediate system-tray confirmation notification
+      await reg.showNotification('SA Feed Alerts Enabled', {
+        body: 'You will now receive Live Teaching, Worship & Bible Study alerts.',
+        icon: '/static/icon-192.png',
+        badge: '/static/icon-192.png'
       });
+
+      // Turn the navbar bell dot green
+      const dot = document.querySelector('button[onclick="enablePush()"] circle');
+      if (dot) dot.setAttribute('fill', '#16a34a');
     } catch (err) {
-      alert('Android Notification Error: ' + err.message);
+      alert('Notification setup notice: ' + err.message);
     }
-  };
+  }
+
+  // Keep the navbar bell dot green automatically if already granted
+  if ('Notification' in window && Notification.permission === 'granted') {
+    const dot = document.querySelector('button[onclick="enablePush()"] circle');
+    if (dot) dot.setAttribute('fill', '#16a34a');
+  }
+
+
 
 
   
