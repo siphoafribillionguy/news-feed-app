@@ -10111,27 +10111,36 @@ function renderStorySlide() {
 
   
 
-    window.registerAndroidPush = async function() {
-    if (!('Notification' in window) || !('serviceWorker' in navigator)) {
-      alert('Notifications require Chrome or the installed SA Feed app.');
+      window.registerAndroidPush = async function() {
+    window.playAlertChime();
+    if (!('Notification' in window)) {
+      alert('System notifications are not supported in this browser/WebView. Open SA Feed in Chrome and tap "Add to Home screen".');
       return;
     }
     const perm = await Notification.requestPermission();
     if (perm !== 'granted') {
-      alert('Notifications are blocked. Enable them in Chrome / Android App Settings > Notifications.');
+      alert('Permission status: ' + perm + '. Go to Android Settings > Apps > Chrome (or SA Feed) > Notifications and turn them ON.');
       return;
     }
-    const reg = await navigator.serviceWorker.register('/sw.js');
-    await navigator.serviceWorker.ready;
-    if (typeof subscribeUserToPush === 'function') {
-      try { await subscribeUserToPush(); } catch (e) {}
+    try {
+      if (!('serviceWorker' in navigator)) {
+        alert('Service Worker unavailable. Please open SA Feed over HTTPS in Chrome.');
+        return;
+      }
+      const reg = await navigator.serviceWorker.register('/sw.js');
+      await navigator.serviceWorker.ready;
+      if (typeof subscribeUserToPush === 'function') {
+        try { await subscribeUserToPush(); } catch (subErr) {}
+      }
+      await reg.showNotification('SA Feed Alerts Active', {
+        body: 'Live Teaching, Worship & Bible Study alerts are active!',
+        icon: '/static/icon-192.png'
+      });
+    } catch (err) {
+      alert('Android Notification Error: ' + err.message);
     }
-    await reg.showNotification('SA Feed Alerts Active', {
-      body: 'Live Teaching, Worship & Bible Study alerts are now active on this device.',
-      icon: '/static/icon-192.png',
-      badge: '/static/icon-192.png'
-    });
   };
+
 
     window.runAlertDiagnostics = async function() {
     const res = await fetch('/api/test-alerts', { method: 'POST', headers: { 'X-CSRFToken': '{{ csrf_token() }}' } });
