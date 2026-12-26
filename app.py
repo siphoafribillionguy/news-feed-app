@@ -388,32 +388,6 @@ def send_push_notification(user_ids, title, message, url="/"):
         except Exception as e:
             print("Push error skipped:", e)
 
-# import requests as http_requests
-
-# def send_push_notification(user_ids, title, message):
-#     app_id = os.environ.get('ONESIGNAL_APP_ID')
-#     api_key = os.environ.get('ONESIGNAL_REST_API_KEY')
-#     if not app_id or not api_key or not user_ids:
-#         return
-#     try:
-#         http_requests.post(
-#             "https://onesignal.com",
-#             headers={
-#                 "Authorization": f"Key {api_key}",
-#                 "Content-Type": "application/json"
-#             },
-#             json={
-#                 "app_id": app_id,
-#                 "include_aliases": {"external_id": [str(uid) for uid in user_ids]},
-#                 "target_channel": "push",
-#                 "headings": {"en": title},
-#                 "contents": {"en": message},
-#                 "url": "https://onrender.com"
-#             },
-#             timeout=5
-#         )
-#     except Exception as e:
-#         print("Push notification error:", e)
 
 from sqlalchemy import text
 
@@ -445,22 +419,6 @@ def save_media(file_storage):
         return upload_result['secure_url']
     return save_compressed_image(file_storage)
 
-# def save_compressed_image(file):
-#     name, raw_ext = os.path.splitext(file.filename)
-#     ext = raw_ext.lstrip('.').lower()
-#     base_name = f"{int(datetime.utcnow().timestamp())}_{secure_filename(name)}"
-#     if ext == 'gif':
-#         filename = f"{base_name}.gif"
-#         file.save(os.path.join(app.config['UPLOAD_FOLDER'], filename))
-#         return filename
-#     filename = f"{base_name}.jpg"
-#     filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
-#     img = Image.open(file)
-#     if img.mode in ("RGBA", "P"):
-#         img = img.convert("RGB")
-#     img.thumbnail((1080, 1080))
-#     img.save(filepath, "JPEG", optimize=True, quality=80)
-#     return filename
 def save_compressed_image(file):
     upload_result = cloudinary.uploader.upload(
         file,
@@ -566,19 +524,6 @@ def is_strong_password(password):
     return True, ""
 
 
-
-# @app.route('/login/google')
-# def login_google():
-#     redirect_uri = url_for('google_callback', _external=True, _scheme='https')
-#     return google.authorize_redirect(redirect_uri)
-# @app.route('/login/google')
-# def login_google():
-#     redirect_uri = "".join(["https", "://", "https://onrender.com", "/auth/google/callback"])
-#     return google.authorize_redirect(redirect_uri)
-# @app.route('/login/google')
-# def login_google():
-#     redirect_uri = "https://onrender.com"
-#     return google.authorize_redirect(redirect_uri)
 @app.route('/login/google')
 def login_google():
     active_base = BASE_URL or request.url_root.rstrip('/')
@@ -916,12 +861,45 @@ def delete_user(user_id):
     user = User.query.get_or_404(user_id)
     if user.id == current_user.id:
         return redirect(url_for('manage_users'))
-    Like.query.filter_by(user_id=user.id).delete()
-    Comment.query.filter_by(user_id=user.id).delete()
-    Notification.query.filter_by(user_id=user.id).delete()
-    db.session.delete(user)
+
+    # 1. Remove rows in tables linked directly to user_id
+    for tbl in [
+        'study_messages',
+        'user_requests',
+        'push_subscriptions',
+        'push_subscription',
+        'notifications',
+        'notification',
+        'likes',
+        'like',
+        'comments',
+        'comment',
+        'stories',
+        'story'
+    ]:
+        try:
+            db.session.execute(db.text(f"DELETE FROM {tbl} WHERE user_id = :uid"), {'uid': user.id})
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+
+    # 2. Remove likes/comments attached to any posts created by this user, then delete their posts
+    for sql in [
+        "DELETE FROM likes WHERE post_id IN (SELECT id FROM posts WHERE user_id = :uid)",
+        "DELETE FROM comments WHERE post_id IN (SELECT id FROM posts WHERE user_id = :uid)",
+        "DELETE FROM posts WHERE user_id = :uid"
+    ]:
+        try:
+            db.session.execute(db.text(sql), {'uid': user.id})
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+
+    # 3. Delete the user record cleanly
+    db.session.execute(db.text("DELETE FROM users WHERE id = :uid"), {'uid': user.id})
     db.session.commit()
     return redirect(url_for('manage_users'))
+
 @app.route('/sw.js')
 def service_worker():
     return app.send_static_file('sw.js'), 200, {'Content-Type': 'application/javascript'}
@@ -933,10 +911,6 @@ def onesignal_worker():
 def manifest():
     return app.send_static_file('manifest.json'), 200, {'Content-Type': 'application/manifest+json'}
 
-# if __name__ == '__main__':
-#     from waitress import serve
-#     print("Production server running on http://0.0.0")
-#     serve(app, host='0.0.0.0', port=8080, threads=8)
 @app.route('/donate', methods=['GET', 'POST'])
 def donate():
     settings = DonationSettings.query.first()
@@ -967,13 +941,6 @@ def donate():
         return redirect(url_for('donate'))
 
     return render_template('donate.html', settings=settings)
-#import traceback
-
-# @app.errorhandler(Exception)
-# def debug_all_exceptions(e):
-#     err = traceback.format_exc()
-#     print("CRASH TRACEBACK:\n", err, flush=True)
-#     return f"<pre>{err}</pre>", 500
 
 @app.route('/google9a2631e62752f241.html')
 def google_site_verify():
@@ -982,7 +949,6 @@ def google_site_verify():
 from flask import Response
 
 BASE_URL = os.environ.get('BASE_URL', '').rstrip('/')
-
 
 @app.route('/robots.txt')
 def robots_txt():
@@ -1177,8 +1143,6 @@ def delete_story(story_id):
     db.session.commit()
     flash('Story deleted.')
     return redirect(url_for('feed'))
-
-
 
 @app.route('/.well-known/assetlinks.json')
 def assetlinks():
@@ -1419,7 +1383,6 @@ def api_request_live_join():
     db.session.commit()
     return jsonify({'status': guest.status})
 
-
 @app.route('/api/live/guest/<int:guest_id>/<action>', methods=['POST'])
 @login_required
 def api_manage_live_guest(guest_id, action):
@@ -1451,22 +1414,22 @@ def share_post_preview(post_id):
     dest_url = f"{request.url_root}?post={post.id}"
 
     return f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>{title}</title>
-  <meta property="og:type" content="video.other">
-  <meta property="og:url" content="{share_url}">
-  <meta property="og:title" content="{title}">
-  <meta property="og:description" content="{desc}">
-  <meta property="og:image" content="{thumb}">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta http-equiv="refresh" content="0;url={dest_url}">
-</head>
-<body>
-  <script>window.location.replace({dest_url!r});</script>
-</body>
-</html>"""
+        <html lang="en">
+        <head>
+        <meta charset="UTF-8">
+        <title>{title}</title>
+        <meta property="og:type" content="video.other">
+        <meta property="og:url" content="{share_url}">
+        <meta property="og:title" content="{title}">
+        <meta property="og:description" content="{desc}">
+        <meta property="og:image" content="{thumb}">
+        <meta name="twitter:card" content="summary_large_image">
+        <meta http-equiv="refresh" content="0;url={dest_url}">
+        </head>
+        <body>
+        <script>window.location.replace({dest_url!r});</script>
+        </body>
+        </html>"""
 
 @app.route('/event/add', methods=['POST'])
 @login_required
@@ -1501,7 +1464,6 @@ def add_calendar_event():
         flash('Event added to the annual calendar!')
     return redirect(url_for('feed'))
 
-
 @app.route('/event/delete/<int:event_id>', methods=['POST'])
 @login_required
 def delete_calendar_event(event_id):
@@ -1531,7 +1493,6 @@ def api_qr_upload_image():
         return jsonify({'status': 'ok', 'url': img_url})
     except Exception as e:
         return jsonify({'error': str(e)}), 500
-
 
 @app.route('/api/user/settings', methods=['POST'])
 @login_required
@@ -1639,7 +1600,6 @@ def manage_study_topic():
     sms_uri = notify_all_members('Open Bible Study', t.title, f"Scripture: {t.scripture_ref or 'Join now'}", '/community')
     return jsonify({'status': 'ok', 'id': t.id, 'sms_uri': sms_uri})
 
-
 @app.route('/api/community/react/<int:msg_id>', methods=['POST'])
 @login_required
 def react_study_message(msg_id):
@@ -1715,7 +1675,6 @@ def api_community_messages():
     db.session.add(m)
     db.session.commit()
     return jsonify({'status': 'ok', 'id': m.id})
-
 
 @app.route('/api/user/contact', methods=['POST'])
 @login_required
@@ -1908,14 +1867,6 @@ def notify_all_members(category, title, details, link_path='/', include_self=Tru
     notify_all_members.last_report = f"{email_status} | {push_status}"
     return f"sms:{','.join(phones)}?body={urllib.parse.quote(msg_text)}" if phones else ''
 
-# @app.route('/api/test-alerts', methods=['POST'])
-# @login_required
-# def api_test_alerts():
-#     if not current_user.is_admin:
-#         return jsonify({'error': 'Admin only'}), 403
-#     sms_uri = notify_all_members('Test Alert', 'Live & Bible Study Check', 'Testing Email, Push & SMS delivery', '/')
-#     return jsonify({'report': getattr(notify_all_members, 'last_report', 'Done'), 'sms_uri': sms_uri})
-
 def push_system_tray_only(category, title, details, link_path='/'):
     is_pg = 'postgres' in str(db.engine.url)
     pk = "SERIAL PRIMARY KEY" if is_pg else "INTEGER PRIMARY KEY AUTOINCREMENT"
@@ -1956,6 +1907,7 @@ def api_latest_notification():
     return jsonify({'id': 0})
 
 
+
 if __name__ == '__main__':
     from waitress import serve
     port = int(os.environ.get("PORT", 8080))
@@ -1963,638 +1915,3 @@ if __name__ == '__main__':
     serve(app, host='0.0.0.0', port=port, threads=8)
 
 
-#working. add a card of a sign language interpreter that can help others with defects. buttons should be iconable. the interpreter should display absolute.  let them choose nterpreter who can be a lady or male, they should interpret songs, videos, read bible, translate user actions, you can add other tools that can help the defect.
-#cloudflare dashboard
-#https://safeed.bncryptospace.workers.dev/
-# export default {
-#   async fetch(request) {
-#     const url = new URL(request.url);
-#     url.hostname = "https://onrender.com";
-#     const newReq = new Request(url, request);
-#     newReq.headers.set("Host", "https://onrender.com");
-#     return fetch(newReq);
-#   }
-# };
-# export default {
-#   async fetch(request) {
-#     const renderHost = ['news-feed-app-v7lm', 'onrender', 'com'].join('.');
-#     const url = new URL(request.url);
-#     const workerHost = url.host;
-
-#     url.hostname = renderHost;
-
-#     const newHeaders = new Headers(request.headers);
-#     newHeaders.set('Host', renderHost);
-
-#     const modifiedRequest = new Request(url.toString(), {
-#       method: request.method,
-#       headers: newHeaders,
-#       body: request.method !== 'GET' && request.method !== 'HEAD' ? request.body : null,
-#       redirect: 'manual'
-#     });
-
-#     const response = await fetch(modifiedRequest);
-#     const resHeaders = new Headers(response.headers);
-
-#     // Keep Flask redirects (like login/post) on your Cloudflare URL
-#     const location = resHeaders.get('Location');
-#     if (location && location.includes(renderHost)) {
-#       resHeaders.set('Location', location.replace(renderHost, workerHost));
-#     }
-
-#     return new Response(response.body, {
-#       status: response.status,
-#       statusText: response.statusText,
-#       headers: resHeaders
-#     });
-#   }
-# };
-
-# Folder PATH listing
-# Volume serial number is 3AFD-8DBD
-#   C:.
-# ├───.venv
-# │   └───Scripts
-# │       └───Activate
-# │           ├───Include
-# │           ├───Lib
-# │           │   └───site-packages
-# │           │       ├───pip
-# │           │       │   ├───_internal
-# │           │       │   │   ├───build_env
-# │           │       │   │   │   └───__pycache__
-# │           │       │   │   ├───cli
-# │           │       │   │   │   └───__pycache__
-# │           │       │   │   ├───commands
-# │           │       │   │   │   └───__pycache__
-# │           │       │   │   ├───distributions
-# │           │       │   │   │   └───__pycache__
-# │           │       │   │   ├───index
-# │           │       │   │   │   └───__pycache__
-# │           │       │   │   ├───locations
-# │           │       │   │   │   └───__pycache__
-# │           │       │   │   ├───metadata
-# │           │       │   │   │   ├───importlib
-# │           │       │   │   │   │   └───__pycache__
-# │           │       │   │   │   └───__pycache__
-# │           │       │   │   ├───models
-# │           │       │   │   │   └───__pycache__
-# │           │       │   │   ├───network
-# │           │       │   │   │   └───__pycache__
-# │           │       │   │   ├───operations
-# │           │       │   │   │   ├───build
-# │           │       │   │   │   │   └───__pycache__
-# │           │       │   │   │   ├───install
-# │           │       │   │   │   │   └───__pycache__
-# │           │       │   │   │   └───__pycache__
-# │           │       │   │   ├───req
-# │           │       │   │   │   └───__pycache__
-# │           │       │   │   ├───resolution
-# │           │       │   │   │   ├───legacy
-# │           │       │   │   │   │   └───__pycache__
-# │           │       │   │   │   ├───resolvelib
-# │           │       │   │   │   │   └───__pycache__
-# │           │       │   │   │   └───__pycache__
-# │           │       │   │   ├───utils
-# │           │       │   │   │   └───__pycache__
-# │           │       │   │   ├───vcs
-# │           │       │   │   │   └───__pycache__
-# │           │       │   │   └───__pycache__
-# │           │       │   ├───_vendor
-# │           │       │   │   ├───cachecontrol
-# │           │       │   │   │   ├───caches
-# │           │       │   │   │   │   └───__pycache__
-# │           │       │   │   │   └───__pycache__
-# │           │       │   │   ├───certifi
-# │           │       │   │   │   ├───tests
-# │           │       │   │   │   │   └───__pycache__
-# │           │       │   │   │   └───__pycache__
-# │           │       │   │   ├───distlib
-# │           │       │   │   │   └───__pycache__
-# │           │       │   │   ├───distro
-# │           │       │   │   │   └───__pycache__
-# │           │       │   │   ├───idna
-# │           │       │   │   │   └───__pycache__
-# │           │       │   │   ├───msgpack
-# │           │       │   │   │   └───__pycache__
-# │           │       │   │   ├───packaging
-# │           │       │   │   │   ├───licenses
-# │           │       │   │   │   │   └───__pycache__
-# │           │       │   │   │   └───__pycache__
-# │           │       │   │   ├───pkg_resources
-# │           │       │   │   │   └───__pycache__
-# │           │       │   │   ├───platformdirs
-# │           │       │   │   │   └───__pycache__
-# │           │       │   │   ├───pygments
-# │           │       │   │   │   ├───filters
-# │           │       │   │   │   │   └───__pycache__
-# │           │       │   │   │   ├───formatters
-# │           │       │   │   │   │   └───__pycache__
-# │           │       │   │   │   ├───lexers
-# │           │       │   │   │   │   └───__pycache__
-# │           │       │   │   │   ├───styles
-# │           │       │   │   │   │   └───__pycache__
-# │           │       │   │   │   └───__pycache__
-# │           │       │   │   ├───pyproject_hooks
-# │           │       │   │   │   ├───_in_process
-# │           │       │   │   │   │   └───__pycache__
-# │           │       │   │   │   └───__pycache__
-# │           │       │   │   ├───requests
-# │           │       │   │   │   └───__pycache__
-# │           │       │   │   ├───resolvelib
-# │           │       │   │   │   ├───resolvers
-# │           │       │   │   │   │   └───__pycache__
-# │           │       │   │   │   └───__pycache__
-# │           │       │   │   ├───rich
-# │           │       │   │   │   └───__pycache__
-# │           │       │   │   ├───tomli
-# │           │       │   │   │   └───__pycache__
-# │           │       │   │   ├───tomli_w
-# │           │       │   │   │   └───__pycache__
-# │           │       │   │   ├───truststore
-# │           │       │   │   │   └───__pycache__
-# │           │       │   │   ├───urllib3
-# │           │       │   │   │   ├───contrib
-# │           │       │   │   │   │   ├───emscripten
-# │           │       │   │   │   │   │   └───__pycache__
-# │           │       │   │   │   │   └───__pycache__
-# │           │       │   │   │   ├───http2
-# │           │       │   │   │   │   └───__pycache__
-# │           │       │   │   │   ├───util
-# │           │       │   │   │   │   └───__pycache__
-# │           │       │   │   │   └───__pycache__
-# │           │       │   │   └───__pycache__
-# │           │       │   └───__pycache__
-# │           │       └───pip-26.2.2.dist-info
-# │           │           └───licenses
-# │           │               └───src
-# │           │                   └───pip
-# │           │                       └───_vendor
-# │           │                           ├───cachecontrol
-# │           │                           ├───certifi
-# │           │                           ├───distlib
-# │           │                           ├───distro
-# │           │                           ├───idna
-# │           │                           ├───msgpack
-# │           │                           ├───packaging
-# │           │                           ├───pkg_resources
-# │           │                           ├───platformdirs
-# │           │                           ├───pygments
-# │           │                           ├───pyproject_hooks
-# │           │                           ├───requests
-# │           │                           ├───resolvelib
-# │           │                           ├───rich
-# │           │                           ├───tomli
-# │           │                           ├───tomli_w
-# │           │                           ├───truststore
-# │           │                           └───urllib3
-# │           └───Scripts
-# ├───source
-# │   ├───Include
-# │   ├───Lib
-# │   │   └───site-packages
-# │   │       ├───pip
-# │   │       │   ├───_internal
-# │   │       │   │   ├───build_env
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───cli
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───commands
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───distributions
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───index
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───locations
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───metadata
-# │   │       │   │   │   ├───importlib
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───models
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───network
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───operations
-# │   │       │   │   │   ├───build
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   ├───install
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───req
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───resolution
-# │   │       │   │   │   ├───legacy
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   ├───resolvelib
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───utils
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───vcs
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   └───__pycache__
-# │   │       │   ├───_vendor
-# │   │       │   │   ├───cachecontrol
-# │   │       │   │   │   ├───caches
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───certifi
-# │   │       │   │   │   ├───tests
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───distlib
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───distro
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───idna
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───msgpack
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───packaging
-# │   │       │   │   │   ├───licenses
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───pkg_resources
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───platformdirs
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───pygments
-# │   │       │   │   │   ├───filters
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   ├───formatters
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   ├───lexers
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   ├───styles
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───pyproject_hooks
-# │   │       │   │   │   ├───_in_process
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───requests
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───resolvelib
-# │   │       │   │   │   ├───resolvers
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───rich
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───tomli
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───tomli_w
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───truststore
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───urllib3
-# │   │       │   │   │   ├───contrib
-# │   │       │   │   │   │   ├───emscripten
-# │   │       │   │   │   │   │   └───__pycache__
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   ├───http2
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   ├───util
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   └───__pycache__
-# │   │       │   └───__pycache__
-# │   │       └───pip-26.2.2.dist-info
-# │   │           └───licenses
-# │   │               └───src
-# │   │                   └───pip
-# │   │                       └───_vendor
-# │   │                           ├───cachecontrol
-# │   │                           ├───certifi
-# │   │                           ├───distlib
-# │   │                           ├───distro
-# │   │                           ├───idna
-# │   │                           ├───msgpack
-# │   │                           ├───packaging
-# │   │                           ├───pkg_resources
-# │   │                           ├───platformdirs
-# │   │                           ├───pygments
-# │   │                           ├───pyproject_hooks
-# │   │                           ├───requests
-# │   │                           ├───resolvelib
-# │   │                           ├───rich
-# │   │                           ├───tomli
-# │   │                           ├───tomli_w
-# │   │                           ├───truststore
-# │   │                           └───urllib3
-# │   └───Scripts
-# ├───static
-# │   └───uploads
-# ├───templates
-# ├───venv
-# │   ├───Include
-# │   ├───Lib
-# │   │   └───site-packages
-# │   │       ├───blinker
-# │   │       │   └───__pycache__
-# │   │       ├───blinker-1.9.0.dist-info
-# │   │       ├───click
-# │   │       │   └───__pycache__
-# │   │       ├───click-8.5.1.dist-info
-# │   │       │   └───licenses
-# │   │       ├───flask
-# │   │       │   ├───json
-# │   │       │   │   └───__pycache__
-# │   │       │   ├───sansio
-# │   │       │   │   └───__pycache__
-# │   │       │   └───__pycache__
-# │   │       ├───flask-3.1.3.dist-info
-# │   │       │   └───licenses
-# │   │       ├───flask_login
-# │   │       │   └───__pycache__
-# │   │       ├───Flask_Login-0.6.3.dist-info
-# │   │       ├───flask_sqlalchemy
-# │   │       │   └───__pycache__
-# │   │       ├───flask_sqlalchemy-3.1.1.dist-info
-# │   │       ├───itsdangerous
-# │   │       │   └───__pycache__
-# │   │       ├───itsdangerous-2.2.0.dist-info
-# │   │       ├───jinja2
-# │   │       │   └───__pycache__
-# │   │       ├───jinja2-3.1.6.dist-info
-# │   │       │   └───licenses
-# │   │       ├───markupsafe
-# │   │       │   └───__pycache__
-# │   │       ├───markupsafe-3.0.4.dist-info
-# │   │       │   └───licenses
-# │   │       ├───ngrok
-# │   │       │   └───__pycache__
-# │   │       ├───ngrok-1.8.0.dist-info
-# │   │       │   └───licenses
-# │   │       ├───PIL
-# │   │       │   └───__pycache__
-# │   │       ├───pillow-13.0.0.dist-info
-# │   │       │   ├───licenses
-# │   │       │   └───sboms
-# │   │       ├───pip
-# │   │       │   ├───_internal
-# │   │       │   │   ├───build_env
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───cli
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───commands
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───distributions
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───exceptions
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───index
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───locations
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───metadata
-# │   │       │   │   │   ├───importlib
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───models
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───network
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───operations
-# │   │       │   │   │   ├───build
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   ├───install
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───req
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───resolution
-# │   │       │   │   │   ├───legacy
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   ├───resolvelib
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───utils
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───vcs
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   └───__pycache__
-# │   │       │   ├───_vendor
-# │   │       │   │   ├───cachecontrol
-# │   │       │   │   │   ├───caches
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───certifi
-# │   │       │   │   │   ├───tests
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───distlib
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───distro
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───idna
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───msgpack
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───packaging
-# │   │       │   │   │   ├───licenses
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───pkg_resources
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───platformdirs
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───pygments
-# │   │       │   │   │   ├───filters
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   ├───formatters
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   ├───lexers
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   ├───styles
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───pyproject_hooks
-# │   │       │   │   │   ├───_in_process
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───requests
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───resolvelib
-# │   │       │   │   │   ├───resolvers
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───rich
-# │   │       │   │   │   ├───_unicode_data
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───tomli
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───tomli_w
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───truststore
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───urllib3
-# │   │       │   │   │   ├───contrib
-# │   │       │   │   │   │   ├───emscripten
-# │   │       │   │   │   │   │   └───__pycache__
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   ├───http2
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   ├───util
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   └───__pycache__
-# │   │       │   └───__pycache__
-# │   │       ├───pip-26.3.dist-info
-# │   │       │   └───licenses
-# │   │       │       └───src
-# │   │       │           └───pip
-# │   │       │               └───_vendor
-# │   │       │                   ├───cachecontrol
-# │   │       │                   ├───certifi
-# │   │       │                   ├───distlib
-# │   │       │                   ├───distro
-# │   │       │                   ├───idna
-# │   │       │                   ├───msgpack
-# │   │       │                   ├───packaging
-# │   │       │                   ├───pkg_resources
-# │   │       │                   ├───platformdirs
-# │   │       │                   ├───pygments
-# │   │       │                   ├───pyproject_hooks
-# │   │       │                   ├───requests
-# │   │       │                   ├───resolvelib
-# │   │       │                   ├───rich
-# │   │       │                   ├───tomli
-# │   │       │                   ├───tomli_w
-# │   │       │                   ├───truststore
-# │   │       │                   └───urllib3
-# │   │       ├───psycopg
-# │   │       │   ├───crdb
-# │   │       │   │   └───__pycache__
-# │   │       │   ├───pq
-# │   │       │   │   └───__pycache__
-# │   │       │   ├───types
-# │   │       │   │   └───__pycache__
-# │   │       │   └───__pycache__
-# │   │       ├───psycopg-3.3.9.dist-info
-# │   │       │   └───licenses
-# │   │       ├───psycopg_binary
-# │   │       │   └───__pycache__
-# │   │       ├───psycopg_binary-3.3.9.dist-info
-# │   │       │   └───licenses
-# │   │       ├───psycopg_binary.libs
-# │   │       ├───sqlalchemy
-# │   │       │   ├───connectors
-# │   │       │   │   └───__pycache__
-# │   │       │   ├───dialects
-# │   │       │   │   ├───mssql
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───mysql
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───oracle
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───postgresql
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───sqlite
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   └───__pycache__
-# │   │       │   ├───engine
-# │   │       │   │   └───__pycache__
-# │   │       │   ├───event
-# │   │       │   │   └───__pycache__
-# │   │       │   ├───ext
-# │   │       │   │   ├───asyncio
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───declarative
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   └───__pycache__
-# │   │       │   ├───future
-# │   │       │   │   └───__pycache__
-# │   │       │   ├───orm
-# │   │       │   │   └───__pycache__
-# │   │       │   ├───pool
-# │   │       │   │   └───__pycache__
-# │   │       │   ├───sql
-# │   │       │   │   └───__pycache__
-# │   │       │   ├───testing
-# │   │       │   │   ├───fixtures
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───plugin
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───suite
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   └───__pycache__
-# │   │       │   ├───util
-# │   │       │   │   └───__pycache__
-# │   │       │   └───__pycache__
-# │   │       ├───sqlalchemy-2.1.9.dist-info
-# │   │       │   └───licenses
-# │   │       ├───typing_extensions-4.16.0.dist-info
-# │   │       │   └───licenses
-# │   │       ├───tzdata
-# │   │       │   ├───zoneinfo
-# │   │       │   │   ├───Africa
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───America
-# │   │       │   │   │   ├───Argentina
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   ├───Indiana
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   ├───Kentucky
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   ├───North_Dakota
-# │   │       │   │   │   │   └───__pycache__
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───Antarctica
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───Arctic
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───Asia
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───Atlantic
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───Australia
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───Brazil
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───Canada
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───Chile
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───Etc
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───Europe
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───Indian
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───Mexico
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───Pacific
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   ├───US
-# │   │       │   │   │   └───__pycache__
-# │   │       │   │   └───__pycache__
-# │   │       │   └───__pycache__
-# │   │       ├───tzdata-2026.6.dist-info
-# │   │       │   └───licenses
-# │   │       │       └───licenses
-# │   │       ├───waitress
-# │   │       │   └───__pycache__
-# │   │       ├───waitress-3.0.2.dist-info
-# │   │       ├───werkzeug
-# │   │       │   ├───datastructures
-# │   │       │   │   └───__pycache__
-# │   │       │   ├───debug
-# │   │       │   │   ├───shared
-# │   │       │   │   └───__pycache__
-# │   │       │   ├───middleware
-# │   │       │   │   └───__pycache__
-# │   │       │   ├───routing
-# │   │       │   │   └───__pycache__
-# │   │       │   ├───sansio
-# │   │       │   │   └───__pycache__
-# │   │       │   ├───wrappers
-# │   │       │   │   └───__pycache__
-# │   │       │   └───__pycache__
-# │   │       ├───werkzeug-3.1.9.dist-info
-# │   │       │   └───licenses
-# │   │       └───__pycache__
-# │   └───Scripts
-# └───__pycache__
-# 

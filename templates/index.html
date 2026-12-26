@@ -399,16 +399,13 @@
       
 </script>
 <link rel="stylesheet" href="/static/leaflet.css">
-
-
-
-    <link rel="manifest" href="/static/manifest.json">
-        <meta name="theme-color" content="#1d4ed8">
-        <script>
-            if ('serviceWorker' in navigator) {
-                navigator.serviceWorker.register('/sw.js');
-                }
-        </script>
+<link rel="manifest" href="/static/manifest.json">
+<meta name="theme-color" content="#1d4ed8">
+<script>
+    if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.register('/sw.js');
+        }
+</script>
 
         <form action="{{ url_for('upload_avatar') }}" method="POST" enctype="multipart/form-data" style="display:inline-flex; align-items:center; gap:8px;">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -428,7 +425,7 @@
 
                 <input type="file" name="avatar" accept="image/*" style="display:none;" onchange="this.form.submit()">
             </label>
-            </form>
+        </form>
             
 
 </head>
@@ -488,23 +485,26 @@
   {% endwith %}
 
 
-    <button id="new-posts-btn" class="new-posts-banner" onclick="location.reload()">↑ New posts available — Tap to view</button>
+    <button type="button" id="new-posts-btn" class="new-posts-banner" onclick="goToLatestPost()" style="align-items: center; justify-content: center; gap: 6px; padding: 8px 16px; border-radius: 24px; background: #0866ff; color: #ffffff; border: none; font-size: 13px; font-weight: 800; box-shadow: 0 4px 14px rgba(8, 102, 255, 0.38); cursor: pointer;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="12" y1="5" x2="12" y2="19"/>
+        <polyline points="19 12 12 19 5 12"/>
+      </svg>
+      <span>New posts available</span>
+    </button>
 
     <nav class="navbar">
          {% if current_user.is_authenticated %}
     
         <a class="brand" href="/">
             <img src="/static/icon-192.png" alt="Logo" style="width: 32px; height: 32px; border-radius: 8px; object-fit: cover;">
-            
         </a>
-
        
         <div class="nav-right">
           <!-- Donate -->
           <a href="{{ url_for('donate') }}" class="icon-tap" title="Donate" aria-label="Donate" style="background: #e7f3ff; color: #0866ff;">
               <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-          </a>
-          
+          </a>       
 
         <!-- In-App Notifications Bell (keep your existing onclick & badge inside) -->
           
@@ -9754,6 +9754,32 @@
       });
     </script>
     {% endif %}
+    <script>
+        function scrollDownToLatestPost() {
+          const posts = document.querySelectorAll('.post, .post-card, [id^="post-"]');
+          if (posts.length > 0) {
+            const latest = posts[posts.length - 1];
+            latest.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            latest.style.transition = 'box-shadow 0.4s ease';
+            latest.style.boxShadow = '0 0 0 3px #0866ff';
+            setTimeout(() => { latest.style.boxShadow = ''; }, 2200);
+          } else {
+            window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+          }
+        }
+
+        function goToLatestPost() {
+          sessionStorage.setItem('saScrollLatest', '1');
+          location.reload();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+          if (sessionStorage.getItem('saScrollLatest') === '1') {
+            sessionStorage.removeItem('saScrollLatest');
+            setTimeout(scrollDownToLatestPost, 250);
+          }
+        });
+      </script>
 
 
 </body>
