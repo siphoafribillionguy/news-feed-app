@@ -1898,13 +1898,13 @@ def notify_all_members(category, title, details, link_path='/', include_self=Tru
     notify_all_members.last_report = f"{email_status} | {push_status}"
     return f"sms:{','.join(phones)}?body={urllib.parse.quote(msg_text)}" if phones else ''
 
-@app.route('/api/test-alerts', methods=['POST'])
-@login_required
-def api_test_alerts():
-    if not current_user.is_admin:
-        return jsonify({'error': 'Admin only'}), 403
-    sms_uri = notify_all_members('Test Alert', 'Live & Bible Study Check', 'Testing Email, Push & SMS delivery', '/')
-    return jsonify({'report': getattr(notify_all_members, 'last_report', 'Done'), 'sms_uri': sms_uri})
+# @app.route('/api/test-alerts', methods=['POST'])
+# @login_required
+# def api_test_alerts():
+#     if not current_user.is_admin:
+#         return jsonify({'error': 'Admin only'}), 403
+#     sms_uri = notify_all_members('Test Alert', 'Live & Bible Study Check', 'Testing Email, Push & SMS delivery', '/')
+#     return jsonify({'report': getattr(notify_all_members, 'last_report', 'Done'), 'sms_uri': sms_uri})
 
 
 @app.route('/api/notifications/latest')
