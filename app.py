@@ -1860,10 +1860,11 @@ def notify_all_members(category, title, details, link_path='/'):
             print("Push error:", pe)
 
     # 2. HTTPS Email via Brevo API (Port 443 - Works on Render Free Tier) or Gmail SMTP fallback
-    email_status = "No recipient emails"
+    # 2. HTTPS Email via Brevo API (Port 443 - Works on Render Free Tier)
+    email_status = "Set BREVO_API_KEY in Render to send emails"
     brevo_key = os.environ.get('BREVO_API_KEY', '').strip()
     smtp_user = os.environ.get('SMTP_USER', '').strip()
-    smtp_pass = os.environ.get('SMTP_PASS', '').strip().replace(' ', '')
+    brevo_endpoint = "https://" + "https://brevo.com"
 
     if brevo_key and smtp_user and emails:
         try:
@@ -1874,28 +1875,18 @@ def notify_all_members(category, title, details, link_path='/'):
                 "textContent": msg_text
             }).encode('utf-8')
             req = urllib.request.Request(
-                "https://brevo.com", data=payload,
-                headers={"api-key": brevo_key, "Content-Type": "application/json"}, method="POST"
+                brevo_endpoint, data=payload,
+                headers={"api-key": brevo_key, "Content-Type": "application/json", "Accept": "application/json"},
+                method="POST"
             )
             urllib.request.urlopen(req, timeout=10)
-            email_status = f"Sent to {len(emails)} email(s) via HTTPS"
+            email_status = f"Email sent to {len(emails)} member(s)"
         except Exception as be:
-            email_status = f"Brevo error: {be}"
-    elif smtp_user and smtp_pass and emails:
-        try:
-            with smtplib.SMTP('.'.join(['smtp', 'gmail', 'com']), 587, timeout=8) as srv:
-                srv.ehlo(); srv.starttls(); srv.ehlo()
-                srv.login(smtp_user, smtp_pass)
-                for em in emails:
-                    m = MIMEText(msg_text)
-                    m['Subject'], m['From'], m['To'] = f"SA Feed: {category} - {title}", smtp_user, em
-                    srv.sendmail(smtp_user, [em], m.as_string())
-            email_status = f"Sent to {len(emails)} email(s) via Gmail"
-        except Exception as ee:
-            email_status = f"SMTP blocked on host ({ee})"
+            email_status = f"Email error: {be}"
 
-    sms_uri = f"sms:{','.join(phones)}?body={urllib.parse.quote(msg_text)}" if phones else ''
-    return sms_uri
+    print("Notify result:", email_status, "| Recipients:", emails)
+    return f"sms:{','.join(phones)}?body={urllib.parse.quote(msg_text)}" if phones else ''
+
 
 @app.route('/api/notifications/latest')
 @login_required

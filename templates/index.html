@@ -10093,26 +10093,48 @@ function renderStorySlide() {
     setInterval(pollGlobalAlerts, 4500);
   })();
 
-    window.registerAndroidPush = async function() {
-    if (!('Notification' in window) || !('serviceWorker' in navigator)) {
-      alert('Push notifications require Chrome or the installed SA Feed app.');
+      window.playAlertChime = function() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC(), osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(880, ctx.currentTime);
+      g.gain.setValueAtTime(0.15, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+      osc.connect(g); g.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + 0.45);
+    } catch (e) {}
+  };
+
+  window.registerAndroidPush = async function() {
+    window.playAlertChime();
+    if (!('Notification' in window)) {
+      alert('This Android WebView does not support system tray push. Open SA Feed in Chrome and tap "Install App" (PWA) for full Android status-bar notifications.');
       return;
     }
     const perm = await Notification.requestPermission();
     if (perm !== 'granted') {
-      alert('Please allow Notifications in Android Settings > Apps > SA Feed > Notifications.');
+      alert('Notifications are blocked. Open Android Settings > Apps > SA Feed (or Chrome) > Notifications and turn them ON.');
       return;
     }
-    const reg = await navigator.serviceWorker.register('/sw.js');
-    await navigator.serviceWorker.ready;
-    if (typeof subscribeUserToPush === 'function') {
-      await subscribeUserToPush();
-    }
-    reg.showNotification('SA Feed Alerts Active', {
-      body: 'You will now receive Live Teaching, Worship & Bible Study alerts on Android.',
-      icon: '/static/icon-192.png'
-    });
+    try {
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.register('/sw.js');
+        await navigator.serviceWorker.ready;
+        if (typeof subscribeUserToPush === 'function') {
+          try { await subscribeUserToPush(); } catch (subErr) {}
+        }
+        await reg.showNotification('SA Feed Alerts Active', {
+          body: 'You will now receive Live Teaching, Worship & Bible Study alerts.',
+          icon: '/static/icon-192.png',
+          badge: '/static/icon-192.png'
+        });
+        return;
+      }
+    } catch (e) {}
+    new Notification('SA Feed Alerts Active', { body: 'Live Teaching & Bible Study alerts enabled.', icon: '/static/icon-192.png' });
   };
+
 
 </script>
 
