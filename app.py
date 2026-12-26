@@ -1843,25 +1843,40 @@ def notify_all_members(category, title, details, link_path='/'):
     except Exception:
         db.session.rollback()
 
-    users = db.session.execute(db.text("SELECT phone, COALESCE(NULLIF(contact_email, ''), email) FROM users")).fetchall()
-    phones = [u[0].strip() for u in users if u[0] and u[0].strip()]
-    emails = [u[1].strip() for u in users if u[1] and u[1].strip()]
+    users = db.session.execute(db.text("SELECT id, phone, COALESCE(NULLIF(contact_email, ''), email) FROM users")).fetchall()
+    all_ids = [u[0] for u in users if u[0] != current_user.id]
+    phones = [u[1].strip() for u in users if u[1] and u[1].strip()]
+    emails = [u[2].strip() for u in users if u[2] and u[2].strip()]
     full_url = request.host_url.rstrip('/') + link_path
     msg_text = f"SA Feed ({category}): {title} - {details}. Open: {full_url}"
 
-    smtp_user, smtp_pass = os.environ.get('SMTP_USER', '').strip(), os.environ.get('SMTP_PASS', '').strip()
+    # 1. Fire background Web Push to all subscribed phones
+    if all_ids and 'send_push_notification' in globals():
+        try:
+            send_push_notification(all_ids, f"🔴 {category}: {title}", details[:70])
+        except Exception as pe:
+            print("Push notify error:", pe)
+
+    # 2. Send Gmail emails via https://gmail.com
+    smtp_user = os.environ.get('SMTP_USER', '').strip()
+    smtp_pass = os.environ.get('SMTP_PASS', '').strip()
+    smtp_host = '.'.join(['smtp', 'gmail', 'com'])
     if smtp_user and smtp_pass and emails:
         try:
-            with smtplib.SMTP_SSL('https://gmail.com', 465, timeout=8) as srv:
+            with smtplib.SMTP_SSL(smtp_host, 465, timeout=10) as srv:
                 srv.login(smtp_user, smtp_pass)
                 for em in emails:
                     m = MIMEText(msg_text)
-                    m['Subject'], m['From'], m['To'] = f"SA Feed: {category} - {title}", smtp_user, em
+                    m['Subject'] = f"SA Feed: {category} - {title}"
+                    m['From'] = smtp_user
+                    m['To'] = em
                     srv.sendmail(smtp_user, [em], m.as_string())
-        except Exception:
-            pass
+        except Exception as ee:
+            print("Gmail SMTP error:", ee)
 
-    sms_url, sms_key = os.environ.get('SMS_WEBHOOK_URL', '').strip(), os.environ.get('SMS_API_KEY', '').strip()
+    # 3. Optional SMS Webhook
+    sms_url = os.environ.get('SMS_WEBHOOK_URL', '').strip()
+    sms_key = os.environ.get('SMS_API_KEY', '').strip()
     if sms_url and sms_key:
         for ph in phones:
             try:

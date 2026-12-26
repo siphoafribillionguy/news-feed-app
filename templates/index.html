@@ -10031,9 +10031,42 @@ function renderStorySlide() {
 
 <script>
   (function() {
-    if ('Notification' in window && Notification.permission === 'default') {
-      document.addEventListener('click', () => Notification.requestPermission(), { once: true });
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
+
+    async function showPhoneSystemNotification(title, body, url) {
+      if (!('Notification' in window)) return;
+      if (Notification.permission === 'default') {
+        await Notification.requestPermission();
+      }
+      if (Notification.permission !== 'granted') return;
+
+      const opts = {
+        body: body,
+        icon: '/static/icon-192.png',
+        badge: '/static/icon-192.png',
+        vibrate:,
+        tag: 'sa-feed-live-' + Date.now(),
+        renotify: true,
+        data: { url: url || '/' }
+      };
+
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration('/sw.js') || await navigator.serviceWorker.getRegistration();
+        if (reg && reg.showNotification) {
+          reg.showNotification(title, opts);
+          return;
+        }
+      }
+      try { new Notification(title, opts); } catch (e) {}
+    }
+
+    document.addEventListener('click', () => {
+      if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission();
+      }
+    }, { once: true });
 
     async function pollGlobalAlerts() {
       try {
@@ -10047,14 +10080,7 @@ function renderStorySlide() {
           document.getElementById('gp-link').href = data.link || '/';
           document.getElementById('global-push-banner').style.display = 'flex';
 
-          if ('Notification' in window && Notification.permission === 'granted') {
-            const opts = { body: `${data.title}: ${data.body}`, icon: '/static/icon-192.png', badge: '/static/icon-192.png' };
-            if (navigator.serviceWorker && navigator.serviceWorker.ready) {
-              navigator.serviceWorker.ready.then(r => r.showNotification(data.category, opts)).catch(() => new Notification(data.category, opts));
-            } else {
-              new Notification(data.category, opts);
-            }
-          }
+          showPhoneSystemNotification(`🔴 ${data.category}: ${data.title}`, data.body, data.link);
         }
       } catch (e) {}
     }
@@ -10063,6 +10089,7 @@ function renderStorySlide() {
     setInterval(pollGlobalAlerts, 5000);
   })();
 </script>
+
 {% endif %}
 
 
