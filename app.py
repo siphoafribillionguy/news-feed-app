@@ -1711,40 +1711,53 @@ def update_user_contact():
 @app.route('/api/requests', methods=['GET', 'POST'])
 @login_required
 def api_user_requests():
+    try:
+        UserRequest.__table__.create(db.engine, checkfirst=True)
+    except Exception:
+        db.session.rollback()
+
     admin_user = User.query.filter_by(is_admin=True).first()
-    official_email = admin_user.email if admin_user and admin_user.email else 'admin@safeed.app'
-    official_phone = '+265997154894'
+    official_email = admin_user.email if admin_user and admin_user.email else 'Not set yet'
+    official_phone = admin_user.phone if admin_user and getattr(admin_user, 'phone', None) else 'Not set yet'
+    user_phone = getattr(current_user, 'phone', '') or ''
+    is_reg = bool(current_user.email and user_phone)
 
     if request.method == 'GET':
         q = UserRequest.query.order_by(UserRequest.id.desc())
         items = q.limit(50).all() if current_user.is_admin else q.filter_by(user_id=current_user.id).limit(20).all()
         return jsonify({
-            'registered': bool(current_user.email and getattr(current_user, 'phone', None)),
-            'user_email': current_user.email or '',
-            'user_phone': getattr(current_user, 'phone', '') or '',
+            'registered': is_reg,
             'official_phone': official_phone,
             'official_email': official_email,
             'requests': [{
-                'id': r.id, 'username': r.user.username,
+                'id': r.id,
+                'username': r.user.username if r.user else 'Member',
+                'avatar': (r.user.avatar_url if r.user and r.user.avatar_url else '/static/icon-192.png'),
                 'phone': getattr(r.user, 'phone', '') or '',
-                'email': r.user.email or '',
-                'category': r.category, 'contact_via': r.contact_via,
-                'message': r.message, 'status': r.status,
-                'time': r.created_at.strftime('%d %b • %H:%M')
+                'email': r.user.email if r.user else '',
+                'category': r.category,
+                'contact_via': r.contact_via,
+                'message': r.message,
+                'status': r.status,
+                'time': r.created_at.strftime('%H:%M') if r.created_at else ''
             } for r in items]
         })
 
-    if not current_user.email or not getattr(current_user, 'phone', None):
+
+    if not is_reg:
         return jsonify({'error': 'Please register your email and phone number in Account Settings first.'}), 400
 
     data = request.get_json(silent=True) or {}
-    cat = (data.get('category') or 'Prayer').strip()
-    via = (data.get('contact_via') or 'SMS').strip()
     msg = (data.get('message') or '').strip()
     if not msg:
         return jsonify({'error': 'Please write your request details.'}), 400
 
-    req = UserRequest(user_id=current_user.id, category=cat, contact_via=via, message=msg)
+    req = UserRequest(
+        user_id=current_user.id,
+        category=(data.get('category') or 'Prayer').strip(),
+        contact_via=(data.get('contact_via') or 'SMS').strip(),
+        message=msg
+    )
     db.session.add(req)
     db.session.commit()
     return jsonify({'status': 'ok', 'official_phone': official_phone, 'official_email': official_email})
