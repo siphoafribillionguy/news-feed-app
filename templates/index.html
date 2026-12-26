@@ -10106,35 +10106,29 @@ function renderStorySlide() {
     } catch (e) {}
   };
 
-  window.registerAndroidPush = async function() {
-    window.playAlertChime();
-    if (!('Notification' in window)) {
-      alert('This Android WebView does not support system tray push. Open SA Feed in Chrome and tap "Install App" (PWA) for full Android status-bar notifications.');
+  
+
+    window.registerAndroidPush = async function() {
+    if (!('Notification' in window) || !('serviceWorker' in navigator)) {
+      alert('Notifications require Chrome or the installed SA Feed app.');
       return;
     }
     const perm = await Notification.requestPermission();
     if (perm !== 'granted') {
-      alert('Notifications are blocked. Open Android Settings > Apps > SA Feed (or Chrome) > Notifications and turn them ON.');
+      alert('Notifications are blocked. Enable them in Chrome / Android App Settings > Notifications.');
       return;
     }
-    try {
-      if ('serviceWorker' in navigator) {
-        const reg = await navigator.serviceWorker.register('/sw.js');
-        await navigator.serviceWorker.ready;
-        if (typeof subscribeUserToPush === 'function') {
-          try { await subscribeUserToPush(); } catch (subErr) {}
-        }
-        await reg.showNotification('SA Feed Alerts Active', {
-          body: 'You will now receive Live Teaching, Worship & Bible Study alerts.',
-          icon: '/static/icon-192.png',
-          badge: '/static/icon-192.png'
-        });
-        return;
-      }
-    } catch (e) {}
-    new Notification('SA Feed Alerts Active', { body: 'Live Teaching & Bible Study alerts enabled.', icon: '/static/icon-192.png' });
+    const reg = await navigator.serviceWorker.register('/sw.js');
+    await navigator.serviceWorker.ready;
+    if (typeof subscribeUserToPush === 'function') {
+      try { await subscribeUserToPush(); } catch (e) {}
+    }
+    await reg.showNotification('SA Feed Alerts Active', {
+      body: 'Live Teaching, Worship & Bible Study alerts are now active on this device.',
+      icon: '/static/icon-192.png',
+      badge: '/static/icon-192.png'
+    });
   };
-
 
 </script>
 

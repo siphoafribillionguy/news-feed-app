@@ -58,3 +58,27 @@ self.addEventListener('notificationclick', event => {
   event.waitUntil(clients.openWindow('/'));
 });
 
+self.addEventListener('push', event => {
+  let data = { title: 'SA Feed Alert', body: 'New live session or Bible study update!', url: '/' };
+  try {
+    if (event.data) data = Object.assign(data, event.data.json());
+  } catch (e) {
+    if (event.data) data.body = event.data.text();
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title, {
+      body: data.body,
+      icon: '/static/icon-192.png',
+      badge: '/static/icon-192.png',
+      vibrate: new Array(200, 100, 200),
+      data: { url: data.url || '/' }
+    })
+  );
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const target = (event.notification.data && event.notification.data.url) || '/';
+  event.waitUntil(clients.openWindow(target));
+});
+

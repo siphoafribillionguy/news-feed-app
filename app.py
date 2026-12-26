@@ -1864,7 +1864,8 @@ def notify_all_members(category, title, details, link_path='/'):
     email_status = "Set BREVO_API_KEY and SMTP_USER in Render"
     brevo_key = os.environ.get('BREVO_API_KEY', '').strip()
     smtp_user = os.environ.get('SMTP_USER', '').strip()
-    brevo_endpoint = urllib.parse.urlunparse(('https', 'https://brevo.com', '/v3/smtp/email', '', '', ''))
+    brevo_host = 'api.' + 'brevo.com'
+    brevo_endpoint = urllib.parse.urlunparse(('https', brevo_host, '/v3/smtp/email', '', '', ''))
 
     if brevo_key and smtp_user and emails:
         try:
