@@ -1859,12 +1859,12 @@ def notify_all_members(category, title, details, link_path='/'):
         except Exception as pe:
             print("Push error:", pe)
 
-    # 2. HTTPS Email via Brevo API (Port 443 - Works on Render Free Tier) or Gmail SMTP fallback
     # 2. HTTPS Email via Brevo API (Port 443 - Works on Render Free Tier)
+    import json as _json
     email_status = "Set BREVO_API_KEY in Render to send emails"
     brevo_key = os.environ.get('BREVO_API_KEY', '').strip()
     smtp_user = os.environ.get('SMTP_USER', '').strip()
-    brevo_endpoint = "https://" + "https://brevo.com"
+    brevo_endpoint = "https://brevo.com"
 
     if brevo_key and smtp_user and emails:
         try:
