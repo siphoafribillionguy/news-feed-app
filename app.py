@@ -1766,22 +1766,27 @@ def api_user_requests():
             })
         return jsonify({'registered': is_reg, 'official_phone': official_phone, 'official_email': official_email, 'requests': req_list})
 
-    if not is_reg:
-        return jsonify({'error': 'Please register your email and phone number first.'}), 400
+        if not is_reg:
+            return jsonify({'error': 'Please register your email and phone number first.'}), 400
 
-    data = request.get_json(silent=True) or {}
-    msg = (data.get('message') or '').strip()
-    if not msg:
-        return jsonify({'error': 'Please write your request details.'}), 400
+        data = request.get_json(silent=True) or request.form or {}
+        msg = (data.get('message') or '').strip()
+        if not msg:
+            return jsonify({'error': 'Please write your request details.'}), 400
 
-    db.session.add(UserRequest(
-        user_id=current_user.id,
-        category=(data.get('category') or 'Prayer').strip(),
-        contact_via=(data.get('contact_via') or 'SMS').strip(),
-        message=msg
-    ))
-    db.session.commit()
-    return jsonify({'status': 'ok', 'official_phone': official_phone, 'official_email': official_email})
+        try:
+            req = UserRequest(
+                user_id=current_user.id,
+                category=(data.get('category') or 'Prayer').strip(),
+                contact_via=(data.get('contact_via') or 'SMS').strip(),
+                message=msg
+            )
+            db.session.add(req)
+            db.session.commit()
+            return jsonify({'status': 'ok', 'official_phone': official_phone, 'official_email': official_email})
+        except Exception as exc:
+            db.session.rollback()
+            return jsonify({'error': f'Could not save request: {str(exc)}'}), 400
 
 @app.route('/api/requests/<int:req_id>/<action>', methods=['POST'])
 @login_required

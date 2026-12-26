@@ -930,7 +930,8 @@
                 <option value="Email">✉️ Reply via Email</option>
               </select>
               <input type="text" id="req-message-input" onkeydown="if(event.key==='Enter') submitUserRequest()" placeholder="Write your prayer, counselling, or donation note..." style="flex: 1; min-width: 0; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 14px; font-size: 13px;">
-              <button type="button" onclick="submitUserRequest()" title="Send Request to Admin" style="width: 36px; height: 36px; border-radius: 50%; background: #0866ff; color: #fff; border: none; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer;">
+              <button type="button" id="req-send-btn" onclick="submitUserRequest()" title="Send Request to Admin" style="width: 36px; height: 36px; border-radius: 50%; background: #0866ff; color: #fff; border: none; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer;">
+
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
               </button>
             </div>
@@ -9893,27 +9894,47 @@ function renderStorySlide() {
   };
 
 
-  window.submitUserRequest = async () => {
+    window.submitUserRequest = async () => {
     const inp = document.getElementById('req-message-input');
+    const btn = document.getElementById('req-send-btn');
     const msg = (inp?.value || '').trim();
     const via = document.getElementById('req-contact-via')?.value || 'SMS';
-    if (!msg) return;
+    const cat = (window.reqState && window.reqState.cat) || 'Prayer';
+    const csrf = (window.reqState && window.reqState.csrf) || '{{ csrf_token() }}';
 
-    const res = await fetch('/api/requests', {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.reqState.csrf },
-      body: JSON.stringify({ category: window.reqState.cat, contact_via: via, message: msg })
-    });
-    const data = await res.json();
-    if (!res.ok) { alert(data.error || 'Could not send request'); return; }
-
-    inp.value = '';
-    const banner = document.getElementById('req-notify-banner');
-    if (banner) {
-      banner.style.display = 'block';
-      banner.innerHTML = `🔔 Request received by Admin! You will receive an <b>${via}</b> soon from Admin's official number (<b>${data.official_phone}</b>) or email (<b>${data.official_email}</b>).`;
+    if (!msg) {
+      alert('Please write your prayer, counselling, or donation message first.');
+      if (inp) inp.focus();
+      return;
     }
-    window.loadUserRequests();
+
+    if (btn) { btn.disabled = true; btn.style.opacity = '0.5'; }
+    try {
+      const res = await fetch('/api/requests', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+        body: JSON.stringify({ category: cat, contact_via: via, message: msg })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        alert(data.error || `Request failed (${res.status})`);
+        return;
+      }
+
+      inp.value = '';
+      const banner = document.getElementById('req-notify-banner');
+      if (banner) {
+        banner.style.display = 'block';
+        banner.innerHTML = `🔔 Request received by Admin! You will receive an <b>${via}</b> soon from Admin's official number (<b>${data.official_phone}</b>) or email (<b>${data.official_email}</b>).`;
+      }
+      if (typeof window.loadUserRequests === 'function') window.loadUserRequests();
+    } catch (err) {
+      alert('Network error while sending request. Please try again.');
+    } finally {
+      if (btn) { btn.disabled = false; btn.style.opacity = '1'; }
+    }
   };
+
 </script>
 {% endif %}
 
