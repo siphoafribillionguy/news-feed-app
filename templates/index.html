@@ -9568,15 +9568,6 @@
     {% endif %}
 
     {% if current_user.is_authenticated %}
-    <div id="global-push-banner" style="display: none; position: fixed; top: 58px; left: 50%; transform: translateX(-50%); width: calc(100% - 24px); max-width: 460px; background: #111b21; color: #ffffff; padding: 11px 14px; border-radius: 14px; border-left: 4px solid #dc2626; box-shadow: 0 10px 26px rgba(0,0,0,0.35); z-index: 9600; align-items: center; justify-content: space-between; gap: 10px;">
-      <a id="gp-link" href="/" style="color: #fff; text-decoration: none; flex: 1; min-width: 0;">
-        <div id="gp-cat" style="font-size: 10px; font-weight: 900; color: #fca5a5; text-transform: uppercase;"></div>
-        <div id="gp-title" style="font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"></div>
-        <div id="gp-body" style="font-size: 11.5px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"></div>
-      </a>
-      <button type="button" onclick="document.getElementById('global-push-banner').style.display='none'" style="background: rgba(255,255,255,0.15); color: #fff; border: none; width: 24px; height: 24px; border-radius: 50%; font-weight: 800; cursor: pointer;">✕</button>
-    </div>
-
     <script>
       (function() {
         if ('serviceWorker' in navigator) {
@@ -9624,16 +9615,12 @@
             const seen = parseInt(localStorage.getItem('saLastNotifId') || '0', 10);
             if (data.id && data.id > seen) {
               localStorage.setItem('saLastNotifId', String(data.id));
-              document.getElementById('gp-cat').innerText = '🔴 ' + data.category;
-              document.getElementById('gp-title').innerText = data.title;
-              document.getElementById('gp-body').innerText = data.body;
-              document.getElementById('gp-link').href = data.link || '/';
-              document.getElementById('global-push-banner').style.display = 'flex';
-
+              if (typeof window.playAlertChime === 'function') window.playAlertChime();
               showPhoneSystemNotification(`🔴 ${data.category}: ${data.title}`, data.body, data.link);
             }
           } catch (e) {}
         }
+
 
         pollGlobalAlerts();
         setInterval(pollGlobalAlerts, 4500);
