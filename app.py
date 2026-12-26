@@ -1710,15 +1710,28 @@ def _ensure_request_schema():
 @login_required
 def update_user_contact():
     _ensure_request_schema()
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True) or request.form or {}
     email = (data.get('email') or '').strip()
     phone = (data.get('phone') or '').strip()
     if not email or not phone:
         return jsonify({'error': 'Both email and phone number are required.'}), 400
-    current_user.email = email
-    current_user.phone = phone
-    db.session.commit()
-    return jsonify({'status': 'ok', 'email': current_user.email, 'phone': current_user.phone})
+
+    existing = User.query.filter(User.email == email, User.id != current_user.id).first()
+    if existing:
+        return jsonify({'error': 'That email is already used by another account.'}), 400
+
+    try:
+        current_user.email = email
+        current_user.phone = phone
+        db.session.execute(
+            db.text("UPDATE users SET email = :e, phone = :p WHERE id = :uid"),
+            {'e': email, 'p': phone, 'uid': current_user.id}
+        )
+        db.session.commit()
+        return jsonify({'status': 'ok', 'email': email, 'phone': phone})
+    except Exception as exc:
+        db.session.rollback()
+        return jsonify({'error': f'Save failed: {str(exc)}'}), 400
 
 @app.route('/api/requests', methods=['GET', 'POST'])
 @login_required
