@@ -1827,7 +1827,7 @@ from email.mime.text import MIMEText
 
 import json as _json
 
-def notify_all_members(category, title, details, link_path='/'):
+def notify_all_members(category, title, details, link_path='/', include_self=True):
     is_pg = 'postgres' in str(db.engine.url)
     pk = "SERIAL PRIMARY KEY" if is_pg else "INTEGER PRIMARY KEY AUTOINCREMENT"
     try:
@@ -1837,6 +1837,11 @@ def notify_all_members(category, title, details, link_path='/'):
                 body TEXT, link_path VARCHAR(200), created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """))
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+
+    try:
         db.session.execute(
             db.text("INSERT INTO app_notifications (category, title, body, link_path) VALUES (:c, :t, :b, :l)"),
             {'c': category, 't': title, 'b': details, 'l': link_path}
@@ -1846,29 +1851,32 @@ def notify_all_members(category, title, details, link_path='/'):
         db.session.rollback()
 
     users = db.session.execute(db.text("SELECT id, phone, COALESCE(NULLIF(contact_email, ''), email) FROM users")).fetchall()
-    all_ids = [u[0] for u in users if u[0] != current_user.id]
+    target_ids = [u[0] for u in users if include_self or u[0] != current_user.id]
     phones = [u[1].strip() for u in users if u[1] and u[1].strip()]
     emails = list({u[2].strip() for u in users if u[2] and u[2].strip()})
     full_url = request.host_url.rstrip('/') + link_path
     msg_text = f"SA Feed ({category}): {title} - {details}. Open: {full_url}"
 
-    # 1. Background Web Push to Android & Chrome
-    if all_ids and 'send_push_notification' in globals():
+    # 1. Background Web Push (includes your own Chrome/Android devices for testing)
+    push_status = "No push helper"
+    if target_ids and 'send_push_notification' in globals():
         try:
-            send_push_notification(all_ids, f"🔴 {category}: {title}", details[:70])
+            send_push_notification(target_ids, f"🔴 {category}: {title}", details[:70])
+            push_status = f"Push sent to {len(target_ids)} user(s)"
         except Exception as pe:
-            print("Push error:", pe)
+            push_status = f"Push error: {pe}"
 
-    # 2. HTTPS Email via Brevo Transactional API
+    # 2. HTTPS Email via Brevo API
     import json as _json
-    email_status = "Set BREVO_API_KEY and SMTP_USER in Render"
     brevo_key = os.environ.get('BREVO_API_KEY', '').strip()
     smtp_user = os.environ.get('SMTP_USER', '').strip()
-    brevo_host = 'api.' + 'brevo.com'
-    brevo_endpoint = urllib.parse.urlunparse(('https', brevo_host, '/v3/smtp/email', '', '', ''))
-
-    if brevo_key and smtp_user and emails:
+    if not brevo_key or not smtp_user:
+        email_status = "Missing BREVO_API_KEY or SMTP_USER in Render"
+    elif not emails:
+        email_status = "No member emails found in database"
+    else:
         try:
+            url = urllib.parse.urlunparse(('https', '.'.join(['api', 'brevo', 'com']), '/v3/smtp/email', '', '', ''))
             payload = _json.dumps({
                 "sender": {"name": "SA Feed", "email": smtp_user},
                 "to": [{"email": em} for em in emails],
@@ -1876,19 +1884,27 @@ def notify_all_members(category, title, details, link_path='/'):
                 "textContent": msg_text
             }).encode('utf-8')
             req = urllib.request.Request(
-                brevo_endpoint, data=payload,
+                url, data=payload,
                 headers={"api-key": brevo_key, "Content-Type": "application/json", "Accept": "application/json"},
                 method="POST"
             )
             urllib.request.urlopen(req, timeout=10)
-            email_status = f"Email sent to {len(emails)} member(s)"
+            email_status = f"Email sent to {', '.join(emails)}"
         except urllib.error.HTTPError as he:
-            email_status = f"Brevo HTTP {he.code}: {he.read().decode('utf-8', 'ignore')}"
+            email_status = f"Brevo {he.code}: {he.read().decode('utf-8', 'ignore')[:120]}"
         except Exception as be:
             email_status = f"Email error: {be}"
 
-    print("Notify result:", email_status, "| Recipients:", emails)
+    notify_all_members.last_report = f"{email_status} | {push_status}"
     return f"sms:{','.join(phones)}?body={urllib.parse.quote(msg_text)}" if phones else ''
+
+@app.route('/api/test-alerts', methods=['POST'])
+@login_required
+def api_test_alerts():
+    if not current_user.is_admin:
+        return jsonify({'error': 'Admin only'}), 403
+    sms_uri = notify_all_members('Test Alert', 'Live & Bible Study Check', 'Testing Email, Push & SMS delivery', '/')
+    return jsonify({'report': getattr(notify_all_members, 'last_report', 'Done'), 'sms_uri': sms_uri})
 
 
 @app.route('/api/notifications/latest')
