@@ -620,8 +620,15 @@
       const description = document.getElementById('new-topic-desc').value.trim();
       if (!title) return;
       const res = await fetch('/api/community/topic', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF }, body: JSON.stringify({ title, scripture_ref, description }) });
-      if (res.ok) window.location.reload();
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        if (data.sms_uri && confirm('Bible Study opened & Email/App alerts sent! Tap OK to also send SMS from your phone.')) {
+          window.location.href = data.sms_uri;
+        }
+        setTimeout(() => window.location.reload(), 600);
+      }
     };
+
 
     window.closeCurrentStudy = async () => {
       if (!confirm('Close this Bible study discussion?')) return;

@@ -1364,6 +1364,8 @@ def api_save_live_clip():
         db.session.add(new_post)
         db.session.commit()
 
+        sms_uri = notify_all_members('Live Teaching & Worship', caption, 'A new live session / worship clip is now up!', '/')
+
         try:
             all_ids = [u.id for u in User.query.filter(User.id != current_user.id).all()]
             if all_ids:
@@ -1371,9 +1373,14 @@ def api_save_live_clip():
         except Exception:
             pass
 
-        return jsonify({'status': 'ok', 'size_mb': round(size_mb, 2),
+        return jsonify({
+            'status': 'ok',
+            'size_mb': round(size_mb, 2),
             'post_id': new_post.id,
-            'video_url': media_url})
+            'video_url': media_url,
+            'sms_uri': sms_uri
+        })
+
 
     except Exception as e:
         db.session.rollback()
@@ -1619,7 +1626,9 @@ def manage_study_topic():
     )
     db.session.add(t)
     db.session.commit()
-    return jsonify({'status': 'ok', 'id': t.id})
+    sms_uri = notify_all_members('Open Bible Study', t.title, f"Scripture: {t.scripture_ref or 'Join now'}", '/community')
+    return jsonify({'status': 'ok', 'id': t.id, 'sms_uri': sms_uri})
+
 
 @app.route('/api/community/react/<int:msg_id>', methods=['POST'])
 @login_required
@@ -1810,6 +1819,71 @@ def manage_user_request(req_id, action):
         db.session.execute(db.text("DELETE FROM user_requests WHERE id = :id"), {'id': req_id})
     db.session.commit()
     return jsonify({'status': 'ok'})
+
+import smtplib
+import urllib.request
+import urllib.parse
+from email.mime.text import MIMEText
+
+def notify_all_members(category, title, details, link_path='/'):
+    is_pg = 'postgres' in str(db.engine.url)
+    pk = "SERIAL PRIMARY KEY" if is_pg else "INTEGER PRIMARY KEY AUTOINCREMENT"
+    try:
+        db.session.execute(db.text(f"""
+            CREATE TABLE IF NOT EXISTS app_notifications (
+                id {pk}, category VARCHAR(60), title VARCHAR(200),
+                body TEXT, link_path VARCHAR(200), created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """))
+        db.session.execute(
+            db.text("INSERT INTO app_notifications (category, title, body, link_path) VALUES (:c, :t, :b, :l)"),
+            {'c': category, 't': title, 'b': details, 'l': link_path}
+        )
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+
+    users = db.session.execute(db.text("SELECT phone, COALESCE(NULLIF(contact_email, ''), email) FROM users")).fetchall()
+    phones = [u[0].strip() for u in users if u[0] and u[0].strip()]
+    emails = [u[1].strip() for u in users if u[1] and u[1].strip()]
+    full_url = request.host_url.rstrip('/') + link_path
+    msg_text = f"SA Feed ({category}): {title} - {details}. Open: {full_url}"
+
+    smtp_user, smtp_pass = os.environ.get('SMTP_USER', '').strip(), os.environ.get('SMTP_PASS', '').strip()
+    if smtp_user and smtp_pass and emails:
+        try:
+            with smtplib.SMTP_SSL('https://gmail.com', 465, timeout=8) as srv:
+                srv.login(smtp_user, smtp_pass)
+                for em in emails:
+                    m = MIMEText(msg_text)
+                    m['Subject'], m['From'], m['To'] = f"SA Feed: {category} - {title}", smtp_user, em
+                    srv.sendmail(smtp_user, [em], m.as_string())
+        except Exception:
+            pass
+
+    sms_url, sms_key = os.environ.get('SMS_WEBHOOK_URL', '').strip(), os.environ.get('SMS_API_KEY', '').strip()
+    if sms_url and sms_key:
+        for ph in phones:
+            try:
+                data = urllib.parse.urlencode({'to': ph, 'message': msg_text, 'apiKey': sms_key}).encode()
+                urllib.request.urlopen(urllib.request.Request(sms_url, data=data, method='POST'), timeout=5)
+            except Exception:
+                pass
+
+    return f"sms:{','.join(phones)}?body={urllib.parse.quote(msg_text)}" if phones else ''
+
+@app.route('/api/notifications/latest')
+@login_required
+def api_latest_notification():
+    try:
+        row = db.session.execute(db.text(
+            "SELECT id, category, title, body, link_path FROM app_notifications ORDER BY id DESC LIMIT 1"
+        )).first()
+        if row:
+            return jsonify({'id': row[0], 'category': row[1], 'title': row[2], 'body': row[3], 'link': row[4] or '/'})
+    except Exception:
+        db.session.rollback()
+    return jsonify({'id': 0})
 
 
 if __name__ == '__main__':

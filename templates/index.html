@@ -4212,6 +4212,10 @@ function renderStorySlide() {
     }
 
     if (res.ok && data.status === 'ok') {
+      if (data.sms_uri && confirm('Clip saved & Email/App alerts sent! Tap OK to also send SMS from your phone.')) {
+          window.location.href = data.sms_uri;
+      }
+
       window.lastRecordedClipFile = new File([blob], `safeed-clip.${ext}`, { type: mime });
       window.lastRecordedClipCaption = caption;
       window.lastRecordedPostId = data.post_id || null;
@@ -10015,6 +10019,51 @@ function renderStorySlide() {
   </script>
 {% endif %}
 
+{% if current_user.is_authenticated %}
+<div id="global-push-banner" style="display: none; position: fixed; top: 58px; left: 50%; transform: translateX(-50%); width: calc(100% - 24px); max-width: 460px; background: #111b21; color: #ffffff; padding: 11px 14px; border-radius: 14px; border-left: 4px solid #dc2626; box-shadow: 0 10px 26px rgba(0,0,0,0.35); z-index: 9600; align-items: center; justify-content: space-between; gap: 10px;">
+  <a id="gp-link" href="/" style="color: #fff; text-decoration: none; flex: 1; min-width: 0;">
+    <div id="gp-cat" style="font-size: 10px; font-weight: 900; color: #fca5a5; text-transform: uppercase;"></div>
+    <div id="gp-title" style="font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"></div>
+    <div id="gp-body" style="font-size: 11.5px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"></div>
+  </a>
+  <button type="button" onclick="document.getElementById('global-push-banner').style.display='none'" style="background: rgba(255,255,255,0.15); color: #fff; border: none; width: 24px; height: 24px; border-radius: 50%; font-weight: 800; cursor: pointer;">✕</button>
+</div>
+
+<script>
+  (function() {
+    if ('Notification' in window && Notification.permission === 'default') {
+      document.addEventListener('click', () => Notification.requestPermission(), { once: true });
+    }
+
+    async function pollGlobalAlerts() {
+      try {
+        const data = await (await fetch('/api/notifications/latest')).json();
+        const seen = parseInt(localStorage.getItem('saLastNotifId') || '0', 10);
+        if (data.id && data.id > seen) {
+          localStorage.setItem('saLastNotifId', String(data.id));
+          document.getElementById('gp-cat').innerText = '🔴 ' + data.category;
+          document.getElementById('gp-title').innerText = data.title;
+          document.getElementById('gp-body').innerText = data.body;
+          document.getElementById('gp-link').href = data.link || '/';
+          document.getElementById('global-push-banner').style.display = 'flex';
+
+          if ('Notification' in window && Notification.permission === 'granted') {
+            const opts = { body: `${data.title}: ${data.body}`, icon: '/static/icon-192.png', badge: '/static/icon-192.png' };
+            if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+              navigator.serviceWorker.ready.then(r => r.showNotification(data.category, opts)).catch(() => new Notification(data.category, opts));
+            } else {
+              new Notification(data.category, opts);
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
+    pollGlobalAlerts();
+    setInterval(pollGlobalAlerts, 5000);
+  })();
+</script>
+{% endif %}
 
 
 
