@@ -9886,5 +9886,93 @@
           });
         </script>
 
+        <script>
+            document.addEventListener('DOMContentLoaded', () => {
+              // 1. Intercept Category Pills ("General", "Faith & Bible", "World", etc.)
+              document.addEventListener('click', async e => {
+                const catLink = e.target.closest('a[href*="category="], a[href*="cat="], a[href*="filter="]');
+                if (!catLink) return;
+                e.preventDefault();
+
+                const targetUrl = catLink.href;
+                document.querySelectorAll('a[href*="category="], a[href*="cat="], a[href*="filter="]').forEach(el => {
+                  el.classList.remove('active');
+                  if (el.style.background === 'rgb(8, 102, 255)' || el.style.backgroundColor === 'rgb(8, 102, 255)') {
+                    el.style.background = '#f0f2f5';
+                    el.style.color = '#050505';
+                  }
+                });
+                catLink.classList.add('active');
+
+                try {
+                  const html = await (await fetch(targetUrl, {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                  })).text();
+                  const doc = new DOMParser().parseFromString(html, 'text/html');
+                  const oldFeed = document.querySelector('#posts-container, .feed-container, main');
+                  const newFeed = doc.querySelector('#posts-container, .feed-container, main');
+
+                  if (oldFeed && newFeed) {
+                    oldFeed.innerHTML = newFeed.innerHTML;
+                    window.history.replaceState({}, '', targetUrl);
+                  }
+                } catch (err) {
+                  window.location.href = targetUrl;
+                }
+              });
+
+              // 2. Intercept Admin Post Delete & Event Delete Forms
+              document.addEventListener('submit', async e => {
+                if (e.defaultPrevented) return;
+                const form = e.target;
+                const action = (form.getAttribute('action') || '').toLowerCase();
+                const isPostDel = action.includes('/delete/') || action.includes('delete_post');
+                const isEventDel = action.includes('event') && (action.includes('delete') || action.includes('remove'));
+                if (!isPostDel && !isEventDel) return;
+
+                e.preventDefault();
+                const card = form.closest('.post, .post-card, [id^="post-"], .event-item, .event-card, .card, li, tr');
+                if (card) card.style.opacity = '0.45';
+
+                try {
+                  const res = await fetch(form.action, {
+                    method: form.method || 'POST',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    body: new FormData(form)
+                  });
+                  if (!res.ok) throw new Error('Delete failed');
+
+                  if (card) {
+                    card.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
+                    card.style.opacity = '0';
+                    card.style.transform = 'scale(0.97)';
+                    setTimeout(() => card.remove(), 250);
+                  }
+                } catch (err) {
+                  if (card) card.style.opacity = '1';
+                  alert('Could not delete item. Please try again.');
+                }
+              });
+
+              // 3. Intercept Link-Based Event Deletes (<a href="...delete_event...">)
+              document.addEventListener('click', async e => {
+                const delLink = e.target.closest('a[href*="delete_event"], a[href*="event/delete"]');
+                if (!delLink || e.defaultPrevented) return;
+                e.preventDefault();
+
+                const row = delLink.closest('.event-item, .event-card, .card, li, tr, div');
+                if (row) row.style.opacity = '0.45';
+
+                try {
+                  const res = await fetch(delLink.href, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                  if (!res.ok) throw new Error('Delete failed');
+                  if (row) setTimeout(() => row.remove(), 200);
+                } catch (err) {
+                  if (row) row.style.opacity = '1';
+                }
+              });
+            });
+          </script>
+
 </body>
 </html>
