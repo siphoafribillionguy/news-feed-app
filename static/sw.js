@@ -82,3 +82,23 @@ self.addEventListener('notificationclick', event => {
   event.waitUntil(clients.openWindow(target));
 });
 
+self.addEventListener('push', event => {
+  let data = { title: 'SA Feed Alert', body: 'New activity on SA Feed!', url: '/' };
+  try {
+    if (event.data) data = Object.assign(data, event.data.json());
+  } catch (e) {
+    if (event.data) data.body = event.data.text();
+  }
+
+  const dedupeTag = `${data.title}-${data.body}`.slice(0, 60);
+  event.waitUntil(
+    self.registration.showNotification(data.title, {
+      body: data.body,
+      icon: '/static/icon-192.png',
+      badge: '/static/icon-192.png',
+      tag: dedupeTag,
+      renotify: false,
+      data: { url: data.url || '/' }
+    })
+  );
+});
