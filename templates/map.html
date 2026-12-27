@@ -108,7 +108,20 @@
           <span id="price-walk" style="font-size: 10px; font-weight: 800; color: #64748b;">Free • —</span>
         </button>
       </div>
-            <div class="coords-grid">
+
+      <!-- Turn-by-Turn Navigation, Compass ETA & 1-Tap Share Strip -->
+      <div style="display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap;">
+        <button type="button" onclick="openExternalNav()" style="flex: 1; min-width: 120px; padding: 8px 10px; border-radius: 10px; border: none; background: #0f172a; color: #fff; font-size: 11.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 5px; cursor: pointer;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.4"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+          <span>Navigate to Admin</span>
+        </button>
+        <button type="button" onclick="shareLiveEtaToChat()" style="flex: 1; min-width: 120px; padding: 8px 10px; border-radius: 10px; border: 1px solid #bfdbfe; background: #eff6ff; color: #0866ff; font-size: 11.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 5px; cursor: pointer;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span id="eta-share-label">Share Live ETA</span>
+        </button>
+      </div>
+
+      <div class="coords-grid">
         <div class="coord-box">
           <div class="coord-title">🔴 Admin Location ({{ settings.admin_location_label }})</div>
           <div class="coord-val">Lat: {{ "%.4f"|format(settings.admin_lat) }}, Lng: {{ "%.4f"|format(settings.admin_lng) }}</div>
@@ -159,7 +172,240 @@
     {% endif %}
   </div>
   <script src="/static/leaflet.js"></script>
-<script>
+  <script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const adminLat = {{ settings.admin_lat if settings and settings.admin_lat is not none else -13.9626 }};
+    const adminLng = {{ settings.admin_lng if settings and settings.admin_lng is not none else 33.7741 }};
+    const adminLabel = {{ (settings.admin_location_label if settings else 'SA Feed HQ — Lilongwe, Malawi') | tojson }};
+    const meName = {{ (current_user.username if current_user.is_authenticated else 'Guest') | tojson }};
+    const meAvatar = {{ (current_user.avatar_url if current_user.is_authenticated and current_user.avatar_url else '/static/icon-192.png') | tojson }};
+    const CSRF = '{{ csrf_token() }}';
+
+    const layers = {
+      street: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }),
+      satellite: L.tileLayer(['https://arcgisonline.com', 'ArcGIS/rest/services/World_Imagery/MapServer/tile', '{z}/{y}/{x}'].join('/'), { maxZoom: 19, attribution: '© Esri' }),
+      contour: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17, attribution: '© OpenTopoMap' }),
+      dark: L.tileLayer(['https://{s}.basemaps.cartocdn.com', 'dark_all', '{z}/{x}/{y}.png'].join('/'), { maxZoom: 19, attribution: '© CARTO' })
+    };
+
+    const map = L.map('world-map', { center: L.latLng(adminLat, adminLng), zoom: 13, layers: [layers.street] });
+    let activeLayer = layers.street, connectLine = null, myCoords = null, userMarkers = {}, prevCoords = {}, latestEtaText = '';
+    setTimeout(() => map.invalidateSize(), 250);
+
+    window.switchMapLayer = key => {
+      map.removeLayer(activeLayer);
+      activeLayer = layers[key] || layers.street;
+      activeLayer.addTo(map);
+    };
+
+    window.fitAllMapPins = () => {
+      const pts = Object.values(userMarkers).map(m => m.getLatLng());
+      if (pts.length > 1) map.fitBounds(L.latLngBounds(pts), { padding: L.point(55, 55) });
+      else map.setView(L.latLng(adminLat, adminLng), 13);
+    };
+
+    window.toggleMapFullscreen = () => {
+      const shell = document.getElementById('map-shell');
+      const mapDiv = document.getElementById('world-map');
+      const lbl = document.getElementById('fs-label');
+      const isFs = shell.dataset.fs === '1';
+      shell.dataset.fs = isFs ? '0' : '1';
+      shell.style.cssText = !isFs
+        ? 'position:fixed;inset:0;width:100vw;height:100dvh;z-index:9999;border-radius:0;'
+        : 'position:relative;width:100%;border-radius:12px;overflow:hidden;';
+      mapDiv.style.height = !isFs ? '100dvh' : (window.innerWidth <= 520 ? '340px' : '410px');
+      if (lbl) lbl.innerText = !isFs ? 'Exit' : 'Full';
+      setTimeout(() => map.invalidateSize(), 150);
+    };
+
+    window.calcDistanceKm = (lat1, lon1, lat2, lon2) => {
+      const R = 6371, dLat = (lat2 - lat1) * Math.PI / 180, dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    };
+
+    window.getCompassDir = (lat1, lon1, lat2, lon2) => {
+      const y = Math.sin((lon2 - lon1) * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180);
+      const x = Math.cos(lat1 * Math.PI / 180) * Math.sin(lat2 * Math.PI / 180) -
+                Math.sin(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.cos((lon2 - lon1) * Math.PI / 180);
+      const brng = ((Math.atan2(y, x) * 180 / Math.PI) + 360) % 360;
+      return ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(brng / 45) % 8];
+    };
+
+    window.renderUserMapCard = (u, distKm, isMe) => {
+      const liveTag = u.admin_live_video ? `<div style="background:#dc2626;color:#fff;font-size:9px;font-weight:900;padding:2px 6px;border-radius:8px;margin-top:3px;display:inline-block;">🔴 ADMIN LIVE ON VIDEO</div>` : '';
+      const roleTag = u.is_hq ? '👑 Admin HQ' : (isMe ? '🔵 You' : '🟢 Member');
+      return `<div style="min-width:155px;text-align:left;font-family:system-ui,sans-serif;">
+        <div style="display:flex;align-items:center;gap:7px;margin-bottom:4px;">
+          <img src="${u.avatar}" style="width:34px;height:34px;border-radius:50%;object-fit:cover;border:2px solid ${u.is_hq ? '#dc2626' : '#0866ff'};">
+          <div>
+            <div style="font-weight:800;font-size:12px;color:#0f172a;">${u.username} <span style="font-size:10px;color:#64748b;">(${roleTag})</span></div>
+            <div style="font-size:10px;color:#16a34a;font-weight:700;">● ${u.last_seen}</div>
+          </div>
+        </div>
+        <div style="font-size:10.5px;color:#334155;">📍 ${u.is_hq ? adminLabel : u.loc_name}</div>
+        <div style="font-size:10.5px;color:#0866ff;font-weight:800;">📏 ${u.is_hq ? 'Destination Pin' : distKm.toFixed(1) + ' km to Admin'}</div>
+        ${liveTag}
+      </div>`;
+    };
+        window.selectTravelMode = mode => {
+      ['air', 'road', 'walk'].forEach(m => {
+        const b = document.getElementById('mode-' + m);
+        b.style.borderColor = m === mode ? '#0866ff' : 'var(--border)';
+        b.style.background = m === mode ? '#eff6ff' : '#f8fafc';
+      });
+      if (!myCoords) return;
+      if (connectLine) map.removeLayer(connectLine);
+      const clr = mode === 'air' ? '#0866ff' : (mode === 'road' ? '#16a34a' : '#f59e0b');
+      const pts = [L.latLng(myCoords.lat, myCoords.lng), L.latLng(adminLat, adminLng)];
+      connectLine = L.polyline(pts, { color: clr, weight: 3, dashArray: mode === 'air' ? '8,8' : null }).addTo(map);
+      map.fitBounds(connectLine.getBounds(), { padding: L.point(55, 55) });
+    };
+
+    function refreshMyReadouts() {
+      if (!myCoords) return;
+      const km = window.calcDistanceKm(myCoords.lat, myCoords.lng, adminLat, adminLng);
+      const dir = window.getCompassDir(myCoords.lat, myCoords.lng, adminLat, adminLng);
+      const driveMins = Math.max(2, Math.round((km / 45) * 60));
+      latestEtaText = `${km.toFixed(1)} km (${dir}) • ~${driveMins} min drive`;
+
+      document.getElementById('user-coords').innerText = `Lat: ${myCoords.lat.toFixed(4)}, Lng: ${myCoords.lng.toFixed(4)}`;
+      document.getElementById('distance-banner').innerText = `📏 ${latestEtaText}`;
+      document.getElementById('eta-share-label').innerText = `Share ETA (~${driveMins}m)`;
+
+      const airMwk = Math.round(185000 + km * 650);
+      const roadMwk = Math.max(1500, Math.round(km * 450));
+      const walkMins = Math.round((km / 4.8) * 60);
+      document.getElementById('price-air').innerText = km > 80 ? `MWK ${airMwk.toLocaleString()} (~$${Math.round(airMwk/1750)})` : 'Short hop';
+      document.getElementById('price-road').innerText = `MWK ${roadMwk.toLocaleString()} (~$${Math.max(1, Math.round(roadMwk/1750))})`;
+      document.getElementById('price-walk').innerText = km <= 25 ? `Free • ~${walkMins}m` : `~${Math.round(walkMins/60)}h walk`;
+    }
+
+    async function syncLiveUsers(gpsData) {
+      const res = await fetch('/api/map/sync', {
+        method: gpsData ? 'POST' : 'GET',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+        body: gpsData ? JSON.stringify(gpsData) : undefined
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+
+      // 1. Always show Admin HQ Pin
+      const hqPin = { key: 'admin-hq', id: 0, username: 'Admin', avatar: '/static/icon-192.png', is_hq: true, lat: adminLat, lng: adminLng, loc_name: adminLabel, last_seen: 'Pinned HQ', admin_live_video: data.is_admin_live };
+      // 2. Ensure Logged-in User Pin ALWAYS appears alongside Admin HQ
+      const livePins = data.pins.map(p => ({ ...p, key: 'user-' + p.id, is_hq: false }));
+      if (myCoords && !livePins.some(p => p.id === data.me_id)) {
+        livePins.push({ key: 'user-' + data.me_id, id: data.me_id, username: meName, avatar: meAvatar, is_hq: false, lat: myCoords.lat, lng: myCoords.lng, loc_name: myCoords.loc_name || 'My Location', last_seen: 'Online now', admin_live_video: false });
+      }
+
+      [hqPin, ...livePins].forEach(u => {
+        const isMe = !u.is_hq && u.id === data.me_id;
+        const prev = prevCoords[u.key];
+        if (prev && !isMe && !u.is_hq) {
+          const movedM = window.calcDistanceKm(prev.lat, prev.lng, u.lat, u.lng) * 1000;
+          if (movedM > 40 || Math.abs((u.heading || 0) - (prev.heading || 0)) > 35) {
+            const box = document.getElementById('map-move-alert');
+            box.innerText = `🧭 ${u.username} changed direction / moved (${Math.round(movedM)}m)`;
+            box.style.display = 'block';
+            clearTimeout(box._t);
+            box._t = setTimeout(() => { box.style.display = 'none'; }, 5000);
+          }
+        }
+        prevCoords[u.key] = { lat: u.lat, lng: u.lng, heading: u.heading };
+
+        const dKm = window.calcDistanceKm(u.lat, u.lng, adminLat, adminLng);
+        const badgeIcon = L.divIcon({
+          html: `<div style="position:relative;width:40px;height:40px;">
+            <img src="${u.avatar}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;border:3px solid ${u.is_hq ? '#dc2626' : '#0866ff'};box-shadow:0 2px 8px rgba(0,0,0,0.35);">
+            ${u.admin_live_video ? '<span style="position:absolute;top:-5px;right:-6px;background:#dc2626;color:#fff;font-size:8px;font-weight:900;padding:1px 4px;border-radius:6px;">LIVE</span>' : ''}
+          </div>`,
+          className: '', iconSize: L.point(40, 40), iconAnchor: L.point(20, 20)
+        });
+
+        const pos = L.latLng(u.lat, u.lng);
+        if (userMarkers[u.key]) {
+          userMarkers[u.key].setLatLng(pos).setIcon(badgeIcon).setPopupContent(window.renderUserMapCard(u, dKm, isMe));
+        } else {
+          userMarkers[u.key] = L.marker(pos, { icon: badgeIcon }).addTo(map)
+            .bindPopup(window.renderUserMapCard(u, dKm, isMe), { autoClose: false, closeOnClick: false });
+          if (u.is_hq || isMe) userMarkers[u.key].openPopup();
+        }
+      });
+    }
+
+    // Tap anywhere on the map to update your user pin if GPS is slow or indoor
+    map.on('click', e => {
+      myCoords = { lat: e.latlng.lat, lng: e.latlng.lng, heading: 0, loc_name: 'Pinned on Map' };
+      refreshMyReadouts();
+      selectTravelMode('road');
+      syncLiveUsers(myCoords);
+    });
+
+    window.openExternalNav = () => {
+      window.open(`https://google.com{adminLat},${adminLng}`, '_blank');
+    };
+
+    window.shareLiveEtaToChat = async () => {
+      const msg = `🧭 Live Trip Update: ${latestEtaText || 'Heading toward Admin HQ'}`;
+      await fetch('/api/map/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF }, body: JSON.stringify({ message: msg }) });
+      loadMapChat();
+    };
+
+    window.locateUser = function() {
+      if (!navigator.geolocation) {
+        myCoords = { lat: adminLat + 0.006, lng: adminLng + 0.006, heading: 0, loc_name: 'Tap map to adjust' };
+        refreshMyReadouts();
+        syncLiveUsers(myCoords);
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(pos => {
+        myCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude, heading: pos.coords.heading || 0, loc_name: 'Live GPS' };
+        refreshMyReadouts();
+        selectTravelMode('road');
+        syncLiveUsers(myCoords);
+      }, () => {
+        if (!myCoords) myCoords = { lat: adminLat + 0.006, lng: adminLng + 0.006, heading: 0, loc_name: 'Tap map to set pin' };
+        refreshMyReadouts();
+        selectTravelMode('road');
+        syncLiveUsers(myCoords);
+      });
+    };
+
+    window.fillAdminFromMyGPS = function() {
+      navigator.geolocation.getCurrentPosition(pos => {
+        document.getElementById('admin-lat-input').value = pos.coords.latitude.toFixed(6);
+        document.getElementById('admin-lng-input').value = pos.coords.longitude.toFixed(6);
+      });
+    };
+
+    window.sendMapChat = async () => {
+      const inp = document.getElementById('map-chat-input');
+      const message = (inp?.value || '').trim();
+      if (!message) return;
+      inp.value = '';
+      await fetch('/api/map/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF }, body: JSON.stringify({ message }) });
+      loadMapChat();
+    };
+
+    async function loadMapChat() {
+      const res = await fetch('/api/map/chat');
+      if (!res.ok) return;
+      const msgs = await res.json();
+      const box = document.getElementById('map-chat-box');
+      box.innerHTML = msgs.map(m => `<div><b style="color:${m.is_admin ? '#dc2626' : '#0866ff'};">${m.username}:</b> <span>${m.message}</span> <small style="color:#94a3b8;">${m.time}</small></div>`).join('') || '<span style="color:#94a3b8;">Chat with Admin here to coordinate your trip...</span>';
+      box.scrollTop = box.scrollHeight;
+    }
+
+    window.locateUser();
+    loadMapChat();
+    setInterval(() => { syncLiveUsers(null); loadMapChat(); }, 4000);
+  });
+</script>
+<script src="/static/net-guard.js"></script>
+</body>
+</html>
+
+<!--<script>
   document.addEventListener('DOMContentLoaded', function() {
     const adminLat = {{ settings.admin_lat if settings and settings.admin_lat is not none else -13.9626 }};
     const adminLng = {{ settings.admin_lng if settings and settings.admin_lng is not none else 33.7741 }};
@@ -341,7 +587,7 @@
     loadMapChat();
     setInterval(() => { syncLiveUsers(null); loadMapChat(); }, 4000);
   });
-</script>
+</script>-->
 <script src="/static/net-guard.js"></script>
 </body>
 </html>
