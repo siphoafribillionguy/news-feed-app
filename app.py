@@ -1154,7 +1154,10 @@ def create_story():
     else:
         flash('Please select an image/video or enter a story caption.')
 
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return jsonify({'status': 'ok'})
     return redirect(url_for('feed'))
+
 
 
 @app.route('/story/delete/<int:story_id>', methods=['POST'])

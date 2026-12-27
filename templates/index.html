@@ -9739,18 +9739,25 @@
     </script>
     {% endif %}
     <script>
-        function scrollDownToLatestPost() {
-          const posts = document.querySelectorAll('.post, .post-card, [id^="post-"]');
-          if (posts.length > 0) {
-            const latest = posts[posts.length - 1];
-            latest.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            latest.style.transition = 'box-shadow 0.4s ease';
-            latest.style.boxShadow = '0 0 0 3px #0866ff';
-            setTimeout(() => { latest.style.boxShadow = ''; }, 2200);
-          } else {
-            window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+          function scrollDownToLatestPost() {
+            const candidates = Array.from(document.querySelectorAll('.post, .post-card, [id^="post-"]'))
+              .filter(el => el.tagName !== 'FORM' && el.id !== 'post-form');
+            if (candidates.length > 0) {
+              // Pick the post with the highest numeric ID (newest), falling back to the first feed item
+              let newest = candidates[0];
+              let maxId = 0;
+              candidates.forEach(el => {
+                const num = parseInt((el.id || '').replace(/\D+/g, ''), 10);
+                if (num > maxId) { maxId = num; newest = el; }
+              });
+
+              newest.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              newest.style.transition = 'box-shadow 0.4s ease';
+              newest.style.boxShadow = '0 0 0 3px #0866ff';
+              setTimeout(() => { newest.style.boxShadow = ''; }, 2200);
+            }
           }
-        }
+
 
         function goToLatestPost() {
           sessionStorage.setItem('saScrollLatest', '1');
@@ -9764,7 +9771,7 @@
           }
         });
     </script>
-    
+
     <script>
         document.addEventListener('DOMContentLoaded', () => {
           const postForm = document.getElementById('create-post-form');
@@ -9801,6 +9808,38 @@
             } finally {
               if (btn) { btn.disabled = false; btn.innerText = origText; }
             }
+          });
+        });
+    </script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+          document.querySelectorAll('form[action*="story"]').forEach(storyForm => {
+            storyForm.addEventListener('submit', async e => {
+              e.preventDefault();
+              const btn = storyForm.querySelector('button[type="submit"]');
+              if (btn) btn.disabled = true;
+
+              try {
+                const res = await fetch(storyForm.action, {
+                  method: 'POST',
+                  headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                  body: new FormData(storyForm)
+                });
+                if (!res.ok) throw new Error('Story upload failed');
+
+                storyForm.reset();
+                const html = await (await fetch(window.location.href)).text();
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                const oldStories = document.querySelector('.stories-bar, .stories-row, .stories-container, #stories-strip');
+                const newStories = doc.querySelector('.stories-bar, .stories-row, .stories-container, #stories-strip');
+                if (oldStories && newStories) oldStories.innerHTML = newStories.innerHTML;
+              } catch (err) {
+                alert('Could not upload story. Please try again.');
+              } finally {
+                if (btn) btn.disabled = false;
+              }
+            });
           });
         });
       </script>
