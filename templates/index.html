@@ -348,34 +348,53 @@
 
     </style>
       <style>
-  @media (max-width: 480px) {
-    nav, .navbar, .top-nav {
-      padding-left: 8px !important;
-      padding-right: 8px !important;
-      gap: 4px !important;
-    }
-    .icon-tap {
-      width: 30px !important;
-      height: 30px !important;
-      min-width: 30px !important;
-      padding: 0 !important;
-    }
-    .icon-tap svg {
-      width: 15px !important;
-      height: 15px !important;
-    }
-    #live-push-btn {
-      padding: 4px 7px !important;
-      font-size: 10px !important;
-      gap: 3px !important;
-      height: 28px !important;
-    }
-    #live-push-btn svg {
-      width: 12px !important;
-      height: 12px !important;
-    }
-  }
-</style>
+        @media (max-width: 480px) {
+          nav, .navbar, .top-nav {
+            padding-left: 8px !important;
+            padding-right: 8px !important;
+            gap: 4px !important;
+          }
+          .icon-tap {
+            width: 30px !important;
+            height: 30px !important;
+            min-width: 30px !important;
+            padding: 0 !important;
+          }
+          .icon-tap svg {
+            width: 15px !important;
+            height: 15px !important;
+          }
+          #live-push-btn {
+            padding: 4px 7px !important;
+            font-size: 10px !important;
+            gap: 3px !important;
+            height: 28px !important;
+          }
+          #live-push-btn svg {
+            width: 12px !important;
+            height: 12px !important;
+          }
+        }
+      </style>
+      <style>
+        #account-settings-card,
+        #settings-contact-box {
+          max-width: 100% !important;
+          overflow-x: hidden !important;
+          box-sizing: border-box !important;
+        }
+        #account-settings-card * {
+          max-width: 100%;
+          box-sizing: border-box;
+          overflow-wrap: anywhere;
+          word-break: break-word;
+        }
+        #account-settings-card input,
+        #account-settings-card select {
+          min-width: 0 !important;
+        }
+      </style>
+
 
 
 <script type="application/ld+json">
@@ -1681,10 +1700,11 @@
                     <button type="button" id="btn-send-otp" onclick="sendContactVerificationCode()" style="background: #0866ff; color: #fff; border: none; border-radius: 10px; padding: 7px 14px; font-size: 12px; font-weight: 800; cursor: pointer;">Send Code</button>
                   </div>
 
-                  <div id="otp-verify-row" style="display: none; gap: 6px; align-items: center;">
-                    <input type="text" id="reg-otp-input" maxlength="6" inputmode="numeric" placeholder="Enter 6-digit code..." style="flex: 1; min-width: 0; padding: 7px 10px; border: 1.5px solid #16a34a; border-radius: 10px; font-size: 13px; font-weight: 800; letter-spacing: 2px; text-align: center;">
-                    <button type="button" onclick="verifyAndSaveContactCode()" style="background: #16a34a; color: #fff; border: none; border-radius: 10px; padding: 7px 14px; font-size: 12px; font-weight: 800; cursor: pointer;">Verify &amp; Save</button>
+                  <div id="otp-verify-row" style="display: none; gap: 6px; align-items: center; flex-wrap: wrap; width: 100%;">
+                    <input type="text" id="reg-otp-input" maxlength="6" inputmode="numeric" placeholder="6-digit code" style="flex: 1; min-width: 110px; padding: 7px 10px; border: 1.5px solid #16a34a; border-radius: 10px; font-size: 13px; font-weight: 800; letter-spacing: 2px; text-align: center;">
+                    <button type="button" onclick="verifyAndSaveContactCode()" style="flex-shrink: 0; background: #16a34a; color: #fff; border: none; border-radius: 10px; padding: 7px 14px; font-size: 12px; font-weight: 800; cursor: pointer;">Verify &amp; Save</button>
                   </div>
+
                   <div id="contact-auth-msg" style="font-size: 11px; font-weight: 700; color: #0369a1; display: none;"></div>
                 </div>
               </div>
