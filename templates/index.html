@@ -9972,9 +9972,21 @@
         </script>
 
       <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            // 1. Single-Pill Category Filter Without Page Reload
-                // 1. Single-Pill Category Filter (Keeps Posts in Their Exact Position Below Search Card)
+  document.addEventListener('DOMContentLoaded', () => {
+    const isRealPost = (el, refNode) => {
+      if (!el || el.tagName === 'FORM' || el.id === 'post-form' || el.id === 'create-post-form') return false;
+      if (el.closest('form, .modal, .modal-bg, nav, header')) return false;
+      if (el.querySelector('#search-input, input[name="q"], #prophecy-studio-canvas, #settings-contact-box, #req-list-box, #ls-list-box, #gif-canvas')) return false;
+      if (refNode && !(refNode.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) return false;
+      return Boolean(
+        el.id?.startsWith('post-') ||
+        el.classList.contains('post-card') ||
+        el.classList.contains('post') ||
+        el.querySelector('form[action*="/delete"], a[href*="/delete"], button[onclick*="like"], form[action*="comment"]')
+      );
+    };
+
+    // 1. Single-Pill Category Filter ("All", "General", "Faith & Bible", "World", etc.)
     document.addEventListener('click', async e => {
       const searchInput = document.querySelector('input[name="q"], input[name="search"], #search-input');
       const searchForm = searchInput ? searchInput.closest('form') : null;
@@ -9987,7 +9999,7 @@
       e.preventDefault();
       e.stopImmediatePropagation();
 
-      // Highlight ONLY the single tapped pill
+      // Highlight only the tapped pill
       searchCard.querySelectorAll('a, button').forEach(el => {
         if (el.type === 'submit') return;
         el.classList.remove('active');
@@ -9999,113 +10011,113 @@
       pill.style.color = '#ffffff';
 
       const label = (pill.dataset.cat || pill.textContent || '').trim();
-      let targetUrl = (pill.tagName === 'A' && pill.getAttribute('href') && !pill.getAttribute('href').endsWith('#'))
-        ? pill.href : '';
+      const isAll = !label || label.toLowerCase() === 'all';
+      const baseUrl = new URL(window.location.origin + window.location.pathname);
 
-      if (!targetUrl) {
-        const u = new URL(searchForm ? searchForm.action : window.location.href, window.location.origin);
-        const paramName = (searchInput && searchInput.name) ? searchInput.name : 'q';
-        if (label && label.toLowerCase() !== 'all') {
-          u.searchParams.set(paramName, label);
-          if (searchInput) searchInput.value = label;
+      let targetUrl = baseUrl.toString();
+      if (!isAll) {
+        if (pill.tagName === 'A' && pill.getAttribute('href') && !pill.getAttribute('href').endsWith('#')) {
+          targetUrl = pill.href;
         } else {
-          u.searchParams.delete(paramName);
-          if (searchInput) searchInput.value = '';
+          const paramName = (searchInput && searchInput.name) ? searchInput.name : 'q';
+          baseUrl.searchParams.set(paramName, label);
+          targetUrl = baseUrl.toString();
         }
-        targetUrl = u.toString();
+      }
+      if (searchInput) searchInput.value = isAll ? '' : label;
+
+      const currentPosts = Array.from(document.querySelectorAll('[id^="post-"], .post-card, .post, article, .card'))
+        .filter(el => isRealPost(el, searchCard));
+      const oldEmpty = document.getElementById('sa-empty-feed-box');
+
+      // Find exact insertion point even when the feed is currently empty ("No posts yet")
+      let anchor = document.createComment('feed-anchor');
+      if (currentPosts.length > 0) {
+        currentPosts[0].parentNode.insertBefore(anchor, currentPosts[0]);
+      } else if (oldEmpty) {
+        oldEmpty.parentNode.insertBefore(anchor, oldEmpty);
+      } else {
+        searchCard.parentNode.insertBefore(anchor, searchCard.nextSibling);
       }
 
-      // Match ONLY real post cards that sit BELOW the search panel
-      const getPosts = (root, refNode) => Array.from(root.querySelectorAll('[id^="post-"], .post-card, .post, article, .card')).filter(el => {
-        if (el.tagName === 'FORM' || el.id === 'post-form' || el.id === 'create-post-form') return false;
-        if (el.closest('form, .modal, .modal-bg, nav, header')) return false;
-        if (el.querySelector('#search-input, input[name="q"], #prophecy-studio-canvas, #settings-contact-box, #req-list-box, #ls-list-box, #gif-canvas')) return false;
-        if (refNode && !(refNode.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) return false;
-        return Boolean(
-          el.id?.startsWith('post-') ||
-          el.classList.contains('post-card') ||
-          el.classList.contains('post') ||
-          el.querySelector('form[action*="/delete"], a[href*="/delete"], button[onclick*="like"], form[action*="comment"]')
-        );
-      });
-
-      const currentPosts = getPosts(document, searchCard);
       currentPosts.forEach(c => { c.style.opacity = '0.45'; });
 
       try {
         const html = await (await fetch(targetUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })).text();
         const doc = new DOMParser().parseFromString(html, 'text/html');
-        const docSearchInput = doc.querySelector('input[name="q"], input[name="search"], #search-input');
-        const docSearchCard = docSearchInput ? (docSearchInput.closest('.card') || docSearchInput.closest('form')) : null;
-        let nextPosts = getPosts(doc, docSearchCard);
+        const docSearch = doc.querySelector('input[name="q"], input[name="search"], #search-input');
+        const docCard = docSearch ? (docSearch.closest('.card') || docSearch.closest('form')) : null;
+        let nextPosts = Array.from(doc.querySelectorAll('[id^="post-"], .post-card, .post, article, .card'))
+          .filter(el => isRealPost(el, docCard));
 
-        if (label && label.toLowerCase() !== 'all' && nextPosts.length === currentPosts.length) {
+        if (!isAll && nextPosts.length === currentPosts.length && currentPosts.length > 0) {
           const term = label.toLowerCase();
           nextPosts = nextPosts.filter(p => (p.innerText || '').toLowerCase().includes(term));
         }
 
-        if (currentPosts.length > 0) {
-          const marker = document.createComment('feed-marker');
-          currentPosts[0].parentNode.insertBefore(marker, currentPosts[0]);
-          currentPosts.forEach(c => c.remove());
+        currentPosts.forEach(c => c.remove());
+        if (oldEmpty) oldEmpty.remove();
 
-          if (nextPosts.length > 0) {
-            nextPosts.forEach(np => marker.parentNode.insertBefore(np, marker));
-          } else {
-            const empty = document.createElement('div');
-            empty.className = 'card post-card';
-            empty.style.cssText = 'padding:18px;text-align:center;color:#65676b;font-size:13px;';
-            empty.innerText = `No posts found in "${label}".`;
-            marker.parentNode.insertBefore(empty, marker);
-          }
-          marker.remove();
-          window.history.replaceState({}, '', targetUrl);
+        if (nextPosts.length > 0) {
+          nextPosts.forEach(np => anchor.parentNode.insertBefore(np, anchor));
+        } else {
+          const empty = document.createElement('div');
+          empty.id = 'sa-empty-feed-box';
+          empty.className = 'card post-card';
+          empty.style.cssText = 'padding:18px;text-align:center;color:#65676b;font-size:13px;';
+          empty.innerText = isAll ? 'No posts yet.' : `No posts found in "${label}".`;
+          anchor.parentNode.insertBefore(empty, anchor);
         }
       } catch (err) {
         currentPosts.forEach(c => { c.style.opacity = '1'; });
+      } finally {
+        anchor.remove();
       }
     }, true);
 
+    // 2. Delete ONLY the Single Post or Event Card Without Hiding Other Posts
+    document.addEventListener('submit', async e => {
+      const form = e.target;
+      if (!form || form.tagName !== 'FORM') return;
+      const action = (form.getAttribute('action') || '').toLowerCase();
+      const isDelete = action.includes('/delete/') || action.includes('delete_post') || action.includes('delete_event');
+      if (!isDelete) return;
 
+      e.preventDefault();
+      e.stopImmediatePropagation();
 
-          
-        });
-      </script>
-      <script>
-  // Intercept Admin Post & Event Delete Forms Without Page Reload
-  document.addEventListener('submit', async e => {
-    const form = e.target;
-    if (!form || form.tagName !== 'FORM') return;
-    const action = (form.getAttribute('action') || '').toLowerCase();
-    const isDelete = action.includes('/delete/') || action.includes('delete_post') || action.includes('delete_event');
-    if (!isDelete) return;
-
-    e.preventDefault();
-    e.stopImmediatePropagation();
-
-    const card = form.closest('[id^="post-"], .post-card, .post, .event-item, .event-card, .card, li, tr');
-    if (card) card.style.opacity = '0.4';
-
-    try {
-      const res = await fetch(form.action, {
-        method: form.method || 'POST',
-        headers: { 'X-Requested-With': 'XMLHttpRequest' },
-        body: new FormData(form)
-      });
-      if (!res.ok) throw new Error('Delete failed');
-
-      if (card) {
-        card.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
-        card.style.opacity = '0';
-        card.style.transform = 'scale(0.97)';
-        setTimeout(() => card.remove(), 250);
+      let card = form.closest('[id^="post-"], .post-card, .post, .event-item, .event-card, li, tr');
+      if (!card) {
+        const maybeCard = form.closest('.card');
+        if (maybeCard && maybeCard.querySelectorAll('form[action*="/delete"]').length === 1) {
+          card = maybeCard;
+        }
       }
-    } catch (err) {
-      if (card) card.style.opacity = '1';
-      alert('Could not delete item. Please try again.');
-    }
-  }, true);
+      if (card) card.style.opacity = '0.4';
+
+      try {
+        const res = await fetch(form.action, {
+          method: form.method || 'POST',
+          headers: { 'X-Requested-With': 'XMLHttpRequest' },
+          body: new FormData(form)
+        });
+        if (!res.ok) throw new Error('Delete failed');
+
+        if (card) {
+          card.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
+          card.style.opacity = '0';
+          card.style.transform = 'scale(0.97)';
+          setTimeout(() => card.remove(), 250);
+        }
+      } catch (err) {
+        if (card) card.style.opacity = '1';
+        alert('Could not delete item. Please try again.');
+      }
+    }, true);
+  });
 </script>
+
+      
 
           
 </body>
