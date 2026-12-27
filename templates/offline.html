@@ -5,16 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
   <title>Network Status • SA Feed</title>
 </head>
-<body style="margin:0;min-height:100dvh;background:#0f172a;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;">
-  <div style="width:100%;max-width:360px;background:#1e293b;border:1px solid #334155;border-radius:20px;padding:20px 16px;text-align:center;box-sizing:border-box;box-shadow:0 16px 36px rgba(0,0,0,0.45);">
-    <div style="width:54px;height:54px;border-radius:50%;background:rgba(239,68,68,0.16);color:#f87171;display:inline-flex;align-items:center;justify-content:center;margin-bottom:10px;">
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="1" y1="1" x2="23" y2="23"/><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"/><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+<body style="margin:0;min-height:100dvh;background:#ffffff;color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;">
+  <div style="width:100%;max-width:360px;background:#ffffff;border:1px solid #e2e8f0;border-radius:22px;padding:22px 16px;text-align:center;box-sizing:border-box;box-shadow:0 12px 32px rgba(15,23,42,0.08);">
+    
+    <!-- Circular App Logo Next to Network Status Circle -->
+    <div style="display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:12px;">
+      <img src="/static/icon-192.png" alt="SA Feed" style="width:54px;height:54px;border-radius:50%;object-fit:cover;border:2px solid #e2e8f0;box-shadow:0 4px 10px rgba(0,0,0,0.06);">
+      <div style="width:54px;height:54px;border-radius:50%;background:#fee2e2;color:#dc2626;display:inline-flex;align-items:center;justify-content:center;border:2px solid #fecaca;">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><line x1="1" y1="1" x2="23" y2="23"/><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"/><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+      </div>
     </div>
 
-    <h2 id="net-title" style="margin:0 0 6px;font-size:17px;font-weight:900;color:#fff;">No or Low Network</h2>
-    <p style="margin:0 0 14px;font-size:12.5px;color:#cbd5e1;line-height:1.4;">Turn on Wi-Fi, enable Mobile Data, or buy a bundle. You will return to your previous page automatically once connected.</p>
+    <h2 style="margin:0 0 6px;font-size:18px;font-weight:900;color:#0f172a;">No or Low Network</h2>
+    <p style="margin:0 0 15px;font-size:12.5px;color:#475569;line-height:1.45;">Turn on Wi-Fi, enable Mobile Data, or buy a bundle. This page will return automatically once connected.</p>
 
-    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+    <!-- Wi-Fi & Mobile Data Action Buttons -->
+    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;">
       <button type="button" onclick="openNet('wifi')" style="width:100%;padding:10px;border-radius:12px;border:none;background:#0866ff;color:#fff;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
         <span>Turn On Wi-Fi</span>
@@ -24,20 +30,39 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
         <span>Turn On Mobile Data</span>
       </button>
-
-      <div style="display:flex;gap:6px;">
-        <a href="tel:*301%23" style="flex:1;padding:9px 6px;border-radius:11px;border:1px solid #475569;background:#0f172a;color:#fde047;text-decoration:none;font-size:11.5px;font-weight:800;">💳 Airtel Data (*301#)</a>
-        <a href="tel:*212%23" style="flex:1;padding:9px 6px;border-radius:11px;border:1px solid #475569;background:#0f172a;color:#fde047;text-decoration:none;font-size:11.5px;font-weight:800;">💳 TNM Data (*212#)</a>
-      </div>
     </div>
 
-    <div style="background:#0f172a;border-radius:11px;padding:9px;text-align:left;font-size:11px;color:#94a3b8;line-height:1.5;margin-bottom:12px;">
-      <div>✈️ Switch off <b>Airplane Mode</b> if active</div>
-      <div>📶 Move closer to a Wi-Fi router or open area</div>
-      <div>🔄 Toggle Data Off/On to refresh SIM signal</div>
+    <!-- Real Colored Airtel & TNM SIM Card Bundle Buttons -->
+    <div style="display:flex;gap:8px;margin-bottom:13px;">
+      <a href="tel:*301%23" style="flex:1;padding:8px 6px;border-radius:12px;border:1.5px solid #fecaca;background:#fef2f2;color:#b91c1c;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;font-size:11.5px;font-weight:800;">
+        <svg width="20" height="25" viewBox="0 0 24 30" style="flex-shrink:0;">
+          <path d="M3 2h12l6 6v19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#ed1c24"/>
+          <rect x="5" y="13" width="14" height="11" rx="2" fill="#fbbf24" stroke="#fff" stroke-width="1"/>
+          <line x1="12" y1="13" x2="12" y2="24" stroke="#b45309" stroke-width="1"/>
+          <line x1="5" y1="18.5" x2="19" y2="18.5" stroke="#b45309" stroke-width="1"/>
+        </svg>
+        <span>Airtel *301#</span>
+      </a>
+
+      <a href="tel:*212%23" style="flex:1;padding:8px 6px;border-radius:12px;border:1.5px solid #bbf7d0;background:#f0fdf4;color:#15803d;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:6px;font-size:11.5px;font-weight:800;">
+        <svg width="20" height="25" viewBox="0 0 24 30" style="flex-shrink:0;">
+          <path d="M3 2h12l6 6v19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="#009639"/>
+          <rect x="5" y="13" width="14" height="11" rx="2" fill="#fde047" stroke="#fff" stroke-width="1"/>
+          <line x1="12" y1="13" x2="12" y2="24" stroke="#166534" stroke-width="1"/>
+          <line x1="5" y1="18.5" x2="19" y2="18.5" stroke="#166534" stroke-width="1"/>
+        </svg>
+        <span>TNM *212#</span>
+      </a>
     </div>
 
-    <button type="button" onclick="checkBackOnline()" style="width:100%;padding:9px;border-radius:12px;border:none;background:#334155;color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;">🔄 Retry Now</button>
+    <!-- Essential Quick Network Checklist -->
+    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px;text-align:left;font-size:11.5px;color:#475569;line-height:1.55;margin-bottom:13px;">
+      <div>✈️ Turn off <b>Airplane Mode</b> if enabled</div>
+      <div>📶 Move closer to a Wi-Fi router or open window</div>
+      <div>🔄 Toggle Data Off/On to refresh your SIM signal</div>
+    </div>
+
+    <button type="button" onclick="checkBackOnline()" style="width:100%;padding:10px;border-radius:12px;border:none;background:#0f172a;color:#ffffff;font-size:12.5px;font-weight:800;cursor:pointer;">🔄 Retry Connection Now</button>
   </div>
 
   <script>
