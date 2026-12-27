@@ -1843,36 +1843,49 @@
 
 
 
-        <div class="card" style="padding: 12px; margin-bottom: 14px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px;">
-                <div>
-                    <div style="font-size: 14px; font-weight: 800; color: #050505;">🌍 Live Global Location Map</div>
-                    <div id="feed-distance" style="font-size: 11.5px; color: #0866ff; font-weight: 700;">🔴 {{ settings.admin_location_label }}</div>
-                </div>
-                <div style="display: flex; gap: 6px; align-items: center;">
-                    <!-- Locate Me Icon Button -->
-                    <button type="button" onclick="locateUserOnFeed()" title="Locate Me" aria-label="Locate Me" style="width: 30px; height: 30px; border-radius: 50%; background: #e7f3ff; color: #0866ff; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="3"/>
-                        <path d="M12 2v3m0 14v3M2 12h3m14 0h3"/>
-                        <circle cx="12" cy="12" r="8"/>
-                        </svg>
-                    </button>
+        
 
-                    <!-- Full Map Expand Icon Button -->
-                    <a href="{{ url_for('global_map') }}" title="Full Map" aria-label="Full Map" style="width: 30px; height: 30px; border-radius: 50%; background: #f0f2f5; color: #050505; text-decoration: none; display: inline-flex; align-items: center; justify-content: center;">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <polyline points="15 3 21 3 21 9"/>
-                        <polyline points="9 21 3 21 3 15"/>
-                        <line x1="21" y1="3" x2="14" y2="10"/>
-                        <line x1="3" y1="21" x2="10" y2="14"/>
-                        </svg>
-                    </a>
-                </div>
-
+        <div class="card" style="padding: 12px; margin-bottom: 14px; border-top: 3px solid #0866ff;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px;">
+            <div style="min-width: 0; flex: 1;">
+              <div style="font-size: 14.5px; font-weight: 800; color: #050505; display: flex; align-items: center; gap: 6px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0866ff" stroke-width="2.3" style="flex-shrink: 0;">
+                  <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                </svg>
+                <span>Live Community Map</span>
+              </div>
+              <div id="feed-distance" style="font-size: 11.5px; color: #0866ff; font-weight: 700; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Syncing live dots...</div>
             </div>
-            <div id="feed-map" style="width: 100%; height: 220px; border-radius: 10px; z-index: 1;"></div>
+
+            <div style="display: flex; gap: 6px; align-items: center; flex-shrink: 0;">
+              <!-- Show Location Tab -->
+              <button type="button" onclick="locateUserOnFeed()" title="Show Location" style="padding: 6px 10px; border-radius: 16px; background: #e7f3ff; color: #0866ff; border: none; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; gap: 4px; cursor: pointer;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                  <circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="8"/>
+                </svg>
+                <span>Show Location</span>
+              </button>
+
+              <!-- Link to map.html -->
+              <a href="{{ url_for('global_map') }}" title="Open Full Map" style="padding: 6px 10px; border-radius: 16px; background: #0866ff; color: #ffffff; text-decoration: none; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; gap: 4px;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                  <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
+                </svg>
+                <span>Full Map</span>
+              </a>
+            </div>
+          </div>
+
+          <div style="position: relative; width: 100%; border-radius: 12px; overflow: hidden;">
+            <div style="position: absolute; bottom: 8px; left: 8px; z-index: 900; background: rgba(255,255,255,0.94); border: 1px solid #e2e8f0; border-radius: 12px; padding: 3px 9px; font-size: 10px; font-weight: 800; color: #0f172a; display: inline-flex; align-items: center; gap: 8px; pointer-events: none;">
+              <span style="display: inline-flex; align-items: center; gap: 4px;"><i style="width: 8px; height: 8px; border-radius: 50%; background: #dc2626; display: inline-block;"></i> Admin</span>
+              <span style="display: inline-flex; align-items: center; gap: 4px;"><i style="width: 8px; height: 8px; border-radius: 50%; background: #0866ff; display: inline-block;"></i> Users</span>
+            </div>
+            <div id="feed-map" style="width: 100%; height: 225px; z-index: 1;"></div>
+          </div>
         </div>
+
+        
         {% if current_user.is_authenticated and current_user.is_admin %}
         <div class="card" style="padding: 12px; margin-bottom: 14px; background: #060913; color: #f8fafc; border: 1px solid #1e293b; text-align: left;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
@@ -2894,61 +2907,93 @@
         const mapEl = document.getElementById('feed-map');
         if (!mapEl || typeof L === 'undefined') return;
 
-        const aLat = {{ settings.admin_lat if settings and settings.admin_lat is not none else -13.9626 }};
-        const aLng = {{ settings.admin_lng if settings and settings.admin_lng is not none else 33.7741 }};
-        const aLabel = {{ (settings.admin_location_label if settings else 'SA Feed HQ — Lilongwe, Malawi') | tojson }};
+        const fallbackLat = {{ settings.admin_lat if settings and settings.admin_lat is not none else -13.9626 }};
+        const fallbackLng = {{ settings.admin_lng if settings and settings.admin_lng is not none else 33.7741 }};
+        const meId = {{ current_user.id if current_user.is_authenticated else 0 }};
+        const CSRF = '{{ csrf_token() }}';
 
-        const feedMap = L.map('feed-map').setView([aLat, aLng], 3);
-
-        const tileUrl = 'https:/' + '/{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-        L.tileLayer(tileUrl, {
-        maxZoom: 18,
-        attribution: '&copy; OpenStreetMap contributors'
-        }).addTo(feedMap);
-            
-
-        setTimeout(() => feedMap.invalidateSize(), 300);
-
-        const redPin = L.divIcon({
-          html: '<div style="background:#ef4444; width:14px; height:14px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 6px rgba(0,0,0,0.4);"></div>',
-          className: '', iconSize: [14, 14]
+        const feedMap = L.map('feed-map', {
+          center: L.latLng(fallbackLat, fallbackLng),
+          zoom: 12,
+          zoomControl: false,
+          attributionControl: false
         });
-        L.marker([aLat, aLng], { icon: redPin }).addTo(feedMap)
-          .bindPopup(`<b>🔴 ${aLabel}</b><br>Lat: ${aLat.toFixed(4)}, Lng: ${aLng.toFixed(4)}`);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18 }).addTo(feedMap);
+        setTimeout(() => feedMap.invalidateSize(), 250);
 
-        let uMarker = null, line = null;
+        const dotLayer = L.layerGroup().addTo(feedMap);
+
+        function calcFeedKm(lat1, lon1, lat2, lon2) {
+          const R = 6371, dLat = (lat2 - lat1) * Math.PI / 180, dLon = (lon2 - lon1) * Math.PI / 180;
+          const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+          return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
+
+        async function renderConnectedDots(gpsPayload) {
+          try {
+            const res = await fetch('/api/map/sync', {
+              method: gpsPayload ? 'POST' : 'GET',
+              headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+              body: gpsPayload ? JSON.stringify(gpsPayload) : undefined
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            const pins = data.pins || [];
+            if (!pins.length) return;
+
+            dotLayer.clearLayers();
+            const adm = pins.find(p => p.is_admin) || { lat: fallbackLat, lng: fallbackLng, is_admin: true };
+            const admPt = L.latLng(adm.lat, adm.lng);
+            const bounds = [admPt];
+
+            // Red Admin Dot
+            const adminDot = L.divIcon({
+              html: '<div style="width:16px;height:16px;border-radius:50%;background:#dc2626;border:3px solid #ffffff;box-shadow:0 0 10px rgba(220,38,38,0.85);"></div>',
+              className: '', iconSize: L.point(16, 16), iconAnchor: L.point(8, 8)
+            });
+            L.marker(admPt, { icon: adminDot, interactive: false }).addTo(dotLayer);
+
+            // App-Blue User Dots Connected to Admin Dot
+            const userDot = L.divIcon({
+              html: '<div style="width:14px;height:14px;border-radius:50%;background:#0866ff;border:2.5px solid #ffffff;box-shadow:0 0 9px rgba(8,102,255,0.85);"></div>',
+              className: '', iconSize: L.point(14, 14), iconAnchor: L.point(7, 7)
+            });
+
+            pins.filter(p => !p.is_admin).forEach(u => {
+              const uPt = L.latLng(u.lat, u.lng);
+              bounds.push(uPt);
+              L.marker(uPt, { icon: userDot, interactive: false }).addTo(dotLayer);
+              L.polyline([uPt, admPt], { color: '#0866ff', weight: 2.2, opacity: 0.8, dashArray: '5, 5' }).addTo(dotLayer);
+
+              if (u.id === meId) {
+                const km = calcFeedKm(u.lat, u.lng, adm.lat, adm.lng).toFixed(1);
+                const distEl = document.getElementById('feed-distance');
+                if (distEl) distEl.innerText = `📏 Distance from Admin: ${km} km`;
+              }
+            });
+
+            if (bounds.length > 1) {
+              feedMap.fitBounds(L.latLngBounds(bounds), { padding: L.point(28, 28), maxZoom: 14 });
+            } else {
+              feedMap.setView(admPt, 13);
+              const distEl = document.getElementById('feed-distance');
+              if (distEl) distEl.innerText = '🔴 Admin Live Location Active';
+            }
+          } catch (e) {}
+        }
 
         window.locateUserOnFeed = function() {
           if (!navigator.geolocation) return;
           navigator.geolocation.getCurrentPosition(pos => {
-            const uLat = pos.coords.latitude;
-            const uLng = pos.coords.longitude;
-            const R = 6371;
-            const dLat = (aLat - uLat) * Math.PI / 180;
-            const dLon = (aLng - uLng) * Math.PI / 180;
-            const a = Math.sin(dLat/2)**2 + Math.cos(uLat*Math.PI/180) * Math.cos(aLat*Math.PI/180) * Math.sin(dLon/2)**2;
-            const km = (R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(1);
-
-            const distEl = document.getElementById('feed-distance');
-            if (distEl) distEl.innerText = `🔵 You (${uLat.toFixed(2)}, ${uLng.toFixed(2)}) • ${km} km from Admin`;
-
-            const bluePin = L.divIcon({
-              html: '<div style="background:#0866ff; width:14px; height:14px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 8px #0866ff;"></div>',
-              className: '', iconSize: [14, 14]
-            });
-            if (uMarker) feedMap.removeLayer(uMarker);
-            if (line) feedMap.removeLayer(line);
-            uMarker = L.marker([uLat, uLng], { icon: bluePin }).addTo(feedMap).bindPopup('<b>🔵 Your Location</b>');
-            line = L.polyline([[uLat, uLng], [aLat, aLng]], { color: '#0866ff', weight: 2, dashArray: '5,5' }).addTo(feedMap);
-            feedMap.fitBounds(L.latLngBounds([[uLat, uLng], [aLat, aLng]]), { padding: [35,35], maxZoom: 6 });
-          });
+            renderConnectedDots({ lat: pos.coords.latitude, lng: pos.coords.longitude, heading: pos.coords.heading || 0, loc_name: 'Live GPS' });
+          }, () => renderConnectedDots(null), { enableHighAccuracy: true });
         };
 
         window.locateUserOnFeed();
+        setInterval(() => renderConnectedDots(null), 6000);
       });
-
-
     </script>
+
 
     {% if current_user.is_authenticated and current_user.is_admin %}
     <script>
@@ -10242,6 +10287,7 @@
         })();
       </script>
 
+      
 
       
 
