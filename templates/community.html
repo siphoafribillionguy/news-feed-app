@@ -661,73 +661,83 @@
     setInterval(() => { if (!isTopicClosed) window.loadMessages(); }, 1200);
   </script>
   <script>
-  (function() {
-    const textTypes = new Set(['', 'text', 'search', 'email', 'tel', 'url']);
+      (function() {
+        const MAX_H = 140; // Maximum height in px before vertical scrolling starts
+        const textTypes = new Set(['', 'text', 'search', 'email', 'tel', 'url']);
 
-    function resizeBox(el) {
-      if (!el.dataset.origHeight) {
-        el.dataset.origHeight = Math.max(el.offsetHeight, 34) + 'px';
-      }
-      el.style.overflowY = 'hidden';
-      el.style.height = el.dataset.origHeight;
-      if (el.scrollHeight > el.clientHeight + 1) {
-        el.style.height = el.scrollHeight + 'px';
-      }
-    }
+        function resizeBox(el) {
+          if (!el.dataset.origHeight) {
+            el.dataset.origHeight = Math.max(el.offsetHeight, 34) + 'px';
+          }
+          el.style.overflowX = 'hidden';
+          el.style.height = el.dataset.origHeight;
 
-    function upgradeOverflowInput(inp) {
-      const origH = Math.max(inp.offsetHeight, 34);
-      const pos = inp.selectionStart || inp.value.length;
-      const ta = document.createElement('textarea');
-
-      for (const attr of inp.attributes) {
-        if (attr.name !== 'type' && attr.name !== 'value') {
-          ta.setAttribute(attr.name, attr.value);
-        }
-      }
-      ta.rows = 1;
-      ta.value = inp.value;
-      ta.dataset.origHeight = origH + 'px';
-      ta.style.boxSizing = 'border-box';
-      ta.style.minHeight = origH + 'px';
-      ta.style.height = origH + 'px';
-      ta.style.overflowY = 'hidden';
-      ta.style.resize = 'none';
-      ta.style.lineHeight = '1.35';
-
-      // Preserve Enter-key submit behavior for single-line inputs
-      ta.addEventListener('keydown', e => {
-        if (e.key === 'Enter' && !e.shiftKey) {
-          const form = ta.closest('form');
-          if (form) {
-            e.preventDefault();
-            if (form.requestSubmit) form.requestSubmit();
-            else form.submit();
+          if (el.scrollHeight > MAX_H) {
+            el.style.height = MAX_H + 'px';
+            el.style.overflowY = 'auto';
+          } else {
+            el.style.overflowY = 'hidden';
+            if (el.scrollHeight > el.clientHeight + 1) {
+              el.style.height = el.scrollHeight + 'px';
+            }
           }
         }
-      });
 
-      inp.replaceWith(ta);
-      ta.focus();
-      try { ta.setSelectionRange(pos, pos); } catch (e) {}
-      resizeBox(ta);
-    }
+        function upgradeOverflowInput(inp) {
+          const origH = Math.max(inp.offsetHeight, 34);
+          const pos = inp.selectionStart || inp.value.length;
+          const ta = document.createElement('textarea');
 
-    document.addEventListener('input', e => {
-      const el = e.target;
-      if (!el) return;
-      if (el.tagName === 'TEXTAREA') {
-        resizeBox(el);
-      } else if (el.tagName === 'INPUT') {
-        const t = (el.getAttribute('type') || '').toLowerCase();
-        if (!textTypes.has(t) || el.readOnly || el.disabled || el.maxLength === 6) return;
-        if (el.scrollWidth > el.clientWidth + 2) {
-          upgradeOverflowInput(el);
+          for (const attr of inp.attributes) {
+            if (attr.name !== 'type' && attr.name !== 'value') {
+              ta.setAttribute(attr.name, attr.value);
+            }
+          }
+          ta.rows = 1;
+          ta.value = inp.value;
+          ta.dataset.origHeight = origH + 'px';
+          ta.style.boxSizing = 'border-box';
+          ta.style.minHeight = origH + 'px';
+          ta.style.maxHeight = MAX_H + 'px';
+          ta.style.height = origH + 'px';
+          ta.style.overflowX = 'hidden';
+          ta.style.overflowY = 'hidden';
+          ta.style.resize = 'none';
+          ta.style.lineHeight = '1.35';
+
+          ta.addEventListener('keydown', e => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              const form = ta.closest('form');
+              if (form) {
+                e.preventDefault();
+                if (form.requestSubmit) form.requestSubmit();
+                else form.submit();
+              }
+            }
+          });
+
+          inp.replaceWith(ta);
+          ta.focus();
+          try { ta.setSelectionRange(pos, pos); } catch (e) {}
+          resizeBox(ta);
         }
-      }
-    }, true);
-  })();
+
+        document.addEventListener('input', e => {
+          const el = e.target;
+          if (!el) return;
+          if (el.tagName === 'TEXTAREA') {
+            resizeBox(el);
+          } else if (el.tagName === 'INPUT') {
+            const t = (el.getAttribute('type') || '').toLowerCase();
+            if (!textTypes.has(t) || el.readOnly || el.disabled || el.maxLength === 6) return;
+            if (el.scrollWidth > el.clientWidth + 2) {
+              upgradeOverflowInput(el);
+            }
+          }
+        }, true);
+      })();
 </script>
+
 
 </body>
 </html>

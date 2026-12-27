@@ -9972,231 +9972,252 @@
         </script>
 
       <script>
-  document.addEventListener('DOMContentLoaded', () => {
-    const isRealPost = (el, refNode) => {
-      if (!el || el.tagName === 'FORM' || el.id === 'post-form' || el.id === 'create-post-form') return false;
-      if (el.closest('form, .modal, .modal-bg, nav, header')) return false;
-      if (el.querySelector('#search-input, input[name="q"], #prophecy-studio-canvas, #settings-contact-box, #req-list-box, #ls-list-box, #gif-canvas')) return false;
-      if (refNode && !(refNode.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) return false;
-      return Boolean(
-        el.id?.startsWith('post-') ||
-        el.classList.contains('post-card') ||
-        el.classList.contains('post') ||
-        el.querySelector('form[action*="/delete"], a[href*="/delete"], button[onclick*="like"], form[action*="comment"]')
-      );
-    };
+        document.addEventListener('DOMContentLoaded', () => {
+          const isRealPost = (el, refNode) => {
+            if (!el || el.tagName === 'FORM' || el.id === 'post-form' || el.id === 'create-post-form') return false;
+            if (el.closest('form, .modal, .modal-bg, nav, header')) return false;
+            if (el.querySelector('#search-input, input[name="q"], #prophecy-studio-canvas, #settings-contact-box, #req-list-box, #ls-list-box, #gif-canvas')) return false;
+            if (refNode && !(refNode.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) return false;
+            return Boolean(
+              el.id?.startsWith('post-') ||
+              el.classList.contains('post-card') ||
+              el.classList.contains('post') ||
+              el.querySelector('form[action*="/delete"], a[href*="/delete"], button[onclick*="like"], form[action*="comment"]')
+            );
+          };
 
-    // 1. Single-Pill Category Filter ("All", "General", "Faith & Bible", "World", etc.)
-    document.addEventListener('click', async e => {
-      const searchInput = document.querySelector('input[name="q"], input[name="search"], #search-input');
-      const searchForm = searchInput ? searchInput.closest('form') : null;
-      const searchCard = searchInput ? (searchInput.closest('.card') || searchForm || searchInput.parentElement) : null;
-      if (!searchCard || !searchCard.contains(e.target)) return;
+          // 1. Single-Pill Category Filter ("All", "General", "Faith & Bible", "World", etc.)
+          document.addEventListener('click', async e => {
+            const searchInput = document.querySelector('input[name="q"], input[name="search"], #search-input');
+            const searchForm = searchInput ? searchInput.closest('form') : null;
+            const searchCard = searchInput ? (searchInput.closest('.card') || searchForm || searchInput.parentElement) : null;
+            if (!searchCard || !searchCard.contains(e.target)) return;
 
-      const pill = e.target.closest('a, button');
-      if (!pill || pill.type === 'submit' || pill.contains(searchInput)) return;
+            const pill = e.target.closest('a, button');
+            if (!pill || pill.type === 'submit' || pill.contains(searchInput)) return;
 
-      e.preventDefault();
-      e.stopImmediatePropagation();
-
-      // Highlight only the tapped pill
-      searchCard.querySelectorAll('a, button').forEach(el => {
-        if (el.type === 'submit') return;
-        el.classList.remove('active');
-        el.style.background = '#f0f2f5';
-        el.style.color = '#050505';
-      });
-      pill.classList.add('active');
-      pill.style.background = '#0866ff';
-      pill.style.color = '#ffffff';
-
-      const label = (pill.dataset.cat || pill.textContent || '').trim();
-      const isAll = !label || label.toLowerCase() === 'all';
-      const baseUrl = new URL(window.location.origin + window.location.pathname);
-
-      let targetUrl = baseUrl.toString();
-      if (!isAll) {
-        if (pill.tagName === 'A' && pill.getAttribute('href') && !pill.getAttribute('href').endsWith('#')) {
-          targetUrl = pill.href;
-        } else {
-          const paramName = (searchInput && searchInput.name) ? searchInput.name : 'q';
-          baseUrl.searchParams.set(paramName, label);
-          targetUrl = baseUrl.toString();
-        }
-      }
-      if (searchInput) searchInput.value = isAll ? '' : label;
-
-      const currentPosts = Array.from(document.querySelectorAll('[id^="post-"], .post-card, .post, article, .card'))
-        .filter(el => isRealPost(el, searchCard));
-      const oldEmpty = document.getElementById('sa-empty-feed-box');
-
-      // Find exact insertion point even when the feed is currently empty ("No posts yet")
-      let anchor = document.createComment('feed-anchor');
-      if (currentPosts.length > 0) {
-        currentPosts[0].parentNode.insertBefore(anchor, currentPosts[0]);
-      } else if (oldEmpty) {
-        oldEmpty.parentNode.insertBefore(anchor, oldEmpty);
-      } else {
-        searchCard.parentNode.insertBefore(anchor, searchCard.nextSibling);
-      }
-
-      currentPosts.forEach(c => { c.style.opacity = '0.45'; });
-
-      try {
-        const html = await (await fetch(targetUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })).text();
-        const doc = new DOMParser().parseFromString(html, 'text/html');
-        const docSearch = doc.querySelector('input[name="q"], input[name="search"], #search-input');
-        const docCard = docSearch ? (docSearch.closest('.card') || docSearch.closest('form')) : null;
-        let nextPosts = Array.from(doc.querySelectorAll('[id^="post-"], .post-card, .post, article, .card'))
-          .filter(el => isRealPost(el, docCard));
-
-        if (!isAll && nextPosts.length === currentPosts.length && currentPosts.length > 0) {
-          const term = label.toLowerCase();
-          nextPosts = nextPosts.filter(p => (p.innerText || '').toLowerCase().includes(term));
-        }
-
-        currentPosts.forEach(c => c.remove());
-        if (oldEmpty) oldEmpty.remove();
-
-        if (nextPosts.length > 0) {
-          nextPosts.forEach(np => anchor.parentNode.insertBefore(np, anchor));
-        } else {
-          const empty = document.createElement('div');
-          empty.id = 'sa-empty-feed-box';
-          empty.className = 'card post-card';
-          empty.style.cssText = 'padding:18px;text-align:center;color:#65676b;font-size:13px;';
-          empty.innerText = isAll ? 'No posts yet.' : `No posts found in "${label}".`;
-          anchor.parentNode.insertBefore(empty, anchor);
-        }
-      } catch (err) {
-        currentPosts.forEach(c => { c.style.opacity = '1'; });
-      } finally {
-        anchor.remove();
-      }
-    }, true);
-
-    // 2. Delete ONLY the Single Post or Event Card Without Hiding Other Posts
-    document.addEventListener('submit', async e => {
-      const form = e.target;
-      if (!form || form.tagName !== 'FORM') return;
-      const action = (form.getAttribute('action') || '').toLowerCase();
-      const isDelete = action.includes('/delete/') || action.includes('delete_post') || action.includes('delete_event');
-      if (!isDelete) return;
-
-      e.preventDefault();
-      e.stopImmediatePropagation();
-
-      let card = form.closest('[id^="post-"], .post-card, .post, .event-item, .event-card, li, tr');
-      if (!card) {
-        const maybeCard = form.closest('.card');
-        if (maybeCard && maybeCard.querySelectorAll('form[action*="/delete"]').length === 1) {
-          card = maybeCard;
-        }
-      }
-      if (card) card.style.opacity = '0.4';
-
-      try {
-        const res = await fetch(form.action, {
-          method: form.method || 'POST',
-          headers: { 'X-Requested-With': 'XMLHttpRequest' },
-          body: new FormData(form)
-        });
-        if (!res.ok) throw new Error('Delete failed');
-
-        if (card) {
-          card.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
-          card.style.opacity = '0';
-          card.style.transform = 'scale(0.97)';
-          setTimeout(() => card.remove(), 250);
-        }
-      } catch (err) {
-        if (card) card.style.opacity = '1';
-        alert('Could not delete item. Please try again.');
-      }
-    }, true);
-  });
-</script>
-<script>
-  document.addEventListener('click', e => {
-    const isBell = e.target.closest('[id*="notif" i][onclick], [class*="notif" i][onclick], button[onclick*="notif" i], button[onclick*="Notif"]');
-    if (isBell) return;
-
-    document.querySelectorAll('#notif-dropdown, #notif-list, #notif-panel, #notification-dropdown, #notification-list, .notif-dropdown, .notification-dropdown').forEach(panel => {
-      if (!panel.contains(e.target) && panel.style.display !== 'none') {
-        panel.style.display = 'none';
-        panel.classList.remove('show', 'active', 'open');
-      }
-    });
-  });
-</script>
-<script>
-  (function() {
-    const textTypes = new Set(['', 'text', 'search', 'email', 'tel', 'url']);
-
-    function resizeBox(el) {
-      if (!el.dataset.origHeight) {
-        el.dataset.origHeight = Math.max(el.offsetHeight, 34) + 'px';
-      }
-      el.style.overflowY = 'hidden';
-      el.style.height = el.dataset.origHeight;
-      if (el.scrollHeight > el.clientHeight + 1) {
-        el.style.height = el.scrollHeight + 'px';
-      }
-    }
-
-    function upgradeOverflowInput(inp) {
-      const origH = Math.max(inp.offsetHeight, 34);
-      const pos = inp.selectionStart || inp.value.length;
-      const ta = document.createElement('textarea');
-
-      for (const attr of inp.attributes) {
-        if (attr.name !== 'type' && attr.name !== 'value') {
-          ta.setAttribute(attr.name, attr.value);
-        }
-      }
-      ta.rows = 1;
-      ta.value = inp.value;
-      ta.dataset.origHeight = origH + 'px';
-      ta.style.boxSizing = 'border-box';
-      ta.style.minHeight = origH + 'px';
-      ta.style.height = origH + 'px';
-      ta.style.overflowY = 'hidden';
-      ta.style.resize = 'none';
-      ta.style.lineHeight = '1.35';
-
-      // Preserve Enter-key submit behavior for single-line inputs
-      ta.addEventListener('keydown', e => {
-        if (e.key === 'Enter' && !e.shiftKey) {
-          const form = ta.closest('form');
-          if (form) {
             e.preventDefault();
-            if (form.requestSubmit) form.requestSubmit();
-            else form.submit();
+            e.stopImmediatePropagation();
+
+            // Highlight only the tapped pill
+            searchCard.querySelectorAll('a, button').forEach(el => {
+              if (el.type === 'submit') return;
+              el.classList.remove('active');
+              el.style.background = '#f0f2f5';
+              el.style.color = '#050505';
+            });
+            pill.classList.add('active');
+            pill.style.background = '#0866ff';
+            pill.style.color = '#ffffff';
+
+            const label = (pill.dataset.cat || pill.textContent || '').trim();
+            const isAll = !label || label.toLowerCase() === 'all';
+            const baseUrl = new URL(window.location.origin + window.location.pathname);
+
+            let targetUrl = baseUrl.toString();
+            if (!isAll) {
+              if (pill.tagName === 'A' && pill.getAttribute('href') && !pill.getAttribute('href').endsWith('#')) {
+                targetUrl = pill.href;
+              } else {
+                const paramName = (searchInput && searchInput.name) ? searchInput.name : 'q';
+                baseUrl.searchParams.set(paramName, label);
+                targetUrl = baseUrl.toString();
+              }
+            }
+            if (searchInput) searchInput.value = isAll ? '' : label;
+
+            const currentPosts = Array.from(document.querySelectorAll('[id^="post-"], .post-card, .post, article, .card'))
+              .filter(el => isRealPost(el, searchCard));
+            const oldEmpty = document.getElementById('sa-empty-feed-box');
+
+            // Find exact insertion point even when the feed is currently empty ("No posts yet")
+            let anchor = document.createComment('feed-anchor');
+            if (currentPosts.length > 0) {
+              currentPosts[0].parentNode.insertBefore(anchor, currentPosts[0]);
+            } else if (oldEmpty) {
+              oldEmpty.parentNode.insertBefore(anchor, oldEmpty);
+            } else {
+              searchCard.parentNode.insertBefore(anchor, searchCard.nextSibling);
+            }
+
+            currentPosts.forEach(c => { c.style.opacity = '0.45'; });
+
+            try {
+              const html = await (await fetch(targetUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })).text();
+              const doc = new DOMParser().parseFromString(html, 'text/html');
+              const docSearch = doc.querySelector('input[name="q"], input[name="search"], #search-input');
+              const docCard = docSearch ? (docSearch.closest('.card') || docSearch.closest('form')) : null;
+              let nextPosts = Array.from(doc.querySelectorAll('[id^="post-"], .post-card, .post, article, .card'))
+                .filter(el => isRealPost(el, docCard));
+
+              if (!isAll && nextPosts.length === currentPosts.length && currentPosts.length > 0) {
+                const term = label.toLowerCase();
+                nextPosts = nextPosts.filter(p => (p.innerText || '').toLowerCase().includes(term));
+              }
+
+              currentPosts.forEach(c => c.remove());
+              if (oldEmpty) oldEmpty.remove();
+
+              if (nextPosts.length > 0) {
+                nextPosts.forEach(np => anchor.parentNode.insertBefore(np, anchor));
+              } else {
+                const empty = document.createElement('div');
+                empty.id = 'sa-empty-feed-box';
+                empty.className = 'card post-card';
+                empty.style.cssText = 'padding:18px;text-align:center;color:#65676b;font-size:13px;';
+                empty.innerText = isAll ? 'No posts yet.' : `No posts found in "${label}".`;
+                anchor.parentNode.insertBefore(empty, anchor);
+              }
+            } catch (err) {
+              currentPosts.forEach(c => { c.style.opacity = '1'; });
+            } finally {
+              anchor.remove();
+            }
+          }, true);
+
+          // 2. Delete ONLY the Single Post or Event Card Without Hiding Other Posts
+          document.addEventListener('submit', async e => {
+            const form = e.target;
+            if (!form || form.tagName !== 'FORM') return;
+            const action = (form.getAttribute('action') || '').toLowerCase();
+            const isDelete = action.includes('/delete/') || action.includes('delete_post') || action.includes('delete_event');
+            if (!isDelete) return;
+
+            e.preventDefault();
+            e.stopImmediatePropagation();
+
+            let card = form.closest('[id^="post-"], .post-card, .post, .event-item, .event-card, li, tr');
+            if (!card) {
+              const maybeCard = form.closest('.card');
+              if (maybeCard && maybeCard.querySelectorAll('form[action*="/delete"]').length === 1) {
+                card = maybeCard;
+              }
+            }
+            if (card) card.style.opacity = '0.4';
+
+            try {
+              const res = await fetch(form.action, {
+                method: form.method || 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                body: new FormData(form)
+              });
+              if (!res.ok) throw new Error('Delete failed');
+
+              if (card) {
+                card.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
+                card.style.opacity = '0';
+                card.style.transform = 'scale(0.97)';
+                setTimeout(() => card.remove(), 250);
+              }
+            } catch (err) {
+              if (card) card.style.opacity = '1';
+              alert('Could not delete item. Please try again.');
+            }
+          }, true);
+        });
+      </script>
+      <script>
+        document.addEventListener('click', e => {
+          const isBell = e.target.closest('[id*="notif" i][onclick], [class*="notif" i][onclick], button[onclick*="notif" i], button[onclick*="Notif"]');
+
+          if (isBell) {
+            // Ensure any inner notification list stays visible when reopening the bell
+            document.querySelectorAll('#notif-list, #notification-list, .notif-list, .notification-list').forEach(list => {
+              if (list.style.display === 'none') list.style.display = 'block';
+            });
+            return;
           }
-        }
-      });
 
-      inp.replaceWith(ta);
-      ta.focus();
-      try { ta.setSelectionRange(pos, pos); } catch (e) {}
-      resizeBox(ta);
-    }
+          const panels = Array.from(document.querySelectorAll('#notif-dropdown, #notif-panel, #notification-dropdown, .notif-dropdown, .notification-dropdown, #notif-list, #notification-list'));
+          panels.forEach(panel => {
+            // Skip inner list elements if they sit inside an outer dropdown panel
+            const hasOuterPanel = panels.some(other => other !== panel && other.contains(panel));
+            if (!hasOuterPanel && !panel.contains(e.target) && panel.style.display !== 'none') {
+              panel.style.display = 'none';
+              panel.classList.remove('show', 'active', 'open');
+            }
+          });
+        });
+      </script>
 
-    document.addEventListener('input', e => {
-      const el = e.target;
-      if (!el) return;
-      if (el.tagName === 'TEXTAREA') {
-        resizeBox(el);
-      } else if (el.tagName === 'INPUT') {
-        const t = (el.getAttribute('type') || '').toLowerCase();
-        if (!textTypes.has(t) || el.readOnly || el.disabled || el.maxLength === 6) return;
-        if (el.scrollWidth > el.clientWidth + 2) {
-          upgradeOverflowInput(el);
-        }
-      }
-    }, true);
-  })();
-</script>
+      <script>
+        (function() {
+          const MAX_H = 140; // Maximum height in px before vertical scrolling starts
+          const textTypes = new Set(['', 'text', 'search', 'email', 'tel', 'url']);
+
+          function resizeBox(el) {
+            if (!el.dataset.origHeight) {
+              el.dataset.origHeight = Math.max(el.offsetHeight, 34) + 'px';
+            }
+            el.style.overflowX = 'hidden';
+            el.style.height = el.dataset.origHeight;
+
+            if (el.scrollHeight > MAX_H) {
+              el.style.height = MAX_H + 'px';
+              el.style.overflowY = 'auto';
+            } else {
+              el.style.overflowY = 'hidden';
+              if (el.scrollHeight > el.clientHeight + 1) {
+                el.style.height = el.scrollHeight + 'px';
+              }
+            }
+          }
+
+          function upgradeOverflowInput(inp) {
+            const origH = Math.max(inp.offsetHeight, 34);
+            const pos = inp.selectionStart || inp.value.length;
+            const ta = document.createElement('textarea');
+
+            for (const attr of inp.attributes) {
+              if (attr.name !== 'type' && attr.name !== 'value') {
+                ta.setAttribute(attr.name, attr.value);
+              }
+            }
+            ta.rows = 1;
+            ta.value = inp.value;
+            ta.dataset.origHeight = origH + 'px';
+            ta.style.boxSizing = 'border-box';
+            ta.style.minHeight = origH + 'px';
+            ta.style.maxHeight = MAX_H + 'px';
+            ta.style.height = origH + 'px';
+            ta.style.overflowX = 'hidden';
+            ta.style.overflowY = 'hidden';
+            ta.style.resize = 'none';
+            ta.style.lineHeight = '1.35';
+
+            ta.addEventListener('keydown', e => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                const form = ta.closest('form');
+                if (form) {
+                  e.preventDefault();
+                  if (form.requestSubmit) form.requestSubmit();
+                  else form.submit();
+                }
+              }
+            });
+
+            inp.replaceWith(ta);
+            ta.focus();
+            try { ta.setSelectionRange(pos, pos); } catch (e) {}
+            resizeBox(ta);
+          }
+
+          document.addEventListener('input', e => {
+            const el = e.target;
+            if (!el) return;
+            if (el.tagName === 'TEXTAREA') {
+              resizeBox(el);
+            } else if (el.tagName === 'INPUT') {
+              const t = (el.getAttribute('type') || '').toLowerCase();
+              if (!textTypes.has(t) || el.readOnly || el.disabled || el.maxLength === 6) return;
+              if (el.scrollWidth > el.clientWidth + 2) {
+                upgradeOverflowInput(el);
+              }
+            }
+          }, true);
+        })();
+      </script>
+
 
       
 
