@@ -2108,6 +2108,77 @@ def api_latest_notification():
 def offline_page():
     return render_template('offline.html')
 
+import math
+
+def _ensure_map_tables():
+    is_pg = 'postgres' in str(db.engine.url)
+    pk = "SERIAL PRIMARY KEY" if is_pg else "INTEGER PRIMARY KEY AUTOINCREMENT"
+    for sql in [
+        "ALTER TABLE users ADD COLUMN lat FLOAT",
+        "ALTER TABLE users ADD COLUMN lng FLOAT",
+        "ALTER TABLE users ADD COLUMN heading FLOAT DEFAULT 0",
+        "ALTER TABLE users ADD COLUMN loc_name VARCHAR(120)",
+        f"CREATE TABLE IF NOT EXISTS map_chat_messages (id {pk}, user_id INTEGER NOT NULL, message TEXT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)"
+    ]:
+        try:
+            db.session.execute(db.text(sql))
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+
+@app.route('/api/map/sync', methods=['GET', 'POST'])
+@login_required
+def api_map_sync():
+    _ensure_map_tables()
+    if request.method == 'POST':
+        d = request.get_json(silent=True) or {}
+        if d.get('lat') is not None and d.get('lng') is not None:
+            db.session.execute(
+                db.text("UPDATE users SET lat=:la, lng=:ln, heading=:hd, loc_name=:nm, last_seen=:ls WHERE id=:uid"),
+                {'la': float(d['lat']), 'ln': float(d['lng']), 'hd': float(d.get('heading') or 0),
+                 'nm': (d.get('loc_name') or 'Live GPS')[:100], 'ls': datetime.utcnow(), 'uid': current_user.id}
+            )
+            db.session.commit()
+
+    is_live = False
+    try:
+        bs = BroadcastSession.query.first()
+        is_live = bool(bs and getattr(bs, 'is_live', True))
+    except Exception:
+        pass
+
+    rows = db.session.execute(db.text(
+        "SELECT id, username, avatar_url, is_admin, lat, lng, heading, loc_name, last_seen FROM users WHERE lat IS NOT NULL AND lng IS NOT NULL"
+    )).fetchall()
+    now = datetime.utcnow()
+    pins = []
+    for r in rows:
+        mins = int((now - r[8]).total_seconds() // 60) if r[8] else 999
+        seen = 'Online now' if mins < 3 else (f'{mins}m ago' if mins < 60 else f'{mins // 60}h ago')
+        pins.append({
+            'id': r[0], 'username': r[1], 'avatar': r[2] or '/static/icon-192.png',
+            'is_admin': bool(r[3]), 'lat': r[4], 'lng': r[5], 'heading': r[6] or 0,
+            'loc_name': r[7] or 'Active Location', 'last_seen': seen,
+            'admin_live_video': bool(r[3] and is_live)
+        })
+    return jsonify({'pins': pins, 'me_id': current_user.id, 'is_admin_live': is_live})
+
+@app.route('/api/map/chat', methods=['GET', 'POST'])
+@login_required
+def api_map_chat():
+    _ensure_map_tables()
+    if request.method == 'POST':
+        msg = ((request.get_json(silent=True) or {}).get('message') or '').strip()
+        if msg:
+            db.session.execute(db.text("INSERT INTO map_chat_messages (user_id, message) VALUES (:u, :m)"), {'u': current_user.id, 'm': msg})
+            db.session.commit()
+    rows = db.session.execute(db.text("""
+        SELECT m.id, u.username, u.is_admin, m.message, m.created_at
+        FROM map_chat_messages m LEFT JOIN users u ON m.user_id = u.id
+        ORDER BY m.id DESC LIMIT 30
+    """)).fetchall()
+    return jsonify([{'id': r[0], 'username': r[1] or 'Member', 'is_admin': bool(r[2]), 'message': r[3], 'time': str(r[4])[11:16]} for r in reversed(rows)])
+
 
 if __name__ == '__main__':
     from waitress import serve
