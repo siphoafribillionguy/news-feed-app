@@ -102,33 +102,43 @@
     </div>
 
     <div style="overflow-x: auto;">
-        <table id="users-table" style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;">
+      <table id="users-table" style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;">
         <thead>
-            <tr style="border-bottom: 2px solid var(--border); color: var(--muted); font-size: 11.5px; text-transform: uppercase;">
-            <th style="padding: 8px;">User</th>
+          <tr style="border-bottom: 2px solid var(--border); color: var(--muted); font-size: 11.5px; text-transform: uppercase;">
+            <th style="padding: 8px;">User &amp; Contact</th>
             <th style="padding: 8px;">Joined (CAT)</th>
             <th style="padding: 8px;">Last Active (CAT)</th>
-            </tr>
+          </tr>
         </thead>
         <tbody>
-            {% for u in all_users %}
-            <tr style="border-bottom: 1px solid var(--border);">
+          {% for u in all_users %}
+          {% set active_email = u.contact_email or u.email %}
+          <tr style="border-bottom: 1px solid var(--border);">
             <td style="padding: 9px 8px; font-weight: 700;">
+              <div>
                 {{ u.username }}
                 {% if u.is_admin %}<span style="background: #fef3c7; color: #d97706; font-size: 10px; padding: 2px 6px; border-radius: 10px; margin-left: 4px;">Admin</span>{% endif %}
-                {% if u.email %}<div style="font-size: 11px; color: var(--muted); font-weight: 400;">{{ u.email }}</div>{% endif %}
+                {% if u.contact_verified %}<span style="background: #dcfce7; color: #166534; font-size: 10px; padding: 2px 6px; border-radius: 10px; margin-left: 4px;">🛡️ Verified</span>{% endif %}
+              </div>
+              {% if active_email %}
+              <div style="font-size: 11px; color: var(--muted); font-weight: 500; word-break: break-all;">✉️ {{ active_email }}</div>
+              {% endif %}
+              {% if u.phone %}
+              <div style="font-size: 11px; color: #0866ff; font-weight: 600;">📱 {{ u.phone }}</div>
+              {% endif %}
             </td>
             <td style="padding: 9px 8px; color: var(--muted);">
-                {{ (u.created_at + timedelta(hours=2)).strftime('%b %d, %Y %H:%M') if u.created_at else '—' }}
+              {{ (u.created_at + timedelta(hours=2)).strftime('%b %d, %Y %H:%M') if u.created_at else '—' }}
             </td>
             <td style="padding: 9px 8px; font-weight: 600; color: #0866ff;">
-                {{ (u.last_seen + timedelta(hours=2)).strftime('%b %d, %Y %H:%M') if u.last_seen else 'Never' }}
+              {{ (u.last_seen + timedelta(hours=2)).strftime('%b %d, %Y %H:%M') if u.last_seen else 'Never' }}
             </td>
-            </tr>
-            {% endfor %}
+          </tr>
+          {% endfor %}
         </tbody>
-        </table>
+      </table>
     </div>
+
     </div>
 
   </div>

@@ -208,10 +208,14 @@ class User(UserMixin, db.Model):
     passkey_id = db.Column(db.String(255), nullable=True)
     phone = db.Column(db.String(40), nullable=True)
     contact_email = db.Column(db.String(120), nullable=True)
-
+    contact_verified = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     last_seen = db.Column(db.DateTime, default=datetime.utcnow)
     posts = db.relationship('Post', backref='author', lazy=True)
+
+       
+    
+
 
 class AuthEvent(db.Model):
     __tablename__ = 'auth_events'
