@@ -103,14 +103,23 @@
 //   );
 // });
 
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = 'v4';
 
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE_VERSION).then(cache => cache.add('/offline')).catch(() => {})
+    caches.open(CACHE_VERSION).then(cache => cache.add(new Request('/offline', { cache: 'reload' }))).catch(() => {})
   );
   self.skipWaiting();
 });
+
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(keys.filter(k => k !== CACHE_VERSION).map(k => caches.delete(k)))
+    ).then(() => clients.claim())
+  );
+});
+
 
 self.addEventListener('fetch', event => {
   if (event.request.mode === 'navigate') {
@@ -121,9 +130,6 @@ self.addEventListener('fetch', event => {
 });
 
 
-self.addEventListener('activate', event => {
-  event.waitUntil(clients.claim());
-});
 
 self.addEventListener('push', event => {
   let data = { title: 'SA Feed', body: 'New update on SA Feed!', url: '/' };
