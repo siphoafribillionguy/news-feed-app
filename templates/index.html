@@ -10068,25 +10068,44 @@
 
 
 
-          // 3. Intercept Link-Based Event Deletes Without Reload
-          document.addEventListener('click', async e => {
-            const delLink = e.target.closest('a[href*="delete_event"], a[href*="event/delete"]');
-            if (!delLink || e.defaultPrevented) return;
-            e.preventDefault();
-
-            const row = delLink.closest('.event-item, .event-card, .card, li, tr, div');
-            if (row) row.style.opacity = '0.45';
-
-            try {
-              const res = await fetch(delLink.href, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
-              if (!res.ok) throw new Error('Delete failed');
-              if (row) setTimeout(() => row.remove(), 200);
-            } catch (err) {
-              if (row) row.style.opacity = '1';
-            }
-          });
+          
         });
       </script>
+      <script>
+  // Intercept Admin Post & Event Delete Forms Without Page Reload
+  document.addEventListener('submit', async e => {
+    const form = e.target;
+    if (!form || form.tagName !== 'FORM') return;
+    const action = (form.getAttribute('action') || '').toLowerCase();
+    const isDelete = action.includes('/delete/') || action.includes('delete_post') || action.includes('delete_event');
+    if (!isDelete) return;
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    const card = form.closest('[id^="post-"], .post-card, .post, .event-item, .event-card, .card, li, tr');
+    if (card) card.style.opacity = '0.4';
+
+    try {
+      const res = await fetch(form.action, {
+        method: form.method || 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        body: new FormData(form)
+      });
+      if (!res.ok) throw new Error('Delete failed');
+
+      if (card) {
+        card.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
+        card.style.opacity = '0';
+        card.style.transform = 'scale(0.97)';
+        setTimeout(() => card.remove(), 250);
+      }
+    } catch (err) {
+      if (card) card.style.opacity = '1';
+      alert('Could not delete item. Please try again.');
+    }
+  }, true);
+</script>
 
           
 </body>

@@ -778,8 +778,12 @@ def delete_post(post_id):
         except Exception:
             db.session.rollback()
 
+    
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return jsonify({'status': 'ok'})
     flash('Post deleted.', 'success')
     return redirect(url_for('feed'))
+
 
 @app.route('/api/like/<int:post_id>', methods=['POST'])
 @login_required
