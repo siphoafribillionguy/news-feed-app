@@ -9974,91 +9974,97 @@
       <script>
         document.addEventListener('DOMContentLoaded', () => {
             // 1. Single-Pill Category Filter Without Page Reload
-            // 1. Single-Pill Category Filter Without Page Reload
-          document.addEventListener('click', async e => {
-            const searchInput = document.querySelector('input[name="q"], input[name="search"], #search-input');
-            const searchForm = searchInput ? searchInput.closest('form') : null;
-            const searchCard = searchInput ? (searchInput.closest('.card') || searchForm || searchInput.parentElement) : null;
-            if (!searchCard || !searchCard.contains(e.target)) return;
+                // 1. Single-Pill Category Filter (Keeps Posts in Their Exact Position Below Search Card)
+    document.addEventListener('click', async e => {
+      const searchInput = document.querySelector('input[name="q"], input[name="search"], #search-input');
+      const searchForm = searchInput ? searchInput.closest('form') : null;
+      const searchCard = searchInput ? (searchInput.closest('.card') || searchForm || searchInput.parentElement) : null;
+      if (!searchCard || !searchCard.contains(e.target)) return;
 
-            const pill = e.target.closest('a, button');
-            if (!pill || pill.type === 'submit' || pill.contains(searchInput)) return;
+      const pill = e.target.closest('a, button');
+      if (!pill || pill.type === 'submit' || pill.contains(searchInput)) return;
 
-            e.preventDefault();
-            e.stopImmediatePropagation();
+      e.preventDefault();
+      e.stopImmediatePropagation();
 
-            // Highlight ONLY the single tapped pill
-            searchCard.querySelectorAll('a, button').forEach(el => {
-              if (el.type === 'submit') return;
-              el.classList.remove('active');
-              el.style.background = '#f0f2f5';
-              el.style.color = '#050505';
-            });
-            pill.classList.add('active');
-            pill.style.background = '#0866ff';
-            pill.style.color = '#ffffff';
+      // Highlight ONLY the single tapped pill
+      searchCard.querySelectorAll('a, button').forEach(el => {
+        if (el.type === 'submit') return;
+        el.classList.remove('active');
+        el.style.background = '#f0f2f5';
+        el.style.color = '#050505';
+      });
+      pill.classList.add('active');
+      pill.style.background = '#0866ff';
+      pill.style.color = '#ffffff';
 
-            const label = (pill.dataset.cat || pill.textContent || '').trim();
-            let targetUrl = (pill.tagName === 'A' && pill.getAttribute('href') && !pill.getAttribute('href').endsWith('#'))
-              ? pill.href : '';
+      const label = (pill.dataset.cat || pill.textContent || '').trim();
+      let targetUrl = (pill.tagName === 'A' && pill.getAttribute('href') && !pill.getAttribute('href').endsWith('#'))
+        ? pill.href : '';
 
-            if (!targetUrl) {
-              const u = new URL(searchForm ? searchForm.action : window.location.href, window.location.origin);
-              const paramName = (searchInput && searchInput.name) ? searchInput.name : 'q';
-              if (label && label.toLowerCase() !== 'all') {
-                u.searchParams.set(paramName, label);
-                if (searchInput) searchInput.value = label;
-              } else {
-                u.searchParams.delete(paramName);
-                if (searchInput) searchInput.value = '';
-              }
-              targetUrl = u.toString();
-            }
+      if (!targetUrl) {
+        const u = new URL(searchForm ? searchForm.action : window.location.href, window.location.origin);
+        const paramName = (searchInput && searchInput.name) ? searchInput.name : 'q';
+        if (label && label.toLowerCase() !== 'all') {
+          u.searchParams.set(paramName, label);
+          if (searchInput) searchInput.value = label;
+        } else {
+          u.searchParams.delete(paramName);
+          if (searchInput) searchInput.value = '';
+        }
+        targetUrl = u.toString();
+      }
 
-            // Select all feed post cards while excluding studio, settings, requests & live session cards
-            const isFeedPost = el => {
-              if (el.closest('form, .modal, .modal-bg, nav, header')) return false;
-              if (el.querySelector('#search-input, input[name="q"], #prophecy-studio-canvas, #settings-contact-box, #req-list-box, #ls-list-box, #gif-canvas')) return false;
-              return (el.innerText || '').trim().length > 0;
-            };
+      // Match ONLY real post cards that sit BELOW the search panel
+      const getPosts = (root, refNode) => Array.from(root.querySelectorAll('[id^="post-"], .post-card, .post, article, .card')).filter(el => {
+        if (el.tagName === 'FORM' || el.id === 'post-form' || el.id === 'create-post-form') return false;
+        if (el.closest('form, .modal, .modal-bg, nav, header')) return false;
+        if (el.querySelector('#search-input, input[name="q"], #prophecy-studio-canvas, #settings-contact-box, #req-list-box, #ls-list-box, #gif-canvas')) return false;
+        if (refNode && !(refNode.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) return false;
+        return Boolean(
+          el.id?.startsWith('post-') ||
+          el.classList.contains('post-card') ||
+          el.classList.contains('post') ||
+          el.querySelector('form[action*="/delete"], a[href*="/delete"], button[onclick*="like"], form[action*="comment"]')
+        );
+      });
 
-            const getPosts = root => Array.from(root.querySelectorAll('.post-card, .post, article, .feed-card, .card')).filter(isFeedPost);
-            const currentPosts = getPosts(document);
-            currentPosts.forEach(c => { c.style.opacity = '0.45'; });
+      const currentPosts = getPosts(document, searchCard);
+      currentPosts.forEach(c => { c.style.opacity = '0.45'; });
 
-            try {
-              const html = await (await fetch(targetUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })).text();
-              const doc = new DOMParser().parseFromString(html, 'text/html');
-              let nextPosts = getPosts(doc);
+      try {
+        const html = await (await fetch(targetUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })).text();
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const docSearchInput = doc.querySelector('input[name="q"], input[name="search"], #search-input');
+        const docSearchCard = docSearchInput ? (docSearchInput.closest('.card') || docSearchInput.closest('form')) : null;
+        let nextPosts = getPosts(doc, docSearchCard);
 
-              // If server returned all posts unfiltered, filter them by the selected category word
-              if (label && label.toLowerCase() !== 'all' && nextPosts.length === currentPosts.length) {
-                const term = label.toLowerCase();
-                nextPosts = nextPosts.filter(p => (p.innerText || '').toLowerCase().includes(term));
-              }
+        if (label && label.toLowerCase() !== 'all' && nextPosts.length === currentPosts.length) {
+          const term = label.toLowerCase();
+          nextPosts = nextPosts.filter(p => (p.innerText || '').toLowerCase().includes(term));
+        }
 
-              if (currentPosts.length > 0) {
-                const marker = document.createComment('feed-marker');
-                currentPosts[0].parentNode.insertBefore(marker, currentPosts[0]);
-                currentPosts.forEach(c => c.remove());
+        if (currentPosts.length > 0) {
+          const marker = document.createComment('feed-marker');
+          currentPosts[0].parentNode.insertBefore(marker, currentPosts[0]);
+          currentPosts.forEach(c => c.remove());
 
-                if (nextPosts.length > 0) {
-                  nextPosts.forEach(np => marker.parentNode.insertBefore(np, marker));
-                } else {
-                  const empty = document.createElement('div');
-                  empty.className = 'card post-card';
-                  empty.style.cssText = 'padding:18px;text-align:center;color:#65676b;font-size:13px;';
-                  empty.innerText = `No posts found in "${label}".`;
-                  marker.parentNode.insertBefore(empty, marker);
-                }
-                marker.remove();
-                window.history.replaceState({}, '', targetUrl);
-              }
-            } catch (err) {
-              currentPosts.forEach(c => { c.style.opacity = '1'; });
-            }
-          }, true);
-
+          if (nextPosts.length > 0) {
+            nextPosts.forEach(np => marker.parentNode.insertBefore(np, marker));
+          } else {
+            const empty = document.createElement('div');
+            empty.className = 'card post-card';
+            empty.style.cssText = 'padding:18px;text-align:center;color:#65676b;font-size:13px;';
+            empty.innerText = `No posts found in "${label}".`;
+            marker.parentNode.insertBefore(empty, marker);
+          }
+          marker.remove();
+          window.history.replaceState({}, '', targetUrl);
+        }
+      } catch (err) {
+        currentPosts.forEach(c => { c.style.opacity = '1'; });
+      }
+    }, true);
 
 
 
