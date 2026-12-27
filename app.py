@@ -2147,9 +2147,16 @@ def api_map_sync():
     except Exception:
         pass
 
-    rows = db.session.execute(db.text(
-        "SELECT id, username, avatar_url, is_admin, lat, lng, heading, loc_name, last_seen FROM users WHERE lat IS NOT NULL AND lng IS NOT NULL"
-    )).fetchall()
+    # Admin sees all users; regular users only see Admin + themselves
+    if current_user.is_admin:
+        rows = db.session.execute(db.text(
+            "SELECT id, username, avatar_url, is_admin, lat, lng, heading, loc_name, last_seen FROM users WHERE lat IS NOT NULL AND lng IS NOT NULL"
+        )).fetchall()
+    else:
+        rows = db.session.execute(db.text(
+            "SELECT id, username, avatar_url, is_admin, lat, lng, heading, loc_name, last_seen FROM users WHERE (is_admin = :adm OR id = :uid) AND lat IS NOT NULL AND lng IS NOT NULL"
+        ), {'adm': True, 'uid': current_user.id}).fetchall()
+
     now = datetime.utcnow()
     pins = []
     for r in rows:
@@ -2158,26 +2165,55 @@ def api_map_sync():
         pins.append({
             'id': r[0], 'username': r[1], 'avatar': r[2] or '/static/icon-192.png',
             'is_admin': bool(r[3]), 'lat': r[4], 'lng': r[5], 'heading': r[6] or 0,
-            'loc_name': r[7] or 'Active Location', 'last_seen': seen,
+            'loc_name': r[7] or 'Live GPS', 'last_seen': seen,
             'admin_live_video': bool(r[3] and is_live)
         })
-    return jsonify({'pins': pins, 'me_id': current_user.id, 'is_admin_live': is_live})
+    return jsonify({'pins': pins, 'me_id': current_user.id, 'is_admin': bool(current_user.is_admin)})
 
 @app.route('/api/map/chat', methods=['GET', 'POST'])
 @login_required
 def api_map_chat():
     _ensure_map_tables()
+    try:
+        db.session.execute(db.text("ALTER TABLE map_chat_messages ADD COLUMN target_user_id INTEGER"))
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+
     if request.method == 'POST':
-        msg = ((request.get_json(silent=True) or {}).get('message') or '').strip()
+        d = request.get_json(silent=True) or {}
+        msg = (d.get('message') or '').strip()
+        target_id = d.get('target_user_id') if current_user.is_admin else None
         if msg:
-            db.session.execute(db.text("INSERT INTO map_chat_messages (user_id, message) VALUES (:u, :m)"), {'u': current_user.id, 'm': msg})
+            db.session.execute(
+                db.text("INSERT INTO map_chat_messages (user_id, target_user_id, message) VALUES (:u, :t, :m)"),
+                {'u': current_user.id, 't': target_id, 'm': msg}
+            )
             db.session.commit()
-    rows = db.session.execute(db.text("""
-        SELECT m.id, u.username, u.is_admin, m.message, m.created_at
-        FROM map_chat_messages m LEFT JOIN users u ON m.user_id = u.id
-        ORDER BY m.id DESC LIMIT 30
-    """)).fetchall()
-    return jsonify([{'id': r[0], 'username': r[1] or 'Member', 'is_admin': bool(r[2]), 'message': r[3], 'time': str(r[4])[11:16]} for r in reversed(rows)])
+
+    if current_user.is_admin:
+        rows = db.session.execute(db.text("""
+            SELECT m.id, m.user_id, u.username, u.is_admin, m.target_user_id, tu.username, m.message, m.created_at
+            FROM map_chat_messages m
+            LEFT JOIN users u ON m.user_id = u.id
+            LEFT JOIN users tu ON m.target_user_id = tu.id
+            ORDER BY m.id DESC LIMIT 40
+        """)).fetchall()
+    else:
+        rows = db.session.execute(db.text("""
+            SELECT m.id, m.user_id, u.username, u.is_admin, m.target_user_id, tu.username, m.message, m.created_at
+            FROM map_chat_messages m
+            LEFT JOIN users u ON m.user_id = u.id
+            LEFT JOIN users tu ON m.target_user_id = tu.id
+            WHERE m.user_id = :uid OR m.target_user_id = :uid
+            ORDER BY m.id DESC LIMIT 30
+        """), {'uid': current_user.id}).fetchall()
+
+    return jsonify([{
+        'id': r[0], 'user_id': r[1], 'username': r[2] or 'Member',
+        'is_admin': bool(r[3]), 'target_id': r[4], 'target_name': r[5] or '',
+        'message': r[6], 'time': str(r[7])[11:16]
+    } for r in reversed(rows)])
 
 
 if __name__ == '__main__':
