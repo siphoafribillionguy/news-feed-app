@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Network Status • SA Feed</title>
+</head>
+<body style="margin:0;min-height:100dvh;background:#0f172a;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;">
+  <div style="width:100%;max-width:360px;background:#1e293b;border:1px solid #334155;border-radius:20px;padding:20px 16px;text-align:center;box-sizing:border-box;box-shadow:0 16px 36px rgba(0,0,0,0.45);">
+    <div style="width:54px;height:54px;border-radius:50%;background:rgba(239,68,68,0.16);color:#f87171;display:inline-flex;align-items:center;justify-content:center;margin-bottom:10px;">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="1" y1="1" x2="23" y2="23"/><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"/><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+    </div>
+
+    <h2 id="net-title" style="margin:0 0 6px;font-size:17px;font-weight:900;color:#fff;">No or Low Network</h2>
+    <p style="margin:0 0 14px;font-size:12.5px;color:#cbd5e1;line-height:1.4;">Turn on Wi-Fi, enable Mobile Data, or buy a bundle. You will return to your previous page automatically once connected.</p>
+
+    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+      <button type="button" onclick="openNet('wifi')" style="width:100%;padding:10px;border-radius:12px;border:none;background:#0866ff;color:#fff;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+        <span>Turn On Wi-Fi</span>
+      </button>
+
+      <button type="button" onclick="openNet('data')" style="width:100%;padding:10px;border-radius:12px;border:none;background:#16a34a;color:#fff;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+        <span>Turn On Mobile Data</span>
+      </button>
+
+      <div style="display:flex;gap:6px;">
+        <a href="tel:*301%23" style="flex:1;padding:9px 6px;border-radius:11px;border:1px solid #475569;background:#0f172a;color:#fde047;text-decoration:none;font-size:11.5px;font-weight:800;">💳 Airtel Data (*301#)</a>
+        <a href="tel:*212%23" style="flex:1;padding:9px 6px;border-radius:11px;border:1px solid #475569;background:#0f172a;color:#fde047;text-decoration:none;font-size:11.5px;font-weight:800;">💳 TNM Data (*212#)</a>
+      </div>
+    </div>
+
+    <div style="background:#0f172a;border-radius:11px;padding:9px;text-align:left;font-size:11px;color:#94a3b8;line-height:1.5;margin-bottom:12px;">
+      <div>✈️ Switch off <b>Airplane Mode</b> if active</div>
+      <div>📶 Move closer to a Wi-Fi router or open area</div>
+      <div>🔄 Toggle Data Off/On to refresh SIM signal</div>
+    </div>
+
+    <button type="button" onclick="checkBackOnline()" style="width:100%;padding:9px;border-radius:12px;border:none;background:#334155;color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;">🔄 Retry Now</button>
+  </div>
+
+  <script>
+    function openNet(kind) {
+      if (/android/i.test(navigator.userAgent)) {
+        window.location.href = kind === 'wifi'
+          ? 'intent:#Intent;action=android.settings.WIFI_SETTINGS;end'
+          : 'intent:#Intent;action=android.settings.WIRELESS_SETTINGS;end';
+      } else {
+        alert('Open your device Settings > ' + (kind === 'wifi' ? 'Wi-Fi' : 'Mobile Data') + ' and turn it ON.');
+      }
+    }
+
+    async function checkBackOnline() {
+      if (!navigator.onLine) return;
+      try {
+        const res = await fetch('/static/icon-192.png?t=' + Date.now(), { cache: 'no-store' });
+        if (res.ok) {
+          if (window.history.length > 1) window.history.back();
+          else window.location.replace('/');
+        }
+      } catch (e) {}
+    }
+
+    window.addEventListener('online', checkBackOnline);
+    setInterval(checkBackOnline, 3500);
+  </script>
+</body>
+</html>

@@ -10217,6 +10217,30 @@
           }, true);
         })();
       </script>
+      <script>
+        (function() {
+          async function monitorConnection() {
+            if (window.location.pathname === '/offline') return;
+            const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+            const isTooSlow = conn && (conn.effectiveType === 'slow-2g' || conn.downlink === 0);
+            if (!navigator.onLine || isTooSlow) {
+              window.location.href = '/offline';
+              return;
+            }
+            try {
+              const ctrl = new AbortController();
+              const t = setTimeout(() => ctrl.abort(), 5000);
+              const r = await fetch('/static/icon-192.png?p=' + Date.now(), { cache: 'no-store', signal: ctrl.signal });
+              clearTimeout(t);
+              if (!r.ok) window.location.href = '/offline';
+            } catch (e) {
+              window.location.href = '/offline';
+            }
+          }
+          window.addEventListener('offline', () => { window.location.href = '/offline'; });
+          setInterval(monitorConnection, 7000);
+        })();
+      </script>
 
 
       

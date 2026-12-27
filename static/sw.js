@@ -106,8 +106,20 @@
 const CACHE_VERSION = 'v3';
 
 self.addEventListener('install', event => {
+  event.waitUntil(
+    caches.open(CACHE_VERSION).then(cache => cache.add('/offline')).catch(() => {})
+  );
   self.skipWaiting();
 });
+
+self.addEventListener('fetch', event => {
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request).catch(() => caches.match('/offline'))
+    );
+  }
+});
+
 
 self.addEventListener('activate', event => {
   event.waitUntil(clients.claim());
@@ -149,3 +161,4 @@ self.addEventListener('notificationclick', event => {
     })
   );
 });
+
