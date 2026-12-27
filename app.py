@@ -392,37 +392,37 @@ from pywebpush import webpush, WebPushException
 #         except Exception as e:
 #             print("Push error skipped:", e)
 
-def send_push_notification(user_ids, title, message, url="/"):
-    private_key = os.environ.get('VAPID_PRIVATE_KEY')
-    claim_email = os.environ.get('VAPID_CLAIM_EMAIL', 'mailto:admin@newsfeed.com')
-    if not private_key or not user_ids:
-        return
-    # Fix Render single-line env var newlines if needed
-    private_key = private_key.replace('\\n', '\n')
-    subs = PushSubscription.query.filter(PushSubscription.user_id.in_(user_ids)).all()
-    payload = json.dumps({"title": title, "body": message, "url": url})
+# def send_push_notification(user_ids, title, message, url="/"):
+#     private_key = os.environ.get('VAPID_PRIVATE_KEY')
+#     claim_email = os.environ.get('VAPID_CLAIM_EMAIL', 'mailto:admin@newsfeed.com')
+#     if not private_key or not user_ids:
+#         return
+#     # Fix Render single-line env var newlines if needed
+#     private_key = private_key.replace('\\n', '\n')
+#     subs = PushSubscription.query.filter(PushSubscription.user_id.in_(user_ids)).all()
+#     payload = json.dumps({"title": title, "body": message, "url": url})
 
-    seen_endpoints = set()
-    for sub in subs:
-        try:
-            info = json.loads(sub.subscription_json)
-            ep = info.get('endpoint')
-            if not ep or ep in seen_endpoints:
-                continue
-            seen_endpoints.add(ep)
+#     seen_endpoints = set()
+#     for sub in subs:
+#         try:
+#             info = json.loads(sub.subscription_json)
+#             ep = info.get('endpoint')
+#             if not ep or ep in seen_endpoints:
+#                 continue
+#             seen_endpoints.add(ep)
 
-            webpush(
-                subscription_info=info,
-                data=payload,
-                vapid_private_key=private_key,
-                vapid_claims={"sub": claim_email}
-            )
-        except WebPushException as e:
-            if e.response and e.response.status_code in (404, 410):
-                db.session.delete(sub)
-                db.session.commit()
-        except Exception as e:
-            print("Push error skipped:", e)
+#             webpush(
+#                 subscription_info=info,
+#                 data=payload,
+#                 vapid_private_key=private_key,
+#                 vapid_claims={"sub": claim_email}
+#             )
+#         except WebPushException as e:
+#             if e.response and e.response.status_code in (404, 410):
+#                 db.session.delete(sub)
+#                 db.session.commit()
+#         except Exception as e:
+#             print("Push error skipped:", e)
 
 
 from sqlalchemy import text
@@ -874,6 +874,36 @@ def api_add_comment(post_id):
 #         db.session.commit()
 #     return jsonify({'status': 'saved'})
 
+# @app.route('/api/save-subscription', methods=['POST'])
+# @login_required
+# def save_subscription():
+#     sub_data = request.get_json(silent=True) or {}
+#     endpoint = (sub_data.get('endpoint') or '').strip()
+#     if not endpoint:
+#         return jsonify({'error': 'Invalid subscription'}), 400
+
+#     sub_str = json.dumps(sub_data)
+
+#     # Remove any old rows for this exact phone/browser endpoint across all test accounts
+#     for tbl in ['push_subscriptions', 'push_subscription']:
+#         try:
+#             db.session.execute(
+#                 db.text(f"DELETE FROM {tbl} WHERE subscription_json LIKE :ep"),
+#                 {'ep': f'%{endpoint}%'}
+#             )
+#             db.session.commit()
+#         except Exception:
+#             db.session.rollback()
+
+#     # Save one clean subscription for the currently logged-in user
+#     new_sub = PushSubscription(user_id=current_user.id, subscription_json=sub_str)
+#     db.session.add(new_sub)
+#     db.session.commit()
+#     return jsonify({'status': 'ok'})
+
+import time
+_RECENT_PUSH_CACHE = {}
+
 @app.route('/api/save-subscription', methods=['POST'])
 @login_required
 def save_subscription():
@@ -882,24 +912,57 @@ def save_subscription():
     if not endpoint:
         return jsonify({'error': 'Invalid subscription'}), 400
 
-    sub_str = json.dumps(sub_data)
-
-    # Remove any old rows for this exact phone/browser endpoint across all test accounts
-    for tbl in ['push_subscriptions', 'push_subscription']:
+    # Delete every old row matching this physical device across all logged-in test accounts
+    for existing in PushSubscription.query.all():
         try:
-            db.session.execute(
-                db.text(f"DELETE FROM {tbl} WHERE subscription_json LIKE :ep"),
-                {'ep': f'%{endpoint}%'}
-            )
-            db.session.commit()
+            if endpoint in (existing.subscription_json or ''):
+                db.session.delete(existing)
         except Exception:
-            db.session.rollback()
+            pass
+    db.session.commit()
 
-    # Save one clean subscription for the currently logged-in user
-    new_sub = PushSubscription(user_id=current_user.id, subscription_json=sub_str)
-    db.session.add(new_sub)
+    db.session.add(PushSubscription(user_id=current_user.id, subscription_json=json.dumps(sub_data)))
     db.session.commit()
     return jsonify({'status': 'ok'})
+
+def send_push_notification(user_ids, title, message, url="/"):
+    private_key = os.environ.get('VAPID_PRIVATE_KEY')
+    claim_email = os.environ.get('VAPID_CLAIM_EMAIL', 'mailto:admin@newsfeed.com')
+    if not private_key or not user_ids:
+        return
+
+    # Prevent identical push alerts from sending more than once within 5 seconds
+    now = time.time()
+    cache_key = (tuple(sorted(set(user_ids))), title, message)
+    if now - _RECENT_PUSH_CACHE.get(cache_key, 0) < 5.0:
+        return
+    _RECENT_PUSH_CACHE[cache_key] = now
+
+    private_key = private_key.replace('\\n', '\n')
+    subs = PushSubscription.query.filter(PushSubscription.user_id.in_(user_ids)).all()
+    payload = json.dumps({"title": title, "body": message, "url": url})
+
+    seen_endpoints = set()
+    for sub in subs:
+        try:
+            info = json.loads(sub.subscription_json)
+            ep = info.get('endpoint')
+            if not ep or ep in seen_endpoints:
+                continue
+            seen_endpoints.add(ep)
+
+            webpush(
+                subscription_info=info,
+                data=payload,
+                vapid_private_key=private_key,
+                vapid_claims={"sub": claim_email}
+            )
+        except WebPushException as e:
+            if e.response and e.response.status_code in (404, 410):
+                db.session.delete(sub)
+                db.session.commit()
+        except Exception as e:
+            print("Push error skipped:", e)
 
 @app.route('/delete_comment/<int:comment_id>', methods=['POST'])
 @login_required
