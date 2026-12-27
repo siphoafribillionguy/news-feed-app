@@ -9973,111 +9973,83 @@
 
       <script>
         document.addEventListener('DOMContentLoaded', () => {
-              // 1. Filter Search-Panel Category Words ("General", "Faith & Bible", "World", etc.) Without Reload
-              const catKeywords = ['all', 'general', 'faith & bible', 'faith', 'bible', 'world', 'prophecy', 'news', 'worship', 'teaching', 'local'];
+          // 1. Filter Search-Panel Category Words ("General", "Faith & Bible", "World", etc.) Without Reload
+          const catKeywords = ['all', 'general', 'faith & bible', 'faith', 'bible', 'world', 'prophecy', 'news', 'worship', 'teaching', 'local'];
 
-              document.addEventListener('click', async e => {
-                const searchInput = document.querySelector('input[name="q"], input[name="search"], #search-input');
-                const searchCard = searchInput ? (searchInput.closest('.card') || searchInput.parentElement?.parentElement) : null;
-                if (!searchCard || !searchCard.contains(e.target)) return;
+          function getRealPosts(root) {
+            return Array.from(root.querySelectorAll('.card, article, .post, .post-card')).filter(el => {
+              if (el.querySelector('input[name="q"], input[name="search"], #search-input, #prophecy-studio-canvas, #account-settings-card, #req-list-box')) return false;
+              if (el.closest('form, .modal, .modal-bg')) return false;
+              return Boolean(el.querySelector('form[action*="/delete/"], a[href*="/delete/"], button[onclick*="like"], .post-content, p'));
+            });
+          }
 
-                const pill = e.target.closest('a, button, span');
-                if (!pill || pill.type === 'submit' && pill.innerText.trim().toLowerCase() === 'search') return;
+          document.addEventListener('click', async e => {
+            const searchInput = document.querySelector('input[name="q"], input[name="search"], #search-input');
+            const searchCard = searchInput ? (searchInput.closest('.card') || searchInput.parentElement?.parentElement) : null;
+            if (!searchCard || !searchCard.contains(e.target)) return;
 
-                const label = (pill.dataset.cat || pill.innerText || '').trim();
-                const href = pill.getAttribute('href') || '';
-                const isCategoryPill = href.includes('category=') || href.includes('cat=') || href.includes('q=') || catKeywords.includes(label.toLowerCase());
-                if (!isCategoryPill) return;
+            const pill = e.target.closest('a, button, span');
+            if (!pill || (pill.type === 'submit' && pill.innerText.trim().toLowerCase() === 'search')) return;
 
-                e.preventDefault();
-                e.stopImmediatePropagation();
-
-                // Highlight selected category pill
-                searchCard.querySelectorAll('a, button, span').forEach(el => {
-                  const txt = (el.dataset.cat || el.innerText || '').trim().toLowerCase();
-                  if (catKeywords.includes(txt) || (el.getAttribute('href') || '').includes('category=')) {
-                    el.classList.remove('active');
-                    el.style.background = '#f0f2f5';
-                    el.style.color = '#050505';
-                  }
-                });
-                pill.classList.add('active');
-                pill.style.background = '#0866ff';
-                pill.style.color = '#ffffff';
-
-                let targetUrl = href;
-                if (!targetUrl || targetUrl === '#') {
-                  const u = new URL(window.location.origin + window.location.pathname);
-                  if (label && label.toLowerCase() !== 'all') {
-                    u.searchParams.set('category', label);
-                    u.searchParams.set('q', label);
-                  }
-                  targetUrl = u.toString();
-                }
-
-                const getPostCards = root => Array.from(root.querySelectorAll('[id^="post-"], .post-card, .post, article'))
-                  .filter(el => el.tagName !== 'FORM' && el.id !== 'post-form' && el.id !== 'create-post-form');
-
-                const currentPosts = getPostCards(document);
-                currentPosts.forEach(c => { c.style.opacity = '0.45'; });
-
-                try {
-                  const html = await (await fetch(targetUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })).text();
-                  const doc = new DOMParser().parseFromString(html, 'text/html');
-                  const nextPosts = getPostCards(doc);
-
-                  if (currentPosts.length > 0) {
-                    const parent = currentPosts[0].parentElement;
-                    currentPosts.forEach(c => c.remove());
-                    if (nextPosts.length > 0) {
-                      nextPosts.forEach(np => parent.appendChild(np));
-                    } else {
-                      const empty = document.createElement('div');
-                      empty.className = 'card post-card';
-                      empty.style.cssText = 'padding:18px;text-align:center;color:#65676b;font-size:13px;';
-                      empty.innerText = `No posts found in "${label}".`;
-                      parent.appendChild(empty);
-                    }
-                    window.history.replaceState({}, '', targetUrl);
-                  }
-                } catch (err) {
-                  currentPosts.forEach(c => { c.style.opacity = '1'; });
-                }
-              }, true);
-
-
-          // 2. Intercept Admin Post Delete & Event Delete Forms Without Reload
-          document.addEventListener('submit', async e => {
-            if (e.defaultPrevented) return;
-            const form = e.target;
-            const action = (form.getAttribute('action') || '').toLowerCase();
-            const isPostDel = action.includes('/delete/') || action.includes('delete_post');
-            const isEventDel = action.includes('event') && (action.includes('delete') || action.includes('remove'));
-            if (!isPostDel && !isEventDel) return;
+            const label = (pill.dataset.cat || pill.innerText || '').trim();
+            const href = pill.getAttribute('href') || '';
+            const isCategoryPill = href.includes('category=') || href.includes('cat=') || href.includes('q=') || catKeywords.includes(label.toLowerCase());
+            if (!isCategoryPill) return;
 
             e.preventDefault();
-            const card = form.closest('.post, .post-card, [id^="post-"], .event-item, .event-card, .card, li, tr');
-            if (card) card.style.opacity = '0.45';
+            e.stopImmediatePropagation();
+
+            // Highlight selected category pill
+            searchCard.querySelectorAll('a, button, span').forEach(el => {
+              const txt = (el.dataset.cat || el.innerText || '').trim().toLowerCase();
+              if (catKeywords.includes(txt) || (el.getAttribute('href') || '').includes('category=')) {
+                el.classList.remove('active');
+                el.style.background = '#f0f2f5';
+                el.style.color = '#050505';
+              }
+            });
+            pill.classList.add('active');
+            pill.style.background = '#0866ff';
+            pill.style.color = '#ffffff';
+
+            let targetUrl = href;
+            if (!targetUrl || targetUrl === '#') {
+              const u = new URL(window.location.origin + window.location.pathname);
+              if (label && label.toLowerCase() !== 'all') u.searchParams.set('category', label);
+              targetUrl = u.toString();
+            }
+
+            const currentPosts = getRealPosts(document);
+            currentPosts.forEach(c => { c.style.opacity = '0.45'; });
 
             try {
-              const res = await fetch(form.action, {
-                method: form.method || 'POST',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                body: new FormData(form)
-              });
-              if (!res.ok) throw new Error('Delete failed');
+              const html = await (await fetch(targetUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })).text();
+              const doc = new DOMParser().parseFromString(html, 'text/html');
+              const nextPosts = getRealPosts(doc);
 
-              if (card) {
-                card.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
-                card.style.opacity = '0';
-                card.style.transform = 'scale(0.97)';
-                setTimeout(() => card.remove(), 250);
+              if (currentPosts.length > 0) {
+                const anchor = document.createElement('div');
+                currentPosts[0].parentNode.insertBefore(anchor, currentPosts[0]);
+                currentPosts.forEach(c => c.remove());
+
+                if (nextPosts.length > 0) {
+                  nextPosts.forEach(np => anchor.parentNode.insertBefore(np, anchor));
+                } else {
+                  const empty = document.createElement('div');
+                  empty.className = 'card';
+                  empty.style.cssText = 'padding:18px;text-align:center;color:#65676b;font-size:13px;';
+                  empty.innerText = `No posts found in "${label}".`;
+                  anchor.parentNode.insertBefore(empty, anchor);
+                }
+                anchor.remove();
+                window.history.replaceState({}, '', targetUrl);
               }
             } catch (err) {
-              if (card) card.style.opacity = '1';
-              alert('Could not delete item. Please try again.');
+              currentPosts.forEach(c => { c.style.opacity = '1'; });
             }
-          });
+          }, true);
+
 
           // 3. Intercept Link-Based Event Deletes Without Reload
           document.addEventListener('click', async e => {
