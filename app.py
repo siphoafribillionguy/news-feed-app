@@ -675,7 +675,10 @@ def feed():
             recipient_ids = [u.id for u in User.query.filter(User.id != current_user.id).all()]
             send_push_notification(recipient_ids, "New Update", content[:80] or "New media posted", url=f"/?post_id={new_post.id}")
         
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return jsonify({'status': 'ok', 'post_id': new_post.id})
         return redirect(url_for('feed'))
+
 
     page = request.args.get('page', 1, type=int)
 

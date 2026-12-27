@@ -406,7 +406,6 @@
           navigator.serviceWorker.register('/sw.js');
         }
 </script>
-
         <form action="{{ url_for('upload_avatar') }}" method="POST" enctype="multipart/form-data" style="display:inline-flex; align-items:center; gap:8px;">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
@@ -451,7 +450,6 @@
     </div>
     {% endif %}
 
-    
     {% with messages = get_flashed_messages() %}
     {% if messages %}
       <div id="flash-toast-container" style="position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 9999; width: 92%; max-width: 420px; display: flex; flex-direction: column; gap: 8px; pointer-events: none;">
@@ -483,7 +481,6 @@
       </script>
     {% endif %}
   {% endwith %}
-
 
     <button type="button" id="new-posts-btn" class="new-posts-banner" onclick="goToLatestPost()" style="align-items: center; justify-content: center; gap: 6px; padding: 8px 16px; border-radius: 24px; background: #0866ff; color: #ffffff; border: none; font-size: 13px; font-weight: 800; box-shadow: 0 4px 14px rgba(8, 102, 255, 0.38); cursor: pointer;">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
@@ -579,7 +576,7 @@
             <path d="M2 8c0-2.2.7-4.3 2-6"/>
             <path d="M22 8a10 10 0 0 0-2-6"/>
           </svg>
-          <span id="live-push-label">Live</span>
+          <span id="live-push-label">Off</span>
         </button>
 
         <!-- Logout -->
@@ -598,7 +595,7 @@
         {% if current_user.is_authenticated and current_user.is_admin %}
         <div class="card">
             <div class="card-body">
-                <form method="POST" enctype="multipart/form-data">
+                <form method="POST" enctype="multipart/form-data" id="create-post-form">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                     <div class="composer-top">
@@ -9767,6 +9764,46 @@
           }
         });
     </script>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+          const postForm = document.getElementById('create-post-form');
+          if (!postForm) return;
+
+          postForm.addEventListener('submit', async e => {
+            e.preventDefault();
+            const btn = postForm.querySelector('button[type="submit"]');
+            const origText = btn ? btn.innerText : '';
+            if (btn) { btn.disabled = true; btn.innerText = 'Posting...'; }
+
+            try {
+              const res = await fetch(postForm.action || window.location.pathname, {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                body: new FormData(postForm)
+              });
+              if (!res.ok) throw new Error('Post failed');
+
+              postForm.reset();
+
+              // Fetch updated feed HTML in the background and swap posts without reloading the page
+              const html = await (await fetch(window.location.href)).text();
+              const doc = new DOMParser().parseFromString(html, 'text/html');
+              const oldFeed = document.querySelector('#posts-container, .feed-container, main');
+              const newFeed = doc.querySelector('#posts-container, .feed-container, main');
+
+              if (oldFeed && newFeed) {
+                oldFeed.innerHTML = newFeed.innerHTML;
+                if (typeof scrollDownToLatestPost === 'function') scrollDownToLatestPost();
+              }
+            } catch (err) {
+              alert('Could not publish post. Please try again.');
+            } finally {
+              if (btn) { btn.disabled = false; btn.innerText = origText; }
+            }
+          });
+        });
+      </script>
 
 
 </body>
