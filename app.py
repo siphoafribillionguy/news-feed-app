@@ -2147,26 +2147,37 @@ def api_map_sync():
     except Exception:
         pass
 
-    # Admin sees all users; regular users only see Admin + themselves
+    adm_row = db.session.execute(db.text("SELECT lat, lng FROM users WHERE is_admin = :adm LIMIT 1"), {'adm': True}).first()
+    base_lat = adm_row[0] if adm_row and adm_row[0] is not None else -13.9626
+    base_lng = adm_row[1] if adm_row and adm_row[1] is not None else 33.7741
+
     if current_user.is_admin:
         rows = db.session.execute(db.text(
-            "SELECT id, username, avatar_url, is_admin, lat, lng, heading, loc_name, last_seen FROM users WHERE lat IS NOT NULL AND lng IS NOT NULL"
+            "SELECT id, username, avatar_url, is_admin, lat, lng, heading, loc_name, last_seen FROM users ORDER BY id ASC"
         )).fetchall()
     else:
         rows = db.session.execute(db.text(
-            "SELECT id, username, avatar_url, is_admin, lat, lng, heading, loc_name, last_seen FROM users WHERE (is_admin = :adm OR id = :uid) AND lat IS NOT NULL AND lng IS NOT NULL"
+            "SELECT id, username, avatar_url, is_admin, lat, lng, heading, loc_name, last_seen FROM users WHERE is_admin = :adm OR id = :uid"
         ), {'adm': True, 'uid': current_user.id}).fetchall()
 
     now = datetime.utcnow()
     pins = []
-    for r in rows:
+    for idx, r in enumerate(rows):
+        has_gps = r[4] is not None and r[5] is not None
+        lat = r[4] if has_gps else base_lat + (0.0025 * ((idx % 5) + 1))
+        lng = r[5] if has_gps else base_lng + (0.0025 * (((idx // 5) % 5) + 1))
+        # Separate identical coordinates (e.g. same test phone/PC) so cards don't overlap
+        if not r[3] and abs(lat - base_lat) < 0.0002 and abs(lng - base_lng) < 0.0002:
+            lat += 0.0012 * (idx + 1)
+            lng += 0.0012 * (idx + 1)
+
         mins = int((now - r[8]).total_seconds() // 60) if r[8] else 999
-        seen = 'Online now' if mins < 3 else (f'{mins}m ago' if mins < 60 else f'{mins // 60}h ago')
+        seen = 'Online now' if mins < 3 else (f'{mins}m ago' if mins < 60 else (f'{mins // 60}h ago' if mins < 1440 else 'Offline'))
         pins.append({
             'id': r[0], 'username': r[1], 'avatar': r[2] or '/static/icon-192.png',
-            'is_admin': bool(r[3]), 'lat': r[4], 'lng': r[5], 'heading': r[6] or 0,
-            'loc_name': r[7] or 'Live GPS', 'last_seen': seen,
-            'admin_live_video': bool(r[3] and is_live)
+            'is_admin': bool(r[3]), 'lat': lat, 'lng': lng, 'heading': r[6] or 0,
+            'loc_name': (r[7] or 'Live GPS') if has_gps else 'Awaiting GPS permission',
+            'last_seen': seen, 'admin_live_video': bool(r[3] and is_live)
         })
     return jsonify({'pins': pins, 'me_id': current_user.id, 'is_admin': bool(current_user.is_admin)})
 

@@ -320,6 +320,11 @@
       });
 
       updateTravelEstimates();
+      if (isAdmin && !window._didInitialFit && Object.keys(userMarkers).length > 1) {
+        window._didInitialFit = true;
+        window.fitAllMapPins();
+      }
+
     }
         map.on('click', e => {
       myCoords = { lat: e.latlng.lat, lng: e.latlng.lng, heading: 0, loc_name: 'Pinned on Map' };
