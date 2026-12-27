@@ -103,14 +103,32 @@
 //   );
 // });
 
-const CACHE_VERSION = 'v4';
+const CACHE_VERSION = 'v5';
 
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE_VERSION).then(cache => cache.add(new Request('/offline', { cache: 'reload' }))).catch(() => {})
+    caches.open(CACHE_VERSION).then(cache =>
+      cache.addAll([
+        new Request('/offline', { cache: 'reload' }),
+        new Request('/static/icon-192.png', { cache: 'reload' })
+      ])
+    ).catch(() => {})
   );
   self.skipWaiting();
 });
+
+self.addEventListener('fetch', event => {
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request).catch(() => caches.match('/offline'))
+    );
+  } else if (event.request.url.includes('/static/icon-192.png')) {
+    event.respondWith(
+      caches.match('/static/icon-192.png').then(cached => cached || fetch(event.request))
+    );
+  }
+});
+
 
 self.addEventListener('activate', event => {
   event.waitUntil(
@@ -121,13 +139,6 @@ self.addEventListener('activate', event => {
 });
 
 
-self.addEventListener('fetch', event => {
-  if (event.request.mode === 'navigate') {
-    event.respondWith(
-      fetch(event.request).catch(() => caches.match('/offline'))
-    );
-  }
-});
 
 
 
