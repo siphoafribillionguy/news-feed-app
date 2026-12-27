@@ -9844,6 +9844,47 @@
         });
       </script>
 
+      <script>
+          document.addEventListener('DOMContentLoaded', () => {
+            const searchInput = document.querySelector('input[name="q"], input[name="search"], #search-input');
+            const searchForm = searchInput ? searchInput.closest('form') : null;
+            if (!searchInput) return;
+
+            let searchTimer = null;
+
+            async function runLivePostSearch(query) {
+              const url = new URL(searchForm ? searchForm.action : window.location.href, window.location.origin);
+              if (query) url.searchParams.set(searchInput.name || 'q', query);
+              else url.searchParams.delete(searchInput.name || 'q');
+
+              try {
+                const html = await (await fetch(url.toString(), {
+                  headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                })).text();
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                const oldFeed = document.querySelector('#posts-container, .feed-container, main');
+                const newFeed = doc.querySelector('#posts-container, .feed-container, main');
+
+                if (oldFeed && newFeed) {
+                  oldFeed.innerHTML = newFeed.innerHTML;
+                  window.history.replaceState({}, '', url.toString());
+                }
+              } catch (err) {}
+            }
+
+            if (searchForm) {
+              searchForm.addEventListener('submit', e => {
+                e.preventDefault();
+                runLivePostSearch(searchInput.value.trim());
+              });
+            }
+
+            searchInput.addEventListener('input', () => {
+              clearTimeout(searchTimer);
+              searchTimer = setTimeout(() => runLivePostSearch(searchInput.value.trim()), 350);
+            });
+          });
+        </script>
 
 </body>
 </html>
