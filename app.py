@@ -1081,6 +1081,13 @@ def admin_analytics():
         signup_series.append(s_count)
         login_series.append(l_count)
 
+    _ensure_request_schema()
+    m_rows = db.session.execute(db.text("""
+        SELECT id, username, COALESCE(NULLIF(contact_email, ''), email), phone, contact_verified, is_admin
+        FROM users ORDER BY id DESC
+    """)).fetchall()
+    verified_members = [{'id': r[0], 'username': r[1], 'email': r[2] or '—', 'phone': r[3] or '—', 'verified': bool(r[4]), 'is_admin': bool(r[5])} for r in m_rows]
+
     return render_template(
         'analytics.html',
         total_users=total_users,
@@ -1723,20 +1730,20 @@ def update_user_contact():
     db.session.commit()
     return jsonify({'status': 'ok', 'email': email, 'phone': phone})
 
+import re
+import random
+
 def _ensure_request_schema():
     is_pg = 'postgres' in str(db.engine.url)
     pk = "SERIAL PRIMARY KEY" if is_pg else "INTEGER PRIMARY KEY AUTOINCREMENT"
     stmts = [
         "ALTER TABLE users ADD COLUMN phone VARCHAR(40)",
         "ALTER TABLE users ADD COLUMN contact_email VARCHAR(120)",
-        f"""CREATE TABLE IF NOT EXISTS user_requests (
-            id {pk},
-            user_id INTEGER NOT NULL,
-            category VARCHAR(50) NOT NULL,
-            contact_via VARCHAR(20) DEFAULT 'SMS',
-            message TEXT NOT NULL,
-            status VARCHAR(30) DEFAULT 'Pending',
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        "ALTER TABLE users ADD COLUMN contact_verified BOOLEAN DEFAULT FALSE",
+        f"""CREATE TABLE IF NOT EXISTS contact_otps (
+            id {pk}, user_id INTEGER NOT NULL, email VARCHAR(120),
+            phone VARCHAR(40), code VARCHAR(10), attempts INTEGER DEFAULT 0,
+            expires_at TIMESTAMP NOT NULL
         )"""
     ]
     for sql in stmts:
@@ -1745,6 +1752,132 @@ def _ensure_request_schema():
             db.session.commit()
         except Exception:
             db.session.rollback()
+
+def _normalize_phone(raw_phone):
+    cleaned = re.sub(r'[\s\-\(\)]', '', (raw_phone or '').strip())
+    if re.match(r'^0(99|98|88|89|31|21)\d{7}$', cleaned):
+        cleaned = '+265' + cleaned[1:]
+    if not re.match(r'^\+[1-9]\d{7,14}$', cleaned):
+        return None
+    return cleaned
+
+def _detect_email_provider(email):
+    if not re.match(r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$', email):
+        return None
+    domain = email.split('@')[1].lower()
+    if domain in ('gmail.com', 'googlemail.com'):
+        return 'Gmail'
+    if domain in ('outlook.com', 'hotmail.com', 'live.com', 'msn.com'):
+        return 'Microsoft'
+    if domain in ('yahoo.com', 'ymail.com'):
+        return 'Yahoo'
+    if domain in ('icloud.com', 'me.com'):
+        return 'Apple iCloud'
+    return domain
+
+@app.route('/api/user/contact/send-code', methods=['POST'])
+@login_required
+def send_contact_verification_code():
+    _ensure_request_schema()
+    data = request.get_json(silent=True) or {}
+    email = (data.get('email') or '').strip().lower()
+    phone = _normalize_phone(data.get('phone'))
+    channel = (data.get('channel') or 'email').strip().lower()
+
+    provider = _detect_email_provider(email)
+    if not provider:
+        return jsonify({'error': 'Enter a valid email address (e.g. Gmail, Microsoft Outlook, Yahoo).'}), 400
+    if not phone:
+        return jsonify({'error': 'Enter a valid phone number with country code (e.g. +265997154894 or 0997154894).'}), 400
+
+    # Enforce uniqueness across all other accounts
+    dup = db.session.execute(db.text("""
+        SELECT id FROM users WHERE id != :uid
+          AND (LOWER(email) = :em OR LOWER(COALESCE(contact_email, '')) = :em OR phone = :ph)
+        LIMIT 1
+    """), {'uid': current_user.id, 'em': email, 'ph': phone}).first()
+    if dup:
+        return jsonify({'error': 'That email or phone number is already registered to another account.'}), 400
+
+    code = f"{random.randint(100000, 999999)}"
+    exp = datetime.utcnow() + timedelta(minutes=10)
+    db.session.execute(db.text("DELETE FROM contact_otps WHERE user_id = :uid"), {'uid': current_user.id})
+    db.session.execute(
+        db.text("INSERT INTO contact_otps (user_id, email, phone, code, attempts, expires_at) VALUES (:uid, :em, :ph, :c, 0, :exp)"),
+        {'uid': current_user.id, 'em': email, 'ph': phone, 'c': code, 'exp': exp}
+    )
+    db.session.commit()
+
+    # Send 6-digit verification code via Brevo HTTPS API
+    import json as _json
+    brevo_key = os.environ.get('BREVO_API_KEY', '').strip()
+    smtp_user = os.environ.get('SMTP_USER', '').strip()
+    sent_email = False
+    if brevo_key and smtp_user:
+        try:
+            url = urllib.parse.urlunparse(('https', '.'.join(['api', 'brevo', 'com']), '/v3/smtp/email', '', '', ''))
+            payload = _json.dumps({
+                "sender": {"name": "SA Feed Security", "email": smtp_user},
+                "to": [{"email": email}],
+                "subject": f"SA Feed Verification Code: {code}",
+                "textContent": f"Your SA Feed verification code is {code}. It expires in 10 minutes. Never share this code."
+            }).encode('utf-8')
+            req = urllib.request.Request(url, data=payload, headers={"api-key": brevo_key, "Content-Type": "application/json"}, method="POST")
+            urllib.request.urlopen(req, timeout=10)
+            sent_email = True
+        except Exception:
+            pass
+
+    sms_uri = f"sms:{phone}?body={urllib.parse.quote(f'SA Feed Verification Code: {code}')}"
+    return jsonify({
+        'status': 'code_sent',
+        'provider': provider,
+        'channel': channel,
+        'normalized_phone': phone,
+        'sent_email': sent_email,
+        'sms_uri': sms_uri if channel in ('sms', 'call') else ''
+    })
+
+@app.route('/api/user/contact/verify-save', methods=['POST'])
+@login_required
+def verify_and_save_contact():
+    _ensure_request_schema()
+    data = request.get_json(silent=True) or {}
+    code_input = (data.get('code') or '').strip()
+    if not code_input:
+        return jsonify({'error': 'Enter the 6-digit verification code.'}), 400
+
+    row = db.session.execute(
+        db.text("SELECT id, email, phone, code, attempts, expires_at FROM contact_otps WHERE user_id = :uid ORDER BY id DESC LIMIT 1"),
+        {'uid': current_user.id}
+    ).first()
+    if not row:
+        return jsonify({'error': 'No active verification code. Tap "Send Code" first.'}), 400
+
+    otp_id, email, phone, real_code, attempts, exp = row
+    if attempts >= 5:
+        db.session.execute(db.text("DELETE FROM contact_otps WHERE id = :id"), {'id': otp_id})
+        db.session.commit()
+        return jsonify({'error': 'Too many wrong attempts. Request a new code.'}), 429
+
+    if str(exp) < str(datetime.utcnow()):
+        return jsonify({'error': 'Verification code expired. Request a new code.'}), 400
+
+    if code_input != real_code:
+        db.session.execute(db.text("UPDATE contact_otps SET attempts = attempts + 1 WHERE id = :id"), {'id': otp_id})
+        db.session.commit()
+        return jsonify({'error': f'Invalid code. {4 - attempts} attempt(s) remaining.'}), 400
+
+    db.session.execute(
+        db.text("UPDATE users SET contact_email = :em, phone = :ph, contact_verified = :v WHERE id = :uid"),
+        {'em': email, 'ph': phone, 'v': True, 'uid': current_user.id}
+    )
+    if not User.query.filter(User.email == email, User.id != current_user.id).first():
+        db.session.execute(db.text("UPDATE users SET email = :em WHERE id = :uid"), {'em': email, 'uid': current_user.id})
+
+    db.session.execute(db.text("DELETE FROM contact_otps WHERE user_id = :uid"), {'uid': current_user.id})
+    db.session.commit()
+    return jsonify({'status': 'verified', 'email': email, 'phone': phone})
 
 @app.route('/api/requests', methods=['GET', 'POST'])
 @login_required

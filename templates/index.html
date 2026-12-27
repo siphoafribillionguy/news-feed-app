@@ -1651,23 +1651,60 @@
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
               </button>
             </div>
+
             {% if current_user.is_authenticated %}
             {% set saved_em = current_user.contact_email or current_user.email or '' %}
             {% set saved_ph = current_user.phone or '' %}
-            <div id="settings-contact-box" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px; margin-bottom: 10px;">
-              {% if saved_em and saved_ph %}
-              <div id="contact-verified-row" style="display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px;">
-                <span style="color: #166534; font-weight: 800;">✅ Registered: {{ saved_ph }} • {{ saved_em }}</span>
-                <button type="button" onclick="document.getElementById('contact-edit-fields').style.display='flex';this.style.display='none';" style="background: #e2e8f0; color: #0f172a; border: none; border-radius: 8px; padding: 4px 9px; font-size: 11px; font-weight: 800; cursor: pointer;">Edit</button>
+            {% set has_gmail_or_saved = (saved_em != '') %}
+            <div id="settings-contact-box" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px; margin-bottom: 10px; width: 100%; box-sizing: border-box;">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 7px;">
+                <span style="font-size: 11.5px; font-weight: 800; color: {{ '#166534' if (saved_em and saved_ph) else '#0369a1' }};">
+                  {{ '🛡️ Verified Contact Details' if (saved_em and saved_ph) else ('📧 Gmail Account Linked — Add Phone' if '@gmail.com' in saved_em.lower() else '📱 Contact & Verification') }}
+                </span>
+                {% if has_gmail_or_saved %}
+                <button type="button" id="btn-unlock-contact" onclick="unlockContactInputs()" style="background: #e2e8f0; color: #0f172a; border: none; border-radius: 8px; padding: 4px 10px; font-size: 11px; font-weight: 800; cursor: pointer;">🔐 Edit</button>
+                {% endif %}
               </div>
-              {% endif %}
-              <div id="contact-edit-fields" style="display: {{ 'none' if (saved_em and saved_ph) else 'flex' }}; gap: 6px; flex-wrap: wrap; margin-top: {{ '6px' if (saved_em and saved_ph) else '0' }};">
-                <input type="tel" id="reg-phone-input" value="{{ saved_ph }}" placeholder="Phone (e.g. +26599...)" style="flex: 1; min-width: 130px; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12.5px;">
-                <input type="email" id="reg-email-input" value="{{ saved_em }}" placeholder="Email address..." style="flex: 1; min-width: 150px; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12.5px;">
-                <button type="button" onclick="saveUserContactInfo()" style="background: #16a34a; color: #fff; border: none; border-radius: 10px; padding: 7px 14px; font-size: 12px; font-weight: 800; cursor: pointer;">Save</button>
+
+              <div style="display: flex; flex-direction: column; gap: 6px;">
+                <input type="email" id="reg-email-input" value="{{ saved_em }}" {{ 'readonly' if has_gmail_or_saved else '' }} placeholder="Email (Gmail, Outlook, etc.)..." style="width: 100%; min-width: 0; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12.5px; background: {{ '#eef2f6' if has_gmail_or_saved else '#ffffff' }}; color: #0f172a; box-sizing: border-box;">
+                <input type="tel" id="reg-phone-input" value="{{ saved_ph }}" {{ 'readonly' if (saved_em and saved_ph) else '' }} placeholder="Phone (e.g. +265997154894)..." style="width: 100%; min-width: 0; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12.5px; background: {{ '#eef2f6' if (saved_em and saved_ph) else '#ffffff' }}; color: #0f172a; box-sizing: border-box;">
+
+                <!-- Verification Controls (Shown automatically if phone is missing, or when user taps Edit) -->
+                <div id="contact-verify-controls" style="display: {{ 'none' if (saved_em and saved_ph) else 'flex' }}; flex-direction: column; gap: 6px; margin-top: 2px;">
+                  <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                    <select id="reg-verify-channel" style="flex: 1; min-width: 135px; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12px; font-weight: 700; background: #fff;">
+                      <option value="email">✉️ Verify via Email Code</option>
+                      <option value="sms">💬 Verify via Text Code</option>
+                      <option value="call">📞 Verify via Call Code</option>
+                    </select>
+                    <button type="button" id="btn-send-otp" onclick="sendContactVerificationCode()" style="background: #0866ff; color: #fff; border: none; border-radius: 10px; padding: 7px 14px; font-size: 12px; font-weight: 800; cursor: pointer;">Send Code</button>
+                  </div>
+
+                  <div id="otp-verify-row" style="display: none; gap: 6px; align-items: center;">
+                    <input type="text" id="reg-otp-input" maxlength="6" inputmode="numeric" placeholder="Enter 6-digit code..." style="flex: 1; min-width: 0; padding: 7px 10px; border: 1.5px solid #16a34a; border-radius: 10px; font-size: 13px; font-weight: 800; letter-spacing: 2px; text-align: center;">
+                    <button type="button" onclick="verifyAndSaveContactCode()" style="background: #16a34a; color: #fff; border: none; border-radius: 10px; padding: 7px 14px; font-size: 12px; font-weight: 800; cursor: pointer;">Verify &amp; Save</button>
+                  </div>
+                  <div id="contact-auth-msg" style="font-size: 11px; font-weight: 700; color: #0369a1; display: none;"></div>
+                </div>
               </div>
             </div>
+
+            <script>
+              window.unlockContactInputs = function() {
+                ['reg-email-input', 'reg-phone-input'].forEach(id => {
+                  const el = document.getElementById(id);
+                  if (el) { el.removeAttribute('readonly'); el.style.background = '#ffffff'; }
+                });
+                const ctrl = document.getElementById('contact-verify-controls');
+                if (ctrl) ctrl.style.display = 'flex';
+                const ph = document.getElementById('reg-phone-input');
+                if (ph) ph.focus();
+              };
+            </script>
             {% endif %}
+
+
 
 
           </div>
@@ -9425,32 +9462,104 @@
         if (p) setTimeout(() => p.focus(), 400);
       };
 
-        window.saveUserContactInfo = async () => {
-        const phone = (document.getElementById('reg-phone-input')?.value || '').trim();
-        const email = (document.getElementById('reg-email-input')?.value || '').trim();
-        if (!phone || !email) { alert('Please enter both your phone number and email.'); return; }
+          window.openVerifiedContactEdit = () => {
+              const fields = document.getElementById('contact-edit-fields');
+              if (fields) fields.style.display = 'flex';
+            };
 
-        const res = await fetch('/api/user/contact', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.reqState.csrf },
-          body: JSON.stringify({ phone, email })
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) { alert(data.error || 'Could not save contact details.'); return; }
+            window.sendContactVerificationCode = async () => {
+              const phone = (document.getElementById('reg-phone-input')?.value || '').trim();
+              const email = (document.getElementById('reg-email-input')?.value || '').trim();
+              const channel = document.getElementById('reg-verify-channel')?.value || 'email';
+              const msgEl = document.getElementById('contact-auth-msg');
+              const btn = document.getElementById('btn-send-otp');
+              if (btn) { btn.disabled = true; btn.innerText = 'Sending...'; }
 
-        const gate = document.getElementById('req-register-gate');
-        const form = document.getElementById('req-submit-form');
-        if (gate) gate.style.display = 'none';
-        if (form) form.style.display = 'block';
+              try {
+                const res = await fetch('/api/user/contact/send-code', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.reqState.csrf },
+                  body: JSON.stringify({ phone, email, channel })
+                });
+                const data = await res.json();
+                if (!res.ok) { alert(data.error || 'Could not send verification code.'); return; }
 
-        const banner = document.getElementById('req-notify-banner');
-        if (banner) {
-          banner.style.display = 'block';
-          banner.innerText = '✅ Phone & Email saved! Choose Prayer, Counselling, or Donate below.';
-          banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-        window.loadUserRequests();
-      };
+                document.getElementById('reg-phone-input').value = data.normalized_phone || phone;
+                document.getElementById('otp-verify-row').style.display = 'flex';
+                if (msgEl) {
+                  msgEl.style.display = 'block';
+                  msgEl.innerText = `🔐 6-digit code sent via ${data.provider} (${channel.toUpperCase()}). Check your inbox/messages.`;
+                }
+                if (data.sms_uri && channel !== 'email') {
+                  window.location.href = data.sms_uri;
+                }
+              } finally {
+                if (btn) { btn.disabled = false; btn.innerText = 'Resend'; }
+              }
+            };
+
+            window.verifyAndSaveContactCode = async () => {
+              const code = (document.getElementById('reg-otp-input')?.value || '').trim();
+              const res = await fetch('/api/user/contact/verify-save', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.reqState.csrf },
+                body: JSON.stringify({ code })
+              });
+              const data = await res.json();
+              if (!res.ok) { alert(data.error || 'Verification failed.'); return; }
+
+              document.getElementById('otp-verify-row').style.display = 'none';
+              document.getElementById('contact-edit-fields').style.display = 'none';
+              const gate = document.getElementById('req-register-gate');
+              const form = document.getElementById('req-submit-form');
+              if (gate) gate.style.display = 'none';
+              if (form) form.style.display = 'block';
+              window.loadUserRequests();
+              alert(`✅ Verified & Secured: ${data.phone} • ${data.email}`);
+            };
+
+            function escHtml(str) {
+              return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+            }
+
+            window.loadUserRequests = async () => {
+              const res = await fetch('/api/requests');
+              if (!res.ok) return;
+              const data = await res.json();
+              document.getElementById('official-admin-phone').innerText = data.official_phone;
+              document.getElementById('official-admin-email').innerText = data.official_email;
+
+              const gate = document.getElementById('req-register-gate');
+              const form = document.getElementById('req-submit-form');
+              if (gate) gate.style.display = data.registered ? 'none' : 'block';
+              if (form) form.style.display = data.registered ? 'block' : 'none';
+
+              const box = document.getElementById('req-list-box');
+              if (!box) return;
+              const list = data.requests || new Array();
+              box.innerHTML = list.map(r => {
+                const done = r.status === 'Contacted';
+                const ticks = done ? '<span style="color:#0284c7;font-weight:900;">✓✓</span>' : '<span style="color:#94a3b8;font-weight:900;">✓</span>';
+                return `<div style="display:flex;align-items:flex-start;gap:8px;padding:9px 10px;border-bottom:1px solid #f1f5f9;background:#fff;width:100%;box-sizing:border-box;">
+                  <img src="${escHtml(r.avatar)}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover;flex-shrink:0;">
+                  <div style="flex:1;min-width:0;overflow:hidden;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:2px;">
+                      <span style="font-size:13px;font-weight:800;color:#111b21;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(r.username)}</span>
+                      <span style="font-size:10.5px;color:${done ? '#16a34a' : '#667781'};font-weight:700;flex-shrink:0;">${escHtml(r.time)}</span>
+                    </div>
+                    <div style="font-size:12px;color:#54656f;line-height:1.35;margin-bottom:5px;word-break:break-word;overflow-wrap:anywhere;">
+                      ${ticks} <span style="background:#e7f3ff;color:#0866ff;font-size:10px;font-weight:800;padding:1px 5px;border-radius:6px;">${escHtml(r.category)}</span> ${escHtml(r.message)}
+                    </div>
+                    ${window.reqState.isAdmin ? `<div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+                      <button type="button" onclick="adminLaunchReply(${r.id},'sms','${escHtml(r.phone)}','${escHtml(r.username)}','${escHtml(r.category)}')" style="background:#1a73e8;color:#fff;border:none;border-radius:12px;padding:4px 8px;font-size:10.5px;font-weight:800;cursor:pointer;">💬 SMS (${escHtml(r.phone)})</button>
+                      <button type="button" onclick="adminLaunchReply(${r.id},'email','${escHtml(r.email)}','${escHtml(r.username)}','${escHtml(r.category)}')" style="background:#fff;color:#1f1f1f;border:1px solid #dadce0;border-radius:12px;padding:4px 8px;font-size:10.5px;font-weight:800;cursor:pointer;">✉️ Gmail</button>
+                      <button type="button" onclick="deleteUserRequest(${r.id})" style="margin-left:auto;background:#fee2e2;color:#dc2626;border:none;border-radius:50%;width:22px;height:22px;font-size:10px;font-weight:900;cursor:pointer;">✕</button>
+                    </div>` : ''}
+                  </div>
+                </div>`;
+              }).join('') || '<div style="text-align:center;color:#667781;font-size:12px;padding:14px;">No requests yet.</div>';
+            };
+
 
 
         window.submitUserRequest = async () => {
@@ -9512,50 +9621,6 @@
         window.loadUserRequests();
       };
 
-        window.loadUserRequests = async () => {
-        const res = await fetch('/api/requests');
-        if (!res.ok) return;
-        const data = await res.json();
-        document.getElementById('official-admin-phone').innerText = data.official_phone;
-        document.getElementById('official-admin-email').innerText = data.official_email;
-
-        const gate = document.getElementById('req-register-gate');
-        const form = document.getElementById('req-submit-form');
-        if (gate) gate.style.display = data.registered ? 'none' : 'block';
-        if (form) form.style.display = data.registered ? 'block' : 'none';
-
-        const box = document.getElementById('req-list-box');
-        if (!box) return;
-        const list = data.requests || new Array();
-        box.innerHTML = list.map(r => {
-          const done = r.status === 'Contacted';
-          const ticks = done ? '<span style="color:#0284c7;font-weight:900;">✓✓</span>' : '<span style="color:#94a3b8;font-weight:900;">✓</span>';
-          return `<div style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-bottom:1px solid #f1f5f9;background:#ffffff;transition:background 0.15s;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='#ffffff'">
-            <img src="${r.avatar}" alt="" style="width:42px;height:42px;border-radius:50%;object-fit:cover;flex-shrink:0;border:1.5px solid #e2e8f0;">
-            <div style="flex:1;min-width:0;">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;">
-                <span style="font-size:13.5px;font-weight:800;color:#111b21;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${r.username}</span>
-                <span style="font-size:11px;color:${done ? '#16a34a' : '#667781'};font-weight:700;flex-shrink:0;">${r.time}</span>
-              </div>
-              <div style="font-size:12.5px;color:#54656f;line-height:1.35;margin-bottom:5px;word-break:break-word;">
-                ${ticks} <span style="background:#e7f3ff;color:#0866ff;font-size:10px;font-weight:800;padding:1px 6px;border-radius:6px;margin-right:3px;">${r.category}</span> ${r.message}
-              </div>
-                        ${window.reqState.isAdmin ? `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-                        <button type="button" onclick="adminLaunchReply(${r.id},'sms','${r.phone}','${r.username}','${r.category}')" style="background:#1a73e8;color:#fff;border:none;border-radius:14px;padding:4px 10px;font-size:11px;font-weight:800;display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
-                          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z"/></svg>
-                          <span>SMS (${r.phone})</span>
-                        </button>
-                        <button type="button" onclick="adminLaunchReply(${r.id},'email','${r.email}','${r.username}','${r.category}')" style="background:#ffffff;color:#1f1f1f;border:1px solid #dadce0;border-radius:14px;padding:4px 10px;font-size:11px;font-weight:800;display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
-                          <svg width="13" height="13" viewBox="0 0 24 24"><path fill="#4285F4" d="M2 6.5V18c0 1.1.9 2 2 2h2.5V10.5L2 6.5z"/><path fill="#34A853" d="M22 6.5V18c0 1.1-.9 2-2 2h-2.5V10.5L22 6.5z"/><path fill="#EA4335" d="M17.5 10.5L12 14.6 6.5 10.5V5.2L12 9.3l5.5-4.1v5.3z"/><path fill="#FBBC05" d="M2 6.5l4.5 4V5.2L4.2 3.5C3.1 2.7 2 3.5 2 4.8v1.7z"/><path fill="#C5221F" d="M22 6.5l-4.5 4V5.2l2.3-1.7c1.1-.8 2.2 0 2.2 1.3v1.7z"/></svg>
-                          <span>Gmail</span>
-                        </button>
-                        <button type="button" onclick="deleteUserRequest(${r.id})" title="Delete" style="margin-left:auto;background:#fee2e2;color:#dc2626;border:none;border-radius:50%;width:22px;height:22px;font-size:10px;font-weight:900;cursor:pointer;">✕</button>
-                      </div>` : ''}
-
-            </div>
-          </div>`;
-        }).join('') || '<div style="text-align:center;color:#667781;font-size:12.5px;padding:16px;">No requests yet. Tap Prayer, Counselling, or Donate above to start!</div>';
-      };
 
 
 
