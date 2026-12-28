@@ -1677,14 +1677,15 @@
             {% set saved_ph = current_user.phone or '' %}
             {% set has_gmail_or_saved = (saved_em != '') %}
             <div id="settings-contact-box" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px; margin-bottom: 10px; width: 100%; box-sizing: border-box;">
-              <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 7px;">
-                <span style="font-size: 11.5px; font-weight: 800; color: {{ '#166534' if (saved_em and saved_ph) else '#0369a1' }};">
-                  {{ '🛡️ Verified Contact Details' if (saved_em and saved_ph) else ('📧 Gmail Account Linked — Add Phone' if '@gmail.com' in saved_em.lower() else '📱 Contact & Verification') }}
-                </span>
-                {% if has_gmail_or_saved %}
-                <button type="button" id="btn-unlock-contact" onclick="unlockContactInputs()" style="background: #e2e8f0; color: #0f172a; border: none; border-radius: 8px; padding: 4px 10px; font-size: 11px; font-weight: 800; cursor: pointer;">🔐 Edit</button>
-                {% endif %}
-              </div>
+                <div style="display: block; margin-bottom: 8px; width: 100%;">
+                  <span style="display: block; font-size: 12px; font-weight: 800; margin-bottom: 6px; color: {{ '#166534' if (saved_em and saved_ph) else '#0369a1' }};">
+                    {{ '🛡️ Verified Contact Details' if (saved_em and saved_ph) else ('📧 Gmail Account Linked — Add Phone' if '@gmail.com' in saved_em.lower() else '📱 Contact & Verification') }}
+                  </span>
+                  {% if has_gmail_or_saved %}
+                  <button type="button" id="btn-unlock-contact" onclick="unlockContactInputs()" style="display: inline-block; background: #e2e8f0; color: #0f172a; border: none; border-radius: 8px; padding: 5px 12px; font-size: 11.5px; font-weight: 800; cursor: pointer;">🔐 Edit</button>
+                  {% endif %}
+                </div>
+
 
               <div style="display: flex; flex-direction: column; gap: 6px;">
                 <input type="email" id="reg-email-input" value="{{ saved_em }}" {{ 'readonly' if has_gmail_or_saved else '' }} placeholder="Email (Gmail, Outlook, etc.)..." style="width: 100%; min-width: 0; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12.5px; background: {{ '#eef2f6' if has_gmail_or_saved else '#ffffff' }}; color: #0f172a; box-sizing: border-box;">
