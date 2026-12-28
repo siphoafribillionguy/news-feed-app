@@ -1965,6 +1965,7 @@ def api_user_requests():
     is_reg = bool(u_email and u_phone)
 
     if request.method == 'GET':
+        
         if current_user.is_admin:
             rows = db.session.execute(db.text("""
                 SELECT r.id, u.username, u.avatar_url, u.phone, COALESCE(NULLIF(u.contact_email, ''), u.email),
@@ -1989,6 +1990,9 @@ def api_user_requests():
             'time': str(r[9])[11:16] if r[9] and len(str(r[9])) >= 16 else ''
         } for r in rows]
         return jsonify({'registered': is_reg, 'official_phone': official_phone, 'official_email': official_email, 'requests': req_list})
+        
+    if current_user.is_admin:
+            return jsonify({'error': 'Admin does not submit requests.'}), 403
 
     if not is_reg:
         return jsonify({'error': 'Please register your email and phone number first.'}), 400
