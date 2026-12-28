@@ -434,12 +434,12 @@
                 <img src="{{ current_user.avatar_url }}" alt="Avatar" style="width:36px; height:36px; border-radius:50%; object-fit:cover;">
                 {% else %}
                 <span style="width:36px; height:36px; border-radius:50%; background:#1d4ed8; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-weight:bold;">
-                    {{ current_user.username[0].upper() }}
+                    
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+
                 </span>
                 {% endif %}
                 {% endif %}
-                <!--<span style="font-size:0.85rem; text-decoration:underline;">Change Photo</span>-->
-                <!--<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>-->
 
                 <input type="file" name="avatar" accept="image/*" style="display:none;" onchange="this.form.submit()">
             </label>
@@ -10289,26 +10289,26 @@
       </script>
       {% if current_user.is_authenticated %}
       <script>
-      (async function() {
-        if (sessionStorage.getItem('saSaveDeviceOnLogin') !== '1') return;
-        sessionStorage.removeItem('saSaveDeviceOnLogin');
-        try {
-          const res = await fetch('/api/auth/device-token', {
-            method: 'POST',
-            headers: { 'X-CSRFToken': '{{ csrf_token() }}' }
-          });
-          if (!res.ok) return;
-          const acct = await res.json();
-          const KEY = 'saSavedDeviceAccounts';
-          let list = [];
-          try { list = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
-          list = list.filter(item => item.id !== acct.id);
-          list.unshift(acct);
-          if (list.length > 3) list = list.slice(0, 3);
-          localStorage.setItem(KEY, JSON.stringify(list));
-        } catch (e) {}
-      })();
-    </script>
+        (async function() {
+          if (sessionStorage.getItem('saSaveDeviceOnLogin') !== '1') return;
+          sessionStorage.removeItem('saSaveDeviceOnLogin');
+          try {
+            const res = await fetch('/api/auth/device-token', {
+              method: 'POST',
+              headers: { 'X-CSRFToken': '{{ csrf_token() }}' }
+            });
+            if (!res.ok) return;
+            const acct = await res.json();
+            const KEY = 'saSavedDeviceAccounts';
+            let list = [];
+            try { list = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
+            list = list.filter(item => item.id !== acct.id);
+            list.unshift(acct);
+            if (list.length > 3) list = list.slice(0, 3);
+            localStorage.setItem(KEY, JSON.stringify(list));
+          } catch (e) {}
+        })();
+      </script>
     {% endif %}
     {% if current_user.is_authenticated %}
     <div id="logout-switcher-modal" style="display:none;position:fixed;top:54px;right:10px;width:calc(100vw - 20px);max-width:285px;background:#fff;border:1px solid #cbd5e1;border-radius:16px;box-shadow:0 14px 32px rgba(15,23,42,0.22);z-index:10050;overflow:hidden;text-align:left;">
@@ -10353,64 +10353,64 @@
     
     {% endif %}
       <script>
-  (function() {
-    const CURRENT_UID = {{ current_user.id if current_user.is_authenticated else 0 }};
-    const CSRF = '{{ csrf_token() }}';
-    const KEY = 'saSavedDeviceAccounts';
-    const modal = document.getElementById('logout-switcher-modal');
-    const listBox = document.getElementById('modal-saved-accounts');
-    const realLogout = document.getElementById('modal-real-logout-link');
+        (function() {
+          const CURRENT_UID = {{ current_user.id if current_user.is_authenticated else 0 }};
+          const CSRF = '{{ csrf_token() }}';
+          const KEY = 'saSavedDeviceAccounts';
+          const modal = document.getElementById('logout-switcher-modal');
+          const listBox = document.getElementById('modal-saved-accounts');
+          const realLogout = document.getElementById('modal-real-logout-link');
 
-    window.switchToSavedAccount = async function(idx) {
-      let list = [];
-      try { list = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
-      const acc = list[idx];
-      if (!acc || acc.id === CURRENT_UID) return;
-      const res = await fetch('/api/auth/quick-login', {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
-        body: JSON.stringify({ user_id: acc.id, token: acc.token })
-      });
-      const data = await res.json();
-      if (res.ok) window.location.href = data.redirect || '/';
-      else alert(data.error || 'Session expired. Please log out to login.');
-    };
+          window.switchToSavedAccount = async function(idx) {
+            let list = [];
+            try { list = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
+            const acc = list[idx];
+            if (!acc || acc.id === CURRENT_UID) return;
+            const res = await fetch('/api/auth/quick-login', {
+              method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+              body: JSON.stringify({ user_id: acc.id, token: acc.token })
+            });
+            const data = await res.json();
+            if (res.ok) window.location.href = data.redirect || '/';
+            else alert(data.error || 'Session expired. Please log out to login.');
+          };
 
-    function renderModalAccounts() {
-      let list = [];
-      try { list = JSON.parse(localStorage.getItem(KEY) || '[]').slice(0, 3); } catch (e) {}
-      listBox.innerHTML = list.length ? list.map((a, i) => {
-        const active = a.id === CURRENT_UID;
-        return `<div onclick="${active ? '' : `switchToSavedAccount(${i})`}" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border-radius:11px;background:${active ? '#eff6ff' : '#f8fafc'};border:1.5px solid ${active ? '#bfdbfe' : '#e2e8f0'};cursor:${active ? 'default' : 'pointer'};">
-          <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
-            <img src="${a.avatar || '/static/icon-192.png'}" style="width:30px;height:30px;border-radius:50%;object-fit:cover;border:2px solid ${active ? '#16a34a' : '#0866ff'};flex-shrink:0;">
-            <div style="min-width:0;flex:1;">
-              <div style="font-size:12px;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${a.username}</div>
-              <div style="font-size:10.5px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${a.email || 'Saved on device'}</div>
-            </div>
-          </div>
-          ${active ? '<span style="font-size:10px;font-weight:800;color:#16a34a;background:#dcfce7;padding:2px 6px;border-radius:8px;">Active</span>' : '<span style="font-size:10.5px;font-weight:800;color:#0866ff;">Switch →</span>'}
-        </div>`;
-      }).join('') : '<div style="font-size:11.5px;color:#64748b;text-align:center;padding:6px;">No other saved accounts on device.</div>';
-    }
+          function renderModalAccounts() {
+            let list = [];
+            try { list = JSON.parse(localStorage.getItem(KEY) || '[]').slice(0, 3); } catch (e) {}
+            listBox.innerHTML = list.length ? list.map((a, i) => {
+              const active = a.id === CURRENT_UID;
+              return `<div onclick="${active ? '' : `switchToSavedAccount(${i})`}" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border-radius:11px;background:${active ? '#eff6ff' : '#f8fafc'};border:1.5px solid ${active ? '#bfdbfe' : '#e2e8f0'};cursor:${active ? 'default' : 'pointer'};">
+                <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+                  <img src="${a.avatar || '/static/icon-192.png'}" style="width:30px;height:30px;border-radius:50%;object-fit:cover;border:2px solid ${active ? '#16a34a' : '#0866ff'};flex-shrink:0;">
+                  <div style="min-width:0;flex:1;">
+                    <div style="font-size:12px;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${a.username}</div>
+                    <div style="font-size:10.5px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${a.email || 'Saved on device'}</div>
+                  </div>
+                </div>
+                ${active ? '<span style="font-size:10px;font-weight:800;color:#16a34a;background:#dcfce7;padding:2px 6px;border-radius:8px;">Active</span>' : '<span style="font-size:10.5px;font-weight:800;color:#0866ff;">Switch →</span>'}
+              </div>`;
+            }).join('') : '<div style="font-size:11.5px;color:#64748b;text-align:center;padding:6px;">No other saved accounts on device.</div>';
+          }
 
-    document.addEventListener('click', e => {
-      const btn = e.target.closest('a[href*="logout"], button[onclick*="logout"]');
-      if (btn && btn.id !== 'modal-real-logout-link') {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        if (btn.href && realLogout) realLogout.href = btn.getAttribute('href');
-        const rect = btn.getBoundingClientRect();
-        modal.style.top = Math.round(rect.bottom + 6) + 'px';
-        renderModalAccounts();
-        modal.style.display = modal.style.display === 'block' ? 'none' : 'block';
-        return;
-      }
-      if (modal && modal.style.display === 'block' && !modal.contains(e.target)) {
-        modal.style.display = 'none';
-      }
-    }, true);
-  })();
-</script>
+          document.addEventListener('click', e => {
+            const btn = e.target.closest('a[href*="logout"], button[onclick*="logout"]');
+            if (btn && btn.id !== 'modal-real-logout-link') {
+              e.preventDefault();
+              e.stopImmediatePropagation();
+              if (btn.href && realLogout) realLogout.href = btn.getAttribute('href');
+              const rect = btn.getBoundingClientRect();
+              modal.style.top = Math.round(rect.bottom + 6) + 'px';
+              renderModalAccounts();
+              modal.style.display = modal.style.display === 'block' ? 'none' : 'block';
+              return;
+            }
+            if (modal && modal.style.display === 'block' && !modal.contains(e.target)) {
+              modal.style.display = 'none';
+            }
+          }, true);
+        })();
+      </script>
    
 </body>
 </html>
