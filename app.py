@@ -1886,8 +1886,10 @@ def send_contact_verification_code():
 
    
     
+   
     wa_digits = ''.join(ch for ch in phone if ch.isdigit())
-    wa_uri = f"https://wa.me{wa_digits}?text={urllib.parse.quote(f'SA Feed Verification Code: {code}')}" if channel == 'whatsapp' else ''
+    wa_msg = urllib.parse.quote(f'SA Feed Verification Code: {code}')
+    wa_uri = ('https://wa.me' + wa_digits + '?text=' + wa_msg) if channel == 'whatsapp' else ''
     sms_uri = f"sms:{phone}?body={urllib.parse.quote(f'SA Feed Verification Code: {code}')}" if channel == 'sms' else ''
 
     return jsonify({
