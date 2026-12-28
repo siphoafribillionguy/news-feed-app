@@ -1741,18 +1741,7 @@
 
             </div>
 
-            <script>
-              window.unlockContactInputs = function() {
-                ['reg-email-input', 'reg-phone-input'].forEach(id => {
-                  const el = document.getElementById(id);
-                  if (el) { el.removeAttribute('readonly'); el.style.background = '#ffffff'; }
-                });
-                const ctrl = document.getElementById('contact-verify-controls');
-                if (ctrl) ctrl.style.display = 'flex';
-                const ph = document.getElementById('reg-phone-input');
-                if (ph) ph.focus();
-              };
-            </script>
+            
             {% endif %}
           
 
@@ -9599,38 +9588,56 @@
               }
             };
 
-            window.verifyAndSaveContactCode = async () => {
-              const code = (document.getElementById('reg-otp-input')?.value || '').trim();
-              const res = await fetch('/api/user/contact/verify-save', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.reqState.csrf },
-                body: JSON.stringify({ code })
-              });
-              const data = await res.json();
-              if (!res.ok) { alert(data.error || 'Verification failed.'); return; }
+             window.unlockContactInputs = function() {
+                ['reg-email-input', 'reg-phone-input'].forEach(id => {
+                  const el = document.getElementById(id);
+                  if (el) { el.removeAttribute('readonly'); el.style.background = '#ffffff'; }
+                });
+                const ctrl = document.getElementById('contact-verify-controls');
+                if (ctrl) ctrl.style.display = 'flex';
+                const msgEl = document.getElementById('contact-auth-msg');
+                if (msgEl) msgEl.style.display = 'none';
+                const ph = document.getElementById('reg-phone-input');
+                if (ph) ph.focus();
+              };
 
-              document.getElementById('otp-verify-row').style.display = 'none';
-              const ctrl = document.getElementById('contact-verify-controls') || document.getElementById('contact-edit-fields');
-              if (ctrl) ctrl.style.display = 'none';
+              window.verifyAndSaveContactCode = async () => {
+                const code = (document.getElementById('reg-otp-input')?.value || '').trim();
+                const res = await fetch('/api/user/contact/verify-save', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.reqState.csrf },
+                  body: JSON.stringify({ code })
+                });
+                const data = await res.json();
+                if (!res.ok) { alert(data.error || 'Verification failed.'); return; }
 
-              // Re-lock inputs and display "Edited and saved"
-              ['reg-email-input', 'reg-phone-input'].forEach(id => {
-                const el = document.getElementById(id);
-                if (el) { el.setAttribute('readonly', 'readonly'); el.style.background = '#eef2f6'; }
-              });
-              const msgEl = document.getElementById('contact-auth-msg');
-              if (msgEl) {
-                msgEl.style.display = 'block';
-                msgEl.style.color = '#166534';
-                msgEl.innerText = '✅ Edited and saved';
-              }
+                document.getElementById('otp-verify-row').style.display = 'none';
+                const ctrl = document.getElementById('contact-verify-controls') || document.getElementById('contact-edit-fields');
+                if (ctrl) ctrl.style.display = 'none';
 
-              const gate = document.getElementById('req-register-gate');
-              const form = document.getElementById('req-submit-form');
-              if (gate) gate.style.display = 'none';
-              if (form) form.style.display = 'block';
-              if (typeof window.loadUserRequests === 'function') window.loadUserRequests();
-            };
+                ['reg-email-input', 'reg-phone-input'].forEach(id => {
+                  const el = document.getElementById(id);
+                  if (el) { el.setAttribute('readonly', 'readonly'); el.style.background = '#eef2f6'; }
+                });
+
+                // Move message element outside hidden controls into #settings-contact-box so it shows immediately
+                const box = document.getElementById('settings-contact-box');
+                const msgEl = document.getElementById('contact-auth-msg');
+                if (msgEl) {
+                  if (box && msgEl.parentElement !== box) box.appendChild(msgEl);
+                  msgEl.style.display = 'block';
+                  msgEl.style.marginTop = '6px';
+                  msgEl.style.color = '#166534';
+                  msgEl.innerText = '✅ Edited and saved';
+                }
+
+                const gate = document.getElementById('req-register-gate');
+                const form = document.getElementById('req-submit-form');
+                if (gate) gate.style.display = 'none';
+                if (form) form.style.display = 'block';
+                if (typeof window.loadUserRequests === 'function') window.loadUserRequests();
+              };
+
 
 
             function escHtml(str) {
