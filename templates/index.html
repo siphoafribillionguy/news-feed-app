@@ -9947,36 +9947,66 @@
     </script>
 
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
-          document.querySelectorAll('form[action*="story"]').forEach(storyForm => {
-            storyForm.addEventListener('submit', async e => {
-              e.preventDefault();
-              const btn = storyForm.querySelector('button[type="submit"]');
-              if (btn) btn.disabled = true;
+      document.addEventListener('submit', async e => {
+        const storyForm = e.target;
+        if (!storyForm || storyForm.tagName !== 'FORM') return;
+        const action = (storyForm.getAttribute('action') || '').toLowerCase();
+        if (!action.includes('story')) return;
 
-              try {
-                const res = await fetch(storyForm.action, {
-                  method: 'POST',
-                  headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                  body: new FormData(storyForm)
-                });
-                if (!res.ok) throw new Error('Story upload failed');
+        e.preventDefault();
+        e.stopImmediatePropagation();
 
-                storyForm.reset();
-                const html = await (await fetch(window.location.href)).text();
-                const doc = new DOMParser().parseFromString(html, 'text/html');
-                const oldStories = document.querySelector('.stories-bar, .stories-row, .stories-container, #stories-strip');
-                const newStories = doc.querySelector('.stories-bar, .stories-row, .stories-container, #stories-strip');
-                if (oldStories && newStories) oldStories.innerHTML = newStories.innerHTML;
-              } catch (err) {
-                alert('Could not upload story. Please try again.');
-              } finally {
-                if (btn) btn.disabled = false;
-              }
-            });
+        const btn = storyForm.querySelector('button[type="submit"]');
+        const origText = btn ? btn.innerText : 'Share Story (24h)';
+        const origBg = btn ? btn.style.background : '';
+
+        if (btn) {
+          btn.disabled = true;
+          btn.innerText = 'Posting...';
+        }
+
+        try {
+          const res = await fetch(storyForm.action, {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            body: new FormData(storyForm)
           });
-        });
-      </script>
+          if (!res.ok) throw new Error('Story upload failed');
+
+          // Change button text to "Story Posted!"
+          if (btn) {
+            btn.innerText = 'Story Posted!';
+            btn.style.background = '#16a34a';
+          }
+
+          // Refresh stories strip silently without reloading the page
+          const html = await (await fetch(window.location.href)).text();
+          const doc = new DOMParser().parseFromString(html, 'text/html');
+          const oldStories = document.querySelector('.stories-bar, .stories-row, .stories-container, #stories-strip');
+          const newStories = doc.querySelector('.stories-bar, .stories-row, .stories-container, #stories-strip');
+          if (oldStories && newStories) oldStories.innerHTML = newStories.innerHTML;
+
+          // Close the modal after 2 seconds and reset the form
+          setTimeout(() => {
+            const modal = storyForm.closest('.modal, .modal-bg, [id*="story-modal" i], [id*="storyModal" i], [id*="story" i]');
+            if (modal && modal !== storyForm) modal.style.display = 'none';
+            storyForm.reset();
+            if (btn) {
+              btn.disabled = false;
+              btn.innerText = origText;
+              btn.style.background = origBg;
+            }
+          }, 2000);
+        } catch (err) {
+          if (btn) {
+            btn.disabled = false;
+            btn.innerText = origText;
+          }
+          alert('Could not upload story. Please try again.');
+        }
+      }, true);
+    </script>
+
 
       <script>
           document.addEventListener('DOMContentLoaded', () => {
