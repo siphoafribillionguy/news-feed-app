@@ -1646,6 +1646,8 @@
         </div>
 
         <!-- User Settings, Security & Social Hub Card -->
+        {% if current_user.is_authenticated %}
+
         <div id="account-settings-card" class="card" style="padding: 14px; margin-bottom: 14px; border-top: 3px solid #0866ff; text-align: left;">
           <!-- Header + Theme Icons (Light, Dark, Royal) + Invite Friend Icon -->
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 10px;">
@@ -1806,6 +1808,7 @@
           </div>
           <div id="settings-feedback-msg" style="margin-top: 6px; font-size: 11.5px; font-weight: 700; color: #0866ff; text-align: center;"></div>
         </div>
+        {% endif %}
 
 
         <!-- Wildlife Scripture Reflection Card (Pure Bright Wildlife Background) ok -->
@@ -1842,6 +1845,8 @@
 
 
         
+        <!-- Map card -->
+        {% if current_user.is_authenticated %}
 
         <div class="card" style="padding: 12px; margin-bottom: 14px; border-top: 3px solid #0866ff;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px;">
@@ -1882,6 +1887,7 @@
             <div id="feed-map" style="width: 100%; height: 225px; z-index: 1;"></div>
           </div>
         </div>
+        {% endif %}
 
         
         {% if current_user.is_authenticated and current_user.is_admin %}
@@ -10408,6 +10414,53 @@
           }, true);
         })();
       </script>
-   
+      <script>
+        document.addEventListener('submit', async e => {
+          const form = e.target;
+          if (!form || form.tagName !== 'FORM') return;
+          const action = (form.getAttribute('action') || '').toLowerCase();
+          const isPostEdit = (action.includes('/edit') || action.includes('update_post')) && !action.includes('event');
+          if (!isPostEdit) return;
+
+          e.preventDefault();
+          e.stopImmediatePropagation();
+
+          const submitBtn = form.querySelector('button[type="submit"]');
+          const origLabel = submitBtn ? submitBtn.innerText : '';
+          if (submitBtn) { submitBtn.disabled = true; submitBtn.innerText = 'Saving...'; }
+
+          try {
+            const res = await fetch(form.action, {
+              method: form.method || 'POST',
+              headers: { 'X-Requested-With': 'XMLHttpRequest' },
+              body: new FormData(form)
+            });
+            if (!res.ok) throw new Error('Edit failed');
+            const data = await res.json().catch(() => ({}));
+
+            // Close any open edit modal or inline edit box
+            const modal = form.closest('.modal, .modal-bg, [id*="edit-modal" i]');
+            if (modal) modal.style.display = 'none';
+
+            // Refresh only that single post card in place without reloading the page
+            const postId = data.post_id || (action.match(/\/(\d+)/) || [])[1];
+            const oldCard = postId ? document.getElementById(`post-${postId}`) : form.closest('[id^="post-"], .post-card, .post');
+            if (oldCard && oldCard.id) {
+              const html = await (await fetch(window.location.href)).text();
+              const doc = new DOMParser().parseFromString(html, 'text/html');
+              const freshCard = doc.getElementById(oldCard.id);
+              if (freshCard) oldCard.replaceWith(freshCard);
+            } else if (oldCard && data.content) {
+              const textBox = oldCard.querySelector('.post-content, [id^="post-body-"], p');
+              if (textBox) textBox.innerText = data.content;
+            }
+          } catch (err) {
+            alert('Could not save post changes. Please try again.');
+          } finally {
+            if (submitBtn) { submitBtn.disabled = false; submitBtn.innerText = origLabel; }
+          }
+        }, true);
+      </script>
+
 </body>
 </html>

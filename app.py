@@ -732,6 +732,8 @@ def edit_post(post_id):
     if new_content or post.image_filename:
         post.content = new_content
         db.session.commit()
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return jsonify({'status': 'ok', 'post_id': post.id, 'content': post.content})
     return redirect(url_for('feed') + f'#post-{post.id}')
 
 @app.route('/delete/<int:post_id>', methods=['POST', 'GET'])
