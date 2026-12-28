@@ -618,7 +618,7 @@
                 <form method="POST" enctype="multipart/form-data" id="create-post-form">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-                    <div class="composer-top">
+                    <div style="display-flex;" class="composer-top">
                         {% if current_user.avatar_url %}
                             <img src="{{ current_user.avatar_url }}" alt="{{ current_user.username }}" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 1px solid #e4e6eb;">
                         {% else %}
@@ -640,16 +640,13 @@
                     </select>
 
                     <!-- LIVE POST PREVIEW -->
-                    <div id="preview-box" class="preview-box">
+                    <div style="display: none;" id="preview-box" class="preview-box">
                         <div class="preview-header">
                             <span>POST PREVIEW</span>
                             <span style="font-weight:400;">Edit text above before posting</span>
                         </div>
                         <p id="preview-text" class="preview-text" style="display:none;"></p>
-                        <!--<div id="preview-img-wrap" class="preview-img-wrap" style="display:none;">
-                            <button type="button" class="remove-photo-btn" onclick="clearPhoto()" title="Remove photo">&times;</button>
-                            <img id="preview-img" class="preview-img" src="" alt="Preview">
-                        </div>-->
+                        
                         <div id="preview-container" style="display: none; position: relative; margin-top: 10px;">
                             <img id="preview-img" src="" style="display: none; width: 100%; border-radius: 8px; max-height: 360px; object-fit: cover;">
                             <video id="preview-video" controls playsinline style="display: none; width: 100%; border-radius: 8px; max-height: 360px; background: #000;"></video>
@@ -670,18 +667,7 @@
                         
 
                     </div>
-                    <!--<div class="composer-footer">
-                         Option A: Wrap the hidden input inside the label (works even without matching IDs) 
-                        <label class="icon-tap" title="Add Photo" aria-label="Add Photo" style="color: #45bd62;">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                            <input type="file" name="image" accept="image/*" onchange="previewPostImage(this)">
-                        </label>
-
-                         Publish Post Icon 
-                        <button type="submit" class="icon-tap icon-tap-primary" title="Publish Post" aria-label="Publish Post">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
-                        </button>
-                    </div>-->
+                    
 
 
                 </form>
