@@ -173,12 +173,33 @@
     const isAdmin = {{ 'true' if (current_user.is_authenticated and current_user.is_admin) else 'false' }};
     const CSRF = '{{ csrf_token() }}';
 
+    
+
     const layers = {
-      street: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }),
-      satellite: L.tileLayer('https://arcgisonline.com{z}/{y}/{x}', { maxZoom: 19, attribution: '© Esri' }),
-      contour: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17, attribution: '© OpenTopoMap' }),
-      dark: L.tileLayer('https://{s}about:sanitized{z}/{x}/{y}{r}.png', { maxZoom: 19, attribution: '© CARTO' })
+      street: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        maxNativeZoom: 18,
+        attribution: '© OpenStreetMap'
+      }),
+      satellite: L.tileLayer('https://arcgisonline.com{z}/{y}/{x}', {
+        maxZoom: 19,
+        maxNativeZoom: 18,
+        attribution: '© Esri'
+      }),
+      contour: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        maxNativeZoom: 17,
+        attribution: '© OpenTopoMap'
+      }),
+      dark: L.tileLayer('https://{s}about:sanitized{z}/{x}/{y}.png', {
+        subdomains: 'abcd',
+        maxZoom: 19,
+        maxNativeZoom: 18,
+        attribution: '© CARTO'
+      })
     };
+
+
 
     const map = L.map('world-map', { center: L.latLng(fallbackLat, fallbackLng), zoom: 13, layers: [layers.street] });
     let activeLayer = layers.street, connectLine = null, myCoords = null, liveAdmin = null, userMarkers = {}, prevCoords = {}, latestEtaText = '', lastChatCount = 0;
