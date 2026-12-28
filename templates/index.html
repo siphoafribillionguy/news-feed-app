@@ -1671,7 +1671,7 @@
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
               </button>
             </div>
-
+          </div>
             {% if current_user.is_authenticated %}
             {% set saved_em = current_user.contact_email or current_user.email or '' %}
             {% set saved_ph = current_user.phone or '' %}
@@ -1729,7 +1729,7 @@
 
 
 
-          </div>
+          
 
           <!-- App Language Selector Row -->
           <div style="display: flex; gap: 6px; align-items: center; margin-bottom: 10px;">
