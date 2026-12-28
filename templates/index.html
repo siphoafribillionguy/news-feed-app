@@ -9901,7 +9901,7 @@
         const setPreviewParentBlock = () => {
           postForm.querySelectorAll('[id*="preview" i], [class*="preview" i]').forEach(el => {
             if (el.parentElement && el.parentElement !== postForm) {
-              el.parentElement.style.display = 'block';
+              el.parentElement.style.display = 'flex';
               el.parentElement.style.width = '100%';
             }
           });
