@@ -47,12 +47,13 @@
   </style>
   <style>
     html, body { position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden; background: #ffffff; color: #050505; display: flex; flex-direction: column; }
-    .sa-audio-box { display: flex; align-items: center; gap: 8px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 16px; padding: 7px 10px; width: 100%; max-width: 290px; box-sizing: border-box; }
-    .sa-audio-play { width: 32px; height: 32px; border-radius: 50%; border: none; background: #0866ff; color: #fff; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; }
-    .sa-audio-seek { flex: 1; min-width: 70px; accent-color: #0866ff; height: 4px; cursor: pointer; }
-    .sa-audio-time { font-size: 10.5px; font-weight: 800; color: #1e3a8a; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    
+    .sa-audio-box { display: flex; align-items: center; gap: 8px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 16px; padding: 6px 10px; width: 100%; max-width: 280px; box-sizing: border-box; }
+    .sa-audio-play { width: 30px; height: 30px; border-radius: 50%; border: none; background: #0084ff; color: #fff; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; font-size: 12px; }
+    .sa-audio-seek { flex: 1; min-width: 70px; accent-color: #0084ff; height: 4px; cursor: pointer; }
+    .sa-audio-time { font-size: 10px; font-weight: 800; color: #1e3a8a; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .sa-audio-speed { border: none; background: #dbeafe; color: #1d4ed8; font-size: 10px; font-weight: 800; border-radius: 8px; padding: 3px 6px; cursor: pointer; }
-    .sa-emoji-drawer { position: absolute; bottom: 100%; left: 0; margin-bottom: 6px; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 22px; padding: 6px 10px; box-shadow: 0 10px 26px rgba(15,23,42,0.22); display: none; gap: 8px; flex-wrap: wrap; max-width: 260px; z-index: 2000; }
+    .sa-emoji-drawer { position: absolute; bottom: 100%; left: 0; margin-bottom: 5px; background: #fff; border: 1px solid #cbd5e1; border-radius: 20px; padding: 6px 10px; box-shadow: 0 10px 24px rgba(15,23,42,0.22); display: none; gap: 7px; flex-wrap: wrap; max-width: 250px; z-index: 2500; }
 
   </style>
 </head>
@@ -170,15 +171,14 @@
 
       <label id="btn-tool-doc" class="fb-icon" style="width: 30px; height: 30px;" title="Attach Document (PDF, Word, TXT)">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
-        <input type="file" id="inp-doc-file" accept=".pdf,.doc,.docx,.txt,.ppt,.pptx,.xls,.xlsx" onchange="handleMediaPick(this, 'doc')" style="display: none;">
+        <input type="file" id="inp-doc-file" accept="application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,.pdf,.doc,.docx,.txt,.ppt,.pptx,.xls,.xlsx" onchange="handleMediaPick(this, 'doc')" style="display: none;">
       </label>
 
-      {% if current_user.is_admin %}
-      <label id="btn-tool-media" class="fb-icon" style="width: 30px; height: 30px;" title="Admin: Attach Photo or Video">
+      <label id="btn-tool-media" class="fb-icon" style="width: 30px; height: 30px;" title="Attach Photo">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-        <input type="file" id="inp-admin-file" accept="image/*,video/*" onchange="handleMediaPick(this, 'media')" style="display: none;">
+        <input type="file" id="inp-admin-file" accept="image/jpeg,image/png,image/webp" onchange="handleMediaPick(this, 'media')" style="display: none;">
       </label>
-      {% endif %}
+
 
       <button type="button" id="voice-rec-btn" onclick="toggleVoiceNoteRecord()" class="fb-icon" style="width: 30px; height: 30px;" title="Record Voice Note">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
@@ -291,6 +291,19 @@
     <!-- Searchable Emoji Grid -->
     <div id="emoji-grid-box" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; max-height: 165px; overflow-y: auto; text-align: center; font-size: 22px; padding: 2px;"></div>
   </div>
+</div>
+
+  <!-- Full-Screen Image & Document Viewer Modal -->
+<div id="study-media-modal" style="display: none; position: fixed; inset: 0; background: rgba(2,6,23,0.95); z-index: 10090; flex-direction: column;">
+  <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: rgba(15,23,42,0.92); color: #fff;">
+    <span id="smm-title" style="font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 52%;">Attachment</span>
+    <div style="display: flex; gap: 7px; align-items: center;">
+      <button type="button" onclick="toggleMediaZoom()" style="padding: 6px 10px; border-radius: 10px; border: 1px solid #475569; background: #1e293b; color: #fff; font-size: 11.5px; font-weight: 800; cursor: pointer;">🔍 Zoom</button>
+      <a id="smm-save-btn" href="#" download style="padding: 6px 11px; border-radius: 10px; background: #0084ff; color: #fff; text-decoration: none; font-size: 11.5px; font-weight: 800;">⬇️ Save</a>
+      <button type="button" onclick="closeStudyMediaModal()" style="width: 30px; height: 30px; border-radius: 50%; border: none; background: #dc2626; color: #fff; font-weight: 900; cursor: pointer;">✕</button>
+    </div>
+  </div>
+  <div id="smm-body" style="flex: 1; display: flex; align-items: center; justify-content: center; overflow: auto; padding: 14px;"></div>
 </div>
 
 <script>
@@ -822,223 +835,194 @@
     }
   });
 </script>
-<div id="study-media-modal" style="display: none; position: fixed; inset: 0; background: rgba(2,6,23,0.95); z-index: 10090; flex-direction: column;">
-  <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: rgba(15,23,42,0.9); color: #fff;">
-    <span id="smm-title" style="font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55%;">Attachment</span>
-    <div style="display: flex; gap: 8px; align-items: center;">
-      <button type="button" onclick="toggleMediaZoom()" title="Zoom" style="padding: 6px 10px; border-radius: 10px; border: 1px solid #475569; background: #1e293b; color: #fff; font-size: 11.5px; font-weight: 800; cursor: pointer;">🔍 Zoom</button>
-      <a id="smm-save-btn" href="#" download style="padding: 6px 11px; border-radius: 10px; background: #0866ff; color: #fff; text-decoration: none; font-size: 11.5px; font-weight: 800;">⬇️ Save</a>
-      <button type="button" onclick="closeStudyMediaModal()" style="width: 30px; height: 30px; border-radius: 50%; border: none; background: #dc2626; color: #fff; font-weight: 900; cursor: pointer;">✕</button>
-    </div>
-  </div>
-  <div id="smm-body" style="flex: 1; display: flex; align-items: center; justify-content: center; overflow: auto; padding: 14px;"></div>
-</div>
-<script>
-  window.buildSaAudioPlayer = function(src, autoPlay) {
-    const wrap = document.createElement('div');
-    wrap.className = 'sa-audio-box';
-    const audio = new Audio(src);
-    audio.preload = 'metadata';
 
-    const playBtn = document.createElement('button');
-    playBtn.type = 'button';
-    playBtn.className = 'sa-audio-play';
-    playBtn.innerHTML = '▶';
-
-    const seek = document.createElement('input');
-    seek.type = 'range';
-    seek.className = 'sa-audio-seek';
-    seek.min = 0; seek.max = 100; seek.value = 0;
-
-    const timeLbl = document.createElement('span');
-    timeLbl.className = 'sa-audio-time';
-    timeLbl.innerText = '0:00';
-
-    const spdBtn = document.createElement('button');
-    spdBtn.type = 'button';
-    spdBtn.className = 'sa-audio-speed';
-    spdBtn.innerText = '1x';
-    const speeds = [1, 1.5, 2];
-    let sIdx = 0;
-
-    const fmt = s => isFinite(s) ? `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}` : '0:00';
-    audio.addEventListener('loadedmetadata', () => { timeLbl.innerText = `0:00 / ${fmt(audio.duration)}`; });
-    audio.addEventListener('timeupdate', () => {
-      if (audio.duration) seek.value = (audio.currentTime / audio.duration) * 100;
-      timeLbl.innerText = `${fmt(audio.currentTime)} / ${fmt(audio.duration)}`;
-    });
-    audio.addEventListener('ended', () => { playBtn.innerHTML = '▶'; seek.value = 0; });
-
-    // Scrub left and right smoothly
-    seek.addEventListener('input', () => {
-      if (audio.duration) audio.currentTime = (seek.value / 100) * audio.duration;
-    });
-
-    playBtn.addEventListener('click', () => {
-      if (audio.paused) { audio.play(); playBtn.innerHTML = '⏸'; }
-      else { audio.pause(); playBtn.innerHTML = '▶'; }
-    });
-
-    spdBtn.addEventListener('click', () => {
-      sIdx = (sIdx + 1) % speeds.length;
-      audio.playbackRate = speeds[sIdx];
-      spdBtn.innerText = speeds[sIdx] + 'x';
-    });
-
-    wrap.append(playBtn, seek, timeLbl, spdBtn);
-    if (autoPlay) {
-      audio.play().then(() => { playBtn.innerHTML = '⏸'; }).catch(() => {});
-    }
-    return wrap;
-  };
-
-  document.addEventListener('DOMContentLoaded', () => {
-    // Restrict file inputs to static photos only (block GIFs and videos)
-    document.querySelectorAll('input[type="file"]').forEach(inp => {
-      if (!(inp.accept || '').includes('audio')) {
-        inp.setAttribute('accept', 'image/jpeg,image/png,image/webp');
-      }
-      inp.addEventListener('change', () => {
-        const f = inp.files && inp.files[0];
-        if (!f) return;
-        if (f.type === 'image/gif' || f.type.startsWith('video/') || /\.(gif|mp4|mov|webm|avi)$/i.test(f.name)) {
-          alert('Only photos (JPG, PNG, WEBP) are allowed in Bible Study. GIFs and videos are disabled.');
-          inp.value = '';
-          return;
-        }
-        const prevBox = document.querySelector('[id*="preview" i], [class*="preview" i]');
-        if (prevBox && f.type.startsWith('image/')) {
-          prevBox.style.display = 'block';
-          const img = prevBox.querySelector('img') || document.createElement('img');
-          img.src = URL.createObjectURL(f);
-          img.style.cssText = 'max-width:100%;max-height:190px;border-radius:12px;display:block;margin-bottom:6px;object-fit:contain;';
-          if (!img.parentElement) prevBox.prepend(img);
-        }
-      });
-    });
-
-    // Auto-upgrade any <audio> inside the preview bar to the scrubbable auto-play player
-    new MutationObserver(() => {
-      const prevBox = document.querySelector('[id*="preview" i], [class*="preview" i]');
-      if (!prevBox) return;
-      prevBox.querySelectorAll('audio').forEach(aud => {
-        const src = aud.currentSrc || aud.src || aud.querySelector('source')?.src;
-        if (!src || aud.dataset.upgraded) return;
-        aud.dataset.upgraded = '1';
-        aud.replaceWith(window.buildSaAudioPlayer(src, true));
-      });
-    }).observe(document.body, { childList: true, subtree: true });
-  });
-</script>
 <script>
   (function() {
     const CSRF = '{{ csrf_token() }}';
     let zoomed = false;
 
+    // 1. Shared Scrubbable Audio Player (used in BOTH #live-send-preview and #chat-feed)
+    window.buildSaAudioPlayer = function(src, autoPlay) {
+      const wrap = document.createElement('div');
+      wrap.className = 'sa-audio-box';
+      const audio = new Audio(src);
+      audio.preload = 'metadata';
+
+      const playBtn = document.createElement('button');
+      playBtn.type = 'button'; playBtn.className = 'sa-audio-play'; playBtn.innerHTML = '▶';
+
+      const seek = document.createElement('input');
+      seek.type = 'range'; seek.className = 'sa-audio-seek'; seek.min = 0; seek.max = 100; seek.value = 0;
+
+      const timeLbl = document.createElement('span');
+      timeLbl.className = 'sa-audio-time'; timeLbl.innerText = '0:00';
+
+      const spdBtn = document.createElement('button');
+      spdBtn.type = 'button'; spdBtn.className = 'sa-audio-speed'; spdBtn.innerText = '1x';
+      const speeds = [1, 1.5, 2]; let sIdx = 0;
+
+      const fmt = s => isFinite(s) ? `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}` : '0:00';
+      audio.addEventListener('loadedmetadata', () => { timeLbl.innerText = `0:00 / ${fmt(audio.duration)}`; });
+      audio.addEventListener('timeupdate', () => {
+        if (audio.duration) seek.value = (audio.currentTime / audio.duration) * 100;
+        timeLbl.innerText = `${fmt(audio.currentTime)} / ${fmt(audio.duration)}`;
+      });
+      audio.addEventListener('ended', () => { playBtn.innerHTML = '▶'; seek.value = 0; });
+      seek.addEventListener('input', () => { if (audio.duration) audio.currentTime = (seek.value / 100) * audio.duration; });
+      playBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        if (audio.paused) { audio.play(); playBtn.innerHTML = '⏸'; } else { audio.pause(); playBtn.innerHTML = '▶'; }
+      });
+      spdBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        sIdx = (sIdx + 1) % speeds.length;
+        audio.playbackRate = speeds[sIdx];
+        spdBtn.innerText = speeds[sIdx] + 'x';
+      });
+
+      wrap.append(playBtn, seek, timeLbl, spdBtn);
+      if (autoPlay) audio.play().then(() => { playBtn.innerHTML = '⏸'; }).catch(() => {});
+      return wrap;
+    };
+
+    // 2. Block GIFs/videos and show Photo preview inside #live-send-preview
+    const mediaInp = document.getElementById('inp-admin-file');
+    if (mediaInp) {
+      mediaInp.addEventListener('change', () => {
+        const f = mediaInp.files && mediaInp.files[0];
+        if (!f) return;
+        if (f.type === 'image/gif' || f.type.startsWith('video/') || /\.(gif|mp4|mov|webm|avi)$/i.test(f.name)) {
+          alert('Only static photos (JPG, PNG, WEBP) are allowed. GIFs and videos are disabled.');
+          mediaInp.value = '';
+          return;
+        }
+        const prevWrap = document.getElementById('live-send-preview');
+        const bubble = document.getElementById('preview-bubble-box');
+        if (prevWrap && bubble) {
+          prevWrap.style.display = 'flex';
+          const img = document.createElement('img');
+          img.src = URL.createObjectURL(f);
+          img.style.cssText = 'max-width:100%;max-height:165px;border-radius:12px;display:block;margin-bottom:4px;';
+          bubble.prepend(img);
+        }
+      }, true);
+    }
+
+    // 3. Clear typed text & attached verse when clicking #live-send-preview's X button
+    const origClear = window.clearPendingAttachment;
+    window.clearPendingAttachment = function() {
+      if (typeof origClear === 'function') origClear();
+      const msgInp = document.getElementById('msg-input');
+      if (msgInp) { msgInp.value = ''; msgInp.style.height = 'auto'; }
+      const vBar = document.getElementById('verse-suggest-bar');
+      if (vBar) vBar.style.display = 'none';
+      const prevWrap = document.getElementById('live-send-preview');
+      const bubble = document.getElementById('preview-bubble-box');
+      if (bubble) bubble.innerHTML = '';
+      if (prevWrap) prevWrap.style.display = 'none';
+    };
+
+    // 4. Full-Screen Image & Document Modal
     window.openStudyMediaModal = (url, title, isImg) => {
       const modal = document.getElementById('study-media-modal');
       const body = document.getElementById('smm-body');
       const saveBtn = document.getElementById('smm-save-btn');
       document.getElementById('smm-title').innerText = title || 'Attachment';
       saveBtn.href = url;
-      saveBtn.setAttribute('download', title || 'sa-feed-media');
+      saveBtn.setAttribute('download', title || 'sa-feed-file');
       zoomed = false;
-
-      if (isImg) {
-        body.innerHTML = `<img id="smm-img" src="${url}" style="max-width:100%;max-height:84dvh;border-radius:10px;transition:transform 0.2s ease;">`;
-      } else {
-        body.innerHTML = `<iframe src="${url}" style="width:100%;height:82dvh;border:none;border-radius:10px;background:#fff;"></iframe>`;
-      }
+      body.innerHTML = isImg
+        ? `<img id="smm-img" src="${url}" style="max-width:100%;max-height:84dvh;border-radius:10px;transition:transform 0.2s ease;">`
+        : `<iframe src="${url}" style="width:100%;height:82dvh;border:none;border-radius:10px;background:#fff;"></iframe>`;
       modal.style.display = 'flex';
     };
-
     window.toggleMediaZoom = () => {
       const img = document.getElementById('smm-img');
-      if (!img) return;
-      zoomed = !zoomed;
-      img.style.transform = zoomed ? 'scale(1.85)' : 'scale(1)';
+      if (img) { zoomed = !zoomed; img.style.transform = zoomed ? 'scale(1.85)' : 'scale(1)'; }
     };
-
     window.closeStudyMediaModal = () => {
       document.getElementById('study-media-modal').style.display = 'none';
       document.getElementById('smm-body').innerHTML = '';
     };
 
-    function enhanceChatMessages() {
+    // 5. Upgrade #preview-bubble-box audio (auto-play) + #chat-feed bubbles (audio, fullscreen, 3 emojis, ✓/✓✓ ticks)
+    function syncStudyUi() {
+      const prevBubble = document.getElementById('preview-bubble-box');
+      if (prevBubble) {
+        prevBubble.querySelectorAll('audio').forEach(aud => {
+          const src = aud.currentSrc || aud.src || aud.querySelector('source')?.src;
+          if (src && !aud.dataset.upgraded) { aud.dataset.upgraded = '1'; aud.replaceWith(window.buildSaAudioPlayer(src, true)); }
+        });
+      }
+
+      const feed = document.getElementById('chat-feed');
+      if (!feed) return;
       const msgIds = [];
-      document.querySelectorAll('[data-msg-id], [id^="msg-"], [id^="study-msg-"]').forEach(msg => {
-        const mid = msg.dataset.msgId || (msg.id.match(/\d+/) || [])[0];
+
+      Array.from(feed.children).forEach(msg => {
+        const mid = msg.dataset.msgId || (msg.id && (msg.id.match(/\d+/) || [])[0]);
         if (mid) msgIds.push(mid);
 
-        // 1. Replace native <audio> in chat with identical custom scrubbable player
+        // Same audio player CSS in chat
         msg.querySelectorAll('audio').forEach(aud => {
           const src = aud.currentSrc || aud.src || aud.querySelector('source')?.src;
-          if (!src || aud.dataset.upgraded) return;
-          aud.dataset.upgraded = '1';
-          aud.replaceWith(window.buildSaAudioPlayer(src, false));
+          if (src && !aud.dataset.upgraded) { aud.dataset.upgraded = '1'; aud.replaceWith(window.buildSaAudioPlayer(src, false)); }
         });
 
-        // 2. Open chat images & files in full-screen modal
-        msg.querySelectorAll('img:not(.avatar):not([width="28"]):not([width="32"]):not([width="36"])').forEach(img => {
-          if (img.dataset.modalBound) return;
-          img.dataset.modalBound = '1';
-          img.style.cursor = 'zoom-in';
-          img.addEventListener('click', () => window.openStudyMediaModal(img.src, 'Study Photo', true));
+        // Open chat photos & documents in full-screen modal
+        msg.querySelectorAll('img').forEach(img => {
+          if (img.clientWidth > 44 && !img.dataset.modalBound) {
+            img.dataset.modalBound = '1';
+            img.style.cursor = 'zoom-in';
+            img.addEventListener('click', e => { e.stopPropagation(); window.openStudyMediaModal(img.src, 'Bible Study Photo', true); });
+          }
         });
         msg.querySelectorAll('a[href*="/uploads/"], a[href*="/static/"]').forEach(link => {
-          if (link.dataset.modalBound) return;
-          link.dataset.modalBound = '1';
-          link.addEventListener('click', e => {
-            e.preventDefault();
-            const isImg = /\.(jpg|jpeg|png|webp)$/i.test(link.href);
-            window.openStudyMediaModal(link.href, link.innerText.trim() || 'Study File', isImg);
-          });
+          if (!link.dataset.modalBound) {
+            link.dataset.modalBound = '1';
+            link.addEventListener('click', e => {
+              e.preventDefault(); e.stopPropagation();
+              window.openStudyMediaModal(link.href, link.innerText.trim() || 'Study Document', /\.(jpg|jpeg|png|webp)$/i.test(link.href));
+            });
+          }
         });
 
-        // 3. Keep only 3 emojis visible below message; reveal rest on long-press
+        // 3 visible emojis below message + long-press drawer for the rest
         if (!msg.dataset.emojiWired) {
           msg.dataset.emojiWired = '1';
           msg.style.position = 'relative';
-          const emojiBtns = Array.from(msg.querySelectorAll('button[onclick*="react" i], .emoji-btn'));
-          if (emojiBtns.length > 3) {
+          const btns = Array.from(msg.querySelectorAll('button[onclick*="react" i], .emoji-btn'));
+          if (btns.length > 3) {
             const drawer = document.createElement('div');
             drawer.className = 'sa-emoji-drawer';
-            emojiBtns.slice(3).forEach(b => drawer.appendChild(b));
+            btns.slice(3).forEach(b => drawer.appendChild(b));
             msg.appendChild(drawer);
-
-            let pressTimer = null;
-            const startPress = () => {
-              pressTimer = setTimeout(() => {
-                document.querySelectorAll('.sa-emoji-drawer').forEach(d => { d.style.display = 'none'; });
-                drawer.style.display = 'flex';
-              }, 480);
-            };
-            const cancelPress = () => clearTimeout(pressTimer);
-            msg.addEventListener('touchstart', startPress, { passive: true });
-            msg.addEventListener('touchend', cancelPress);
-            msg.addEventListener('mousedown', startPress);
-            msg.addEventListener('mouseup', cancelPress);
-            msg.addEventListener('mouseleave', cancelPress);
+            let timer = null;
+            const start = () => { timer = setTimeout(() => { document.querySelectorAll('.sa-emoji-drawer').forEach(d => { d.style.display = 'none'; }); drawer.style.display = 'flex'; }, 450); };
+            const cancel = () => clearTimeout(timer);
+            msg.addEventListener('touchstart', start, { passive: true });
+            msg.addEventListener('touchend', cancel);
+            msg.addEventListener('mousedown', start);
+            msg.addEventListener('mouseup', cancel);
           }
         }
       });
 
-      // 4. Sync read ticks: ✓ for 1 reader, ✓✓ (blue) for 2+ readers
+      // Read receipts: ✓ (1 user) and ✓✓ blue (2+ users)
       if (msgIds.length) {
         fetch('/api/study/mark-read', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
           body: JSON.stringify({ message_ids: msgIds })
         }).then(r => r.ok ? r.json() : null).then(data => {
           if (!data || !data.counts) return;
           Object.entries(data.counts).forEach(([id, cnt]) => {
-            const el = document.querySelector(`[data-msg-id="${id}"], #msg-${id}, #study-msg-${id}`);
+            const el = feed.querySelector(`[data-msg-id="${id}"], [id$="-${id}"]`);
             if (!el) return;
             let tick = el.querySelector('.sa-read-ticks');
             if (!tick) {
               tick = document.createElement('span');
               tick.className = 'sa-read-ticks';
-              tick.style.cssText = 'font-size:10.5px;font-weight:900;margin-left:5px;';
+              tick.style.cssText = 'font-size:11px;font-weight:900;margin-left:5px;';
               el.appendChild(tick);
             }
             tick.innerText = cnt >= 2 ? '✓✓' : '✓';
@@ -1049,15 +1033,14 @@
     }
 
     document.addEventListener('click', e => {
-      if (!e.target.closest('.sa-emoji-drawer')) {
-        document.querySelectorAll('.sa-emoji-drawer').forEach(d => { d.style.display = 'none'; });
-      }
+      if (!e.target.closest('.sa-emoji-drawer')) document.querySelectorAll('.sa-emoji-drawer').forEach(d => { d.style.display = 'none'; });
     });
 
-    document.addEventListener('DOMContentLoaded', enhanceChatMessages);
-    new MutationObserver(enhanceChatMessages).observe(document.body, { childList: true, subtree: true });
+    document.addEventListener('DOMContentLoaded', syncStudyUi);
+    new MutationObserver(syncStudyUi).observe(document.body, { childList: true, subtree: true });
   })();
 </script>
+
 
 
 </body>
