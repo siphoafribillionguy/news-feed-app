@@ -72,8 +72,13 @@ limiter = Limiter(
 )
 
 # 4. Add Browser Security Headers
+
+
 @app.after_request
 def add_security_headers(response):
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        from flask import session
+        session.pop('_flashes', None)
     response.headers['X-Content-Type-Options'] = 'nosniff'
     response.headers['X-Frame-Options'] = 'SAMEORIGIN'
     response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
