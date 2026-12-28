@@ -836,7 +836,7 @@
   });
 </script>
 
-<script>
+<!--<script>
   (function() {
     const CSRF = '{{ csrf_token() }}';
     let zoomed = false;
@@ -1039,8 +1039,265 @@
     document.addEventListener('DOMContentLoaded', syncStudyUi);
     new MutationObserver(syncStudyUi).observe(document.body, { childList: true, subtree: true });
   })();
-</script>
+</script>-->
 
+<script>
+  (function() {
+    const CSRF = '{{ csrf_token() }}';
+    let zoomed = false;
+    window._saPendingImg = null;
+    window._saPendingAudio = null;
+
+    // 1. Scrubbable Audio Player (Auto-plays in preview, manual in chat)
+    window.buildSaAudioPlayer = function(src, autoPlay) {
+      const wrap = document.createElement('div');
+      wrap.className = 'sa-audio-box';
+      const audio = new Audio(src);
+      audio.preload = 'metadata';
+
+      const playBtn = document.createElement('button');
+      playBtn.type = 'button'; playBtn.className = 'sa-audio-play'; playBtn.innerHTML = '▶';
+      const seek = document.createElement('input');
+      seek.type = 'range'; seek.className = 'sa-audio-seek'; seek.min = 0; seek.max = 100; seek.value = 0;
+      const timeLbl = document.createElement('span');
+      timeLbl.className = 'sa-audio-time'; timeLbl.innerText = '0:00';
+      const spdBtn = document.createElement('button');
+      spdBtn.type = 'button'; spdBtn.className = 'sa-audio-speed'; spdBtn.innerText = '1x';
+      const speeds = [1, 1.5, 2]; let sIdx = 0;
+
+      const fmt = s => isFinite(s) ? `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}` : '0:00';
+      audio.addEventListener('loadedmetadata', () => { timeLbl.innerText = `0:00 / ${fmt(audio.duration)}`; });
+      audio.addEventListener('timeupdate', () => {
+        if (audio.duration) seek.value = (audio.currentTime / audio.duration) * 100;
+        timeLbl.innerText = `${fmt(audio.currentTime)} / ${fmt(audio.duration)}`;
+      });
+      audio.addEventListener('ended', () => { playBtn.innerHTML = '▶'; seek.value = 0; });
+      seek.addEventListener('input', () => { if (audio.duration) audio.currentTime = (seek.value / 100) * audio.duration; });
+      playBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        if (audio.paused) { audio.play(); playBtn.innerHTML = '⏸'; } else { audio.pause(); playBtn.innerHTML = '▶'; }
+      });
+      spdBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        sIdx = (sIdx + 1) % speeds.length;
+        audio.playbackRate = speeds[sIdx];
+        spdBtn.innerText = speeds[sIdx] + 'x';
+      });
+
+      wrap.append(playBtn, seek, timeLbl, spdBtn);
+      if (autoPlay) audio.play().then(() => { playBtn.innerHTML = '⏸'; }).catch(() => {});
+      return wrap;
+    };
+
+    // 2. Render & Refresh #live-send-preview cleanly before sending
+    window.renderLiveSendPreview = function(autoPlayAudio) {
+      const prevWrap = document.getElementById('live-send-preview');
+      const bubble = document.getElementById('preview-bubble-box');
+      const txt = (document.getElementById('msg-input')?.value || '').trim();
+      if (!prevWrap || !bubble) return;
+
+      if (!window._saPendingImg && !window._saPendingAudio && !txt) {
+        bubble.innerHTML = '';
+        prevWrap.style.display = 'none';
+        return;
+      }
+
+      prevWrap.style.display = 'flex';
+      bubble.innerHTML = '';
+      if (window._saPendingImg) {
+        const img = document.createElement('img');
+        img.src = window._saPendingImg;
+        img.style.cssText = 'max-width:100%;max-height:170px;border-radius:12px;display:block;margin-bottom:5px;';
+        bubble.appendChild(img);
+      }
+      if (window._saPendingAudio) {
+        bubble.appendChild(window.buildSaAudioPlayer(window._saPendingAudio, autoPlayAudio));
+      }
+      if (txt) {
+        const p = document.createElement('div');
+        p.innerText = txt;
+        bubble.appendChild(p);
+      }
+    };
+
+    // Intercept recorded voice-note Blobs automatically so they preview & auto-play
+    const origCreateObjUrl = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = function(obj) {
+      const url = origCreateObjUrl(obj);
+      if (obj && obj.type && obj.type.startsWith('audio/')) {
+        window._saPendingAudio = url;
+        setTimeout(() => window.renderLiveSendPreview(true), 60);
+      }
+      return url;
+    };
+
+    // Capture picked Photo & block GIFs/videos
+    const mediaInp = document.getElementById('inp-admin-file');
+    if (mediaInp) {
+      mediaInp.addEventListener('change', () => {
+        const f = mediaInp.files && mediaInp.files[0];
+        if (!f) return;
+        if (f.type === 'image/gif' || f.type.startsWith('video/') || /\.(gif|mp4|mov|webm|avi)$/i.test(f.name)) {
+          alert('Only static photos (JPG, PNG, WEBP) are allowed. GIFs and videos are disabled.');
+          mediaInp.value = '';
+          return;
+        }
+        window._saPendingImg = origCreateObjUrl(f);
+        window.renderLiveSendPreview(false);
+      }, true);
+    }
+
+    // Keep preview synced while typing and wipe completely when cleared or sent
+    const origTyping = window.onComposerTyping;
+    window.onComposerTyping = function(el) {
+      if (typeof origTyping === 'function') origTyping(el);
+      window.renderLiveSendPreview(false);
+    };
+
+    const origClear = window.clearPendingAttachment;
+    window.clearPendingAttachment = function() {
+      if (typeof origClear === 'function') origClear();
+      window._saPendingImg = null;
+      window._saPendingAudio = null;
+      const msgInp = document.getElementById('msg-input');
+      if (msgInp) { msgInp.value = ''; msgInp.style.height = 'auto'; }
+      const vBar = document.getElementById('verse-suggest-bar');
+      if (vBar) vBar.style.display = 'none';
+      window.renderLiveSendPreview(false);
+    };
+
+    const origSend = window.sendCommunityMessage;
+    window.sendCommunityMessage = async function() {
+      if (typeof origSend === 'function') await origSend();
+      window._saPendingImg = null;
+      window._saPendingAudio = null;
+      const bubble = document.getElementById('preview-bubble-box');
+      const prevWrap = document.getElementById('live-send-preview');
+      if (bubble) bubble.innerHTML = '';
+      if (prevWrap) prevWrap.style.display = 'none';
+    };
+        // 3. Full-Screen Image & Document Viewer
+    window.openStudyMediaModal = (url, title, isImg) => {
+      const modal = document.getElementById('study-media-modal');
+      const body = document.getElementById('smm-body');
+      const saveBtn = document.getElementById('smm-save-btn');
+      document.getElementById('smm-title').innerText = title || 'Attachment';
+      saveBtn.href = url;
+      saveBtn.setAttribute('download', title || 'sa-feed-file');
+      zoomed = false;
+      body.innerHTML = isImg
+        ? `<img id="smm-img" src="${url}" style="max-width:100%;max-height:84dvh;border-radius:10px;transition:transform 0.2s ease;">`
+        : `<iframe src="${url}" style="width:100%;height:82dvh;border:none;border-radius:10px;background:#fff;"></iframe>`;
+      modal.style.display = 'flex';
+    };
+    window.toggleMediaZoom = () => {
+      const img = document.getElementById('smm-img');
+      if (img) { zoomed = !zoomed; img.style.transform = zoomed ? 'scale(1.85)' : 'scale(1)'; }
+    };
+    window.closeStudyMediaModal = () => {
+      document.getElementById('study-media-modal').style.display = 'none';
+      document.getElementById('smm-body').innerHTML = '';
+    };
+
+    function paintTick(msgEl, count) {
+      let tick = msgEl.querySelector('.sa-read-ticks');
+      if (!tick) {
+        tick = document.createElement('span');
+        tick.className = 'sa-read-ticks';
+        tick.style.cssText = 'font-size:11px;font-weight:900;margin-left:5px;display:inline-block;';
+        const meta = msgEl.querySelector('small, .msg-time, .time') || msgEl;
+        meta.appendChild(tick);
+      }
+      tick.innerText = count >= 2 ? '✓✓' : '✓';
+      tick.style.color = count >= 2 ? '#0284c7' : '#94a3b8';
+    }
+
+    // 4. Upgrade #chat-feed bubbles (audio, fullscreen modal, 3 emojis + drawer, and ✓ / ✓✓ ticks)
+    function syncStudyUi() {
+      const feed = document.getElementById('chat-feed');
+      if (!feed) return;
+      const msgIds = [];
+
+      Array.from(feed.children).forEach(msg => {
+        // Extract message ID from data attributes, element ID, or inline onclick handlers
+        let mid = msg.dataset.saMid || msg.dataset.msgId || msg.dataset.id || (msg.id && (msg.id.match(/\d+/) || [])[0]);
+        if (!mid) {
+          const fnMatch = msg.innerHTML.match(/(?:react|Reaction|delete|Reply|Quote)[a-zA-Z]*\(\s*['"]?(\d+)['"]?/i);
+          if (fnMatch) mid = fnMatch[1];
+        }
+        if (mid) {
+          msg.dataset.saMid = mid;
+          msgIds.push(mid);
+          if (!msg.querySelector('.sa-read-ticks')) paintTick(msg, 1); // Show single ✓ immediately upon send
+        }
+
+        // Same audio player CSS in chat
+        msg.querySelectorAll('audio').forEach(aud => {
+          const src = aud.currentSrc || aud.src || aud.querySelector('source')?.src;
+          if (src && !aud.dataset.upgraded) { aud.dataset.upgraded = '1'; aud.replaceWith(window.buildSaAudioPlayer(src, false)); }
+        });
+
+        // Open chat photos & documents in full-screen modal
+        msg.querySelectorAll('img').forEach(img => {
+          if (img.clientWidth > 44 && !img.dataset.modalBound) {
+            img.dataset.modalBound = '1';
+            img.style.cursor = 'zoom-in';
+            img.addEventListener('click', e => { e.stopPropagation(); window.openStudyMediaModal(img.src, 'Bible Study Photo', true); });
+          }
+        });
+        msg.querySelectorAll('a[href*="/uploads/"], a[href*="/static/"]').forEach(link => {
+          if (!link.dataset.modalBound) {
+            link.dataset.modalBound = '1';
+            link.addEventListener('click', e => {
+              e.preventDefault(); e.stopPropagation();
+              window.openStudyMediaModal(link.href, link.innerText.trim() || 'Study Document', /\.(jpg|jpeg|png|webp)$/i.test(link.href));
+            });
+          }
+        });
+
+        // 3 visible emojis below message + long-press drawer for the rest
+        if (!msg.dataset.emojiWired) {
+          msg.dataset.emojiWired = '1';
+          msg.style.position = 'relative';
+          const btns = Array.from(msg.querySelectorAll('button[onclick*="react" i], .emoji-btn'));
+          if (btns.length > 3) {
+            const drawer = document.createElement('div');
+            drawer.className = 'sa-emoji-drawer';
+            btns.slice(3).forEach(b => drawer.appendChild(b));
+            msg.appendChild(drawer);
+            let timer = null;
+            const start = () => { timer = setTimeout(() => { document.querySelectorAll('.sa-emoji-drawer').forEach(d => { d.style.display = 'none'; }); drawer.style.display = 'flex'; }, 450); };
+            const cancel = () => clearTimeout(timer);
+            msg.addEventListener('touchstart', start, { passive: true });
+            msg.addEventListener('touchend', cancel);
+            msg.addEventListener('mousedown', start);
+            msg.addEventListener('mouseup', cancel);
+          }
+        }
+      });
+
+      if (msgIds.length) {
+        fetch('/api/study/mark-read', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+          body: JSON.stringify({ message_ids: msgIds })
+        }).then(r => r.ok ? r.json() : null).then(data => {
+          if (!data || !data.counts) return;
+          Object.entries(data.counts).forEach(([id, cnt]) => {
+            const el = feed.querySelector(`[data-sa-mid="${id}"]`);
+            if (el) paintTick(el, cnt);
+          });
+        }).catch(() => {});
+      }
+    }
+
+    document.addEventListener('click', e => {
+      if (!e.target.closest('.sa-emoji-drawer')) document.querySelectorAll('.sa-emoji-drawer').forEach(d => { d.style.display = 'none'; });
+    });
+
+    document.addEventListener('DOMContentLoaded', syncStudyUi);
+    new MutationObserver(syncStudyUi).observe(document.body, { childList: true, subtree: true });
+  })();
+</script>
 
 
 </body>
