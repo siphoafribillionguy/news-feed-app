@@ -1737,6 +1737,8 @@
                   <div id="contact-auth-msg" style="font-size: 11px; font-weight: 700; color: #0369a1; display: none;"></div>
                 </div>
               </div>
+              <div id="contact-auth-msg" style="font-size: 11.5px; font-weight: 800; color: #0369a1; margin-top: 6px; display: none;"></div>
+
             </div>
 
             <script>
@@ -9582,9 +9584,12 @@
                 document.getElementById('otp-verify-row').style.display = 'flex';
                 if (msgEl) {
                   msgEl.style.display = 'block';
-                  msgEl.innerText = `🔐 6-digit code sent via ${data.provider} (${channel.toUpperCase()}). Check your inbox/messages.`;
+                  msgEl.style.color = '#0369a1';
+                  msgEl.innerText = channel === 'call'
+                    ? `📞 Calling ${data.normalized_phone} now to read your 6-digit code...`
+                    : `🔐 6-digit code sent via ${data.provider} (${channel.toUpperCase()}). Check your inbox/messages.`;
                 }
-                if (data.sms_uri && channel !== 'email') {
+                if (data.sms_uri && channel === 'sms') {
                   window.location.href = data.sms_uri;
                 }
               } finally {
@@ -9603,14 +9608,28 @@
               if (!res.ok) { alert(data.error || 'Verification failed.'); return; }
 
               document.getElementById('otp-verify-row').style.display = 'none';
-              document.getElementById('contact-edit-fields').style.display = 'none';
+              const ctrl = document.getElementById('contact-verify-controls') || document.getElementById('contact-edit-fields');
+              if (ctrl) ctrl.style.display = 'none';
+
+              // Re-lock inputs and display "Edited and saved"
+              ['reg-email-input', 'reg-phone-input'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) { el.setAttribute('readonly', 'readonly'); el.style.background = '#eef2f6'; }
+              });
+              const msgEl = document.getElementById('contact-auth-msg');
+              if (msgEl) {
+                msgEl.style.display = 'block';
+                msgEl.style.color = '#166534';
+                msgEl.innerText = '✅ Edited and saved';
+              }
+
               const gate = document.getElementById('req-register-gate');
               const form = document.getElementById('req-submit-form');
               if (gate) gate.style.display = 'none';
               if (form) form.style.display = 'block';
-              window.loadUserRequests();
-              alert(`✅ Verified & Secured: ${data.phone} • ${data.email}`);
+              if (typeof window.loadUserRequests === 'function') window.loadUserRequests();
             };
+
 
             function escHtml(str) {
               return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));

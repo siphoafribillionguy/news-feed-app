@@ -1884,15 +1884,37 @@ def send_contact_verification_code():
         except Exception:
             pass
 
-    sms_uri = f"sms:{phone}?body={urllib.parse.quote(f'SA Feed Verification Code: {code}')}"
+    import base64
+
+    voice_called = False
+    if channel == 'call':
+        tw_sid = os.environ.get('TWILIO_ACCOUNT_SID', '').strip()
+        tw_tok = os.environ.get('TWILIO_AUTH_TOKEN', '').strip()
+        tw_from = os.environ.get('TWILIO_PHONE_NUMBER', '').strip()
+        if tw_sid and tw_tok and tw_from:
+            try:
+                spoken = ', '.join(list(code))
+                twiml = f"<Response><Pause length='1'/><Say>Your SA Feed verification code is {spoken}. I repeat, {spoken}.</Say></Response>"
+                call_url = f"https://twilio.com{tw_sid}/Calls.json"
+                body = urllib.parse.urlencode({'To': phone, 'From': tw_from, 'Twiml': twiml}).encode('utf-8')
+                auth = base64.b64encode(f"{tw_sid}:{tw_tok}".encode()).decode()
+                req = urllib.request.Request(call_url, data=body, headers={'Authorization': f'Basic {auth}'}, method='POST')
+                urllib.request.urlopen(req, timeout=10)
+                voice_called = True
+            except Exception as e:
+                print("Voice call OTP error:", e)
+
+    sms_uri = f"sms:{phone}?body={urllib.parse.quote(f'SA Feed Verification Code: {code}')}" if channel == 'sms' else ''
     return jsonify({
         'status': 'code_sent',
         'provider': provider,
         'channel': channel,
         'normalized_phone': phone,
         'sent_email': sent_email,
-        'sms_uri': sms_uri if channel in ('sms', 'call') else ''
+        'voice_called': voice_called,
+        'sms_uri': sms_uri
     })
+
 
 @app.route('/api/user/contact/verify-save', methods=['POST'])
 @login_required
