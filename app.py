@@ -612,7 +612,6 @@ def login():
 
         if user and check_password_hash(user.password_hash, password):
             login_user(user, remember=True)
-            session.permanent = True
             try:
                 db.session.add(AuthEvent(user_id=user.id, event_type='login'))
                 db.session.commit()
