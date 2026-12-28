@@ -10700,6 +10700,7 @@
           }, true);
         })();
       </script>
+      
       <script>
         document.addEventListener('submit', async e => {
           const form = e.target;
@@ -10714,7 +10715,6 @@
           const btn = form.querySelector('button[type="submit"]');
           if (btn) btn.disabled = true;
 
-          // Walk up to the full review container that holds the user's image and review text
           let fullRow = null;
           if (isDelete) {
             const card = form.closest('.card');
@@ -10745,18 +10745,45 @@
               return;
             }
 
-            // Refresh the review card in place so the newly posted review appears immediately
+            // Update ONLY the reviews list without touching Daily Reflection / Scriptures tabs
             const html = await (await fetch(window.location.href)).text();
             const doc = new DOMParser().parseFromString(html, 'text/html');
-            const currentCard = form.closest('.card');
-            const freshForm = doc.querySelector(`form[action="${form.getAttribute('action')}"]`) || doc.querySelector('form[action*="review"]');
-            const freshCard = freshForm ? freshForm.closest('.card') : null;
 
-            if (currentCard && freshCard) {
-              currentCard.innerHTML = freshCard.innerHTML;
+            const findReviewList = root => {
+              const explicit = root.querySelector('#reviews-list, #app-reviews-list, .reviews-list, [id*="review-list" i]');
+              if (explicit) return explicit;
+              const delForm = root.querySelector('form[action*="review"][action*="delete"], form[action*="delete_review"]');
+              if (delForm) {
+                let p = delForm.parentElement;
+                while (p && !p.classList.contains('card')) {
+                  if (p.parentElement && p.parentElement.querySelector('form[action*="review"]')) return p.parentElement;
+                  p = p.parentElement;
+                }
+              }
+              return null;
+            };
+
+            const curList = findReviewList(document);
+            const newList = findReviewList(doc);
+            if (curList && newList && curList !== form.closest('.card')) {
+              curList.innerHTML = newList.innerHTML;
             } else {
-              form.reset();
+              // Fallback: preserve active tab state if replacing a shared container
+              const currentCard = form.closest('.card');
+              const activeTabBtn = currentCard ? currentCard.querySelector('button.active, .tab-btn.active, [aria-selected="true"]') : null;
+              const activeTabId = activeTabBtn ? activeTabBtn.id : null;
+              const activeTabText = activeTabBtn ? activeTabBtn.innerText.trim() : null;
+
+              const freshForm = doc.querySelector(`form[action="${form.getAttribute('action')}"]`) || doc.querySelector('form[action*="review"]');
+              const freshCard = freshForm ? freshForm.closest('.card') : null;
+              if (currentCard && freshCard) {
+                currentCard.innerHTML = freshCard.innerHTML;
+                const restoreBtn = (activeTabId && currentCard.querySelector(`#${activeTabId}`)) ||
+                  Array.from(currentCard.querySelectorAll('button')).find(b => b.innerText.trim() === activeTabText);
+                if (restoreBtn) restoreBtn.click();
+              }
             }
+            form.reset();
           } catch (err) {
             if (fullRow) fullRow.style.opacity = '1';
             alert(isDelete ? 'Could not delete review.' : 'Could not post review.');
@@ -10765,6 +10792,8 @@
           }
         }, true);
       </script>
+
+
       <script>
         (function() {
           const urlRegex = /((?:https?:\/\/|www\.)[^\s<>"']+)/i;
