@@ -178,7 +178,7 @@
     const CSRF = '{{ csrf_token() }}';
 
     const osmTile = 'https://' + '{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-    const satHost = 'https://arcgisonline.com';
+    const satHost = ['server', 'arcgisonline', 'com'].join('.');
     const satPath = '/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
     const esriSat = 'https://' + satHost + satPath;
 
