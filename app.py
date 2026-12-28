@@ -2376,6 +2376,59 @@ def inject_admin_socials():
         }
     }
 
+def _ensure_study_reads():
+    is_pg = 'postgres' in str(db.engine.url)
+    pk = "SERIAL PRIMARY KEY" if is_pg else "INTEGER PRIMARY KEY AUTOINCREMENT"
+    try:
+        db.session.execute(db.text(f"""
+            CREATE TABLE IF NOT EXISTS study_message_reads (
+                id {pk}, message_id INTEGER NOT NULL, user_id INTEGER NOT NULL,
+                UNIQUE(message_id, user_id)
+            )
+        """))
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+
+def validate_study_photo(file_storage):
+    if not file_storage or not file_storage.filename:
+        return True, ''
+    fname = file_storage.filename.lower()
+    mime = (file_storage.mimetype or '').lower()
+    blocked_exts = ('.gif', '.mp4', '.mov', '.avi', '.webm', '.mkv', '.m4v')
+    if fname.endswith(blocked_exts) or 'video/' in mime or mime == 'image/gif':
+        return False, 'Only static photos (JPG, PNG, WEBP) and voice notes are allowed. GIFs and videos are disabled.'
+    return True, ''
+
+@app.route('/api/study/mark-read', methods=['POST'])
+@login_required
+def api_study_mark_read():
+    _ensure_study_reads()
+    ids = (request.get_json(silent=True) or {}).get('message_ids') or []
+    for mid in ids[:60]:
+        try:
+            db.session.execute(
+                db.text("INSERT INTO study_message_reads (message_id, user_id) VALUES (:m, :u) ON CONFLICT DO NOTHING"),
+                {'m': int(mid), 'u': current_user.id}
+            )
+        except Exception:
+            db.session.rollback()
+            try:
+                db.session.execute(
+                    db.text("INSERT OR IGNORE INTO study_message_reads (message_id, user_id) VALUES (:m, :u)"),
+                    {'m': int(mid), 'u': current_user.id}
+                )
+            except Exception:
+                pass
+    db.session.commit()
+
+    counts = {}
+    if ids:
+        rows = db.session.execute(
+            db.text("SELECT message_id, COUNT(DISTINCT user_id) FROM study_message_reads GROUP BY message_id")
+        ).fetchall()
+        counts = {str(r[0]): max(1, int(r[1])) for r in rows}
+    return jsonify({'counts': counts})
 
 if __name__ == '__main__':
     from waitress import serve

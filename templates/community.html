@@ -47,6 +47,12 @@
   </style>
   <style>
     html, body { position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden; background: #ffffff; color: #050505; display: flex; flex-direction: column; }
+    .sa-audio-box { display: flex; align-items: center; gap: 8px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 16px; padding: 7px 10px; width: 100%; max-width: 290px; box-sizing: border-box; }
+    .sa-audio-play { width: 32px; height: 32px; border-radius: 50%; border: none; background: #0866ff; color: #fff; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; }
+    .sa-audio-seek { flex: 1; min-width: 70px; accent-color: #0866ff; height: 4px; cursor: pointer; }
+    .sa-audio-time { font-size: 10.5px; font-weight: 800; color: #1e3a8a; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .sa-audio-speed { border: none; background: #dbeafe; color: #1d4ed8; font-size: 10px; font-weight: 800; border-radius: 8px; padding: 3px 6px; cursor: pointer; }
+    .sa-emoji-drawer { position: absolute; bottom: 100%; left: 0; margin-bottom: 6px; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 22px; padding: 6px 10px; box-shadow: 0 10px 26px rgba(15,23,42,0.22); display: none; gap: 8px; flex-wrap: wrap; max-width: 260px; z-index: 2000; }
 
   </style>
 </head>
@@ -777,6 +783,279 @@
     }
     window.addEventListener('offline', () => { window.location.href = '/offline'; });
     setInterval(monitorConnection, 7000);
+  })();
+</script>
+<script>
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('button, [role="button"]');
+    if (!btn) return;
+
+    const onclickAttr = (btn.getAttribute('onclick') || '').toLowerCase();
+    const idAndClass = ((btn.id || '') + ' ' + (btn.className || '')).toLowerCase();
+    const inPreview = btn.closest('[id*="preview" i], [class*="preview" i]');
+
+    const isPreviewRemove = inPreview ||
+      ((onclickAttr.includes('clear') || onclickAttr.includes('remove') || idAndClass.includes('clear') || idAndClass.includes('remove')) &&
+       (onclickAttr.includes('preview') || onclickAttr.includes('file') || onclickAttr.includes('media') || onclickAttr.includes('attach') || onclickAttr.includes('verse') || idAndClass.includes('preview')));
+
+    if (!isPreviewRemove) return;
+
+    // 1. Clear typed text in the Bible study input/textarea and restore original height
+    const composer = btn.closest('form, .composer, .chat-input-bar, #study-composer-bar') || document;
+    composer.querySelectorAll('textarea, input[type="text"]:not([id*="search" i])').forEach(inp => {
+      if (inp.closest('#search-box, [id*="search" i]')) return;
+      inp.value = '';
+      if (inp.dataset.origHeight) inp.style.height = inp.dataset.origHeight;
+    });
+
+    // 2. Clear any attached Bible verse inputs, chips, or global state
+    document.querySelectorAll('input[name*="verse" i], input[id*="verse" i], [id*="verse-preview" i], [class*="verse-chip" i]').forEach(el => {
+      if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') el.value = '';
+      else { el.innerHTML = ''; el.style.display = 'none'; }
+    });
+    if ('selectedVerse' in window) window.selectedVerse = null;
+    if ('attachedVerse' in window) window.attachedVerse = null;
+
+    // 3. Hide and clear the preview box
+    if (inPreview) {
+      inPreview.style.display = 'none';
+    }
+  });
+</script>
+<div id="study-media-modal" style="display: none; position: fixed; inset: 0; background: rgba(2,6,23,0.95); z-index: 10090; flex-direction: column;">
+  <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: rgba(15,23,42,0.9); color: #fff;">
+    <span id="smm-title" style="font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55%;">Attachment</span>
+    <div style="display: flex; gap: 8px; align-items: center;">
+      <button type="button" onclick="toggleMediaZoom()" title="Zoom" style="padding: 6px 10px; border-radius: 10px; border: 1px solid #475569; background: #1e293b; color: #fff; font-size: 11.5px; font-weight: 800; cursor: pointer;">🔍 Zoom</button>
+      <a id="smm-save-btn" href="#" download style="padding: 6px 11px; border-radius: 10px; background: #0866ff; color: #fff; text-decoration: none; font-size: 11.5px; font-weight: 800;">⬇️ Save</a>
+      <button type="button" onclick="closeStudyMediaModal()" style="width: 30px; height: 30px; border-radius: 50%; border: none; background: #dc2626; color: #fff; font-weight: 900; cursor: pointer;">✕</button>
+    </div>
+  </div>
+  <div id="smm-body" style="flex: 1; display: flex; align-items: center; justify-content: center; overflow: auto; padding: 14px;"></div>
+</div>
+<script>
+  window.buildSaAudioPlayer = function(src, autoPlay) {
+    const wrap = document.createElement('div');
+    wrap.className = 'sa-audio-box';
+    const audio = new Audio(src);
+    audio.preload = 'metadata';
+
+    const playBtn = document.createElement('button');
+    playBtn.type = 'button';
+    playBtn.className = 'sa-audio-play';
+    playBtn.innerHTML = '▶';
+
+    const seek = document.createElement('input');
+    seek.type = 'range';
+    seek.className = 'sa-audio-seek';
+    seek.min = 0; seek.max = 100; seek.value = 0;
+
+    const timeLbl = document.createElement('span');
+    timeLbl.className = 'sa-audio-time';
+    timeLbl.innerText = '0:00';
+
+    const spdBtn = document.createElement('button');
+    spdBtn.type = 'button';
+    spdBtn.className = 'sa-audio-speed';
+    spdBtn.innerText = '1x';
+    const speeds = [1, 1.5, 2];
+    let sIdx = 0;
+
+    const fmt = s => isFinite(s) ? `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}` : '0:00';
+    audio.addEventListener('loadedmetadata', () => { timeLbl.innerText = `0:00 / ${fmt(audio.duration)}`; });
+    audio.addEventListener('timeupdate', () => {
+      if (audio.duration) seek.value = (audio.currentTime / audio.duration) * 100;
+      timeLbl.innerText = `${fmt(audio.currentTime)} / ${fmt(audio.duration)}`;
+    });
+    audio.addEventListener('ended', () => { playBtn.innerHTML = '▶'; seek.value = 0; });
+
+    // Scrub left and right smoothly
+    seek.addEventListener('input', () => {
+      if (audio.duration) audio.currentTime = (seek.value / 100) * audio.duration;
+    });
+
+    playBtn.addEventListener('click', () => {
+      if (audio.paused) { audio.play(); playBtn.innerHTML = '⏸'; }
+      else { audio.pause(); playBtn.innerHTML = '▶'; }
+    });
+
+    spdBtn.addEventListener('click', () => {
+      sIdx = (sIdx + 1) % speeds.length;
+      audio.playbackRate = speeds[sIdx];
+      spdBtn.innerText = speeds[sIdx] + 'x';
+    });
+
+    wrap.append(playBtn, seek, timeLbl, spdBtn);
+    if (autoPlay) {
+      audio.play().then(() => { playBtn.innerHTML = '⏸'; }).catch(() => {});
+    }
+    return wrap;
+  };
+
+  document.addEventListener('DOMContentLoaded', () => {
+    // Restrict file inputs to static photos only (block GIFs and videos)
+    document.querySelectorAll('input[type="file"]').forEach(inp => {
+      if (!(inp.accept || '').includes('audio')) {
+        inp.setAttribute('accept', 'image/jpeg,image/png,image/webp');
+      }
+      inp.addEventListener('change', () => {
+        const f = inp.files && inp.files[0];
+        if (!f) return;
+        if (f.type === 'image/gif' || f.type.startsWith('video/') || /\.(gif|mp4|mov|webm|avi)$/i.test(f.name)) {
+          alert('Only photos (JPG, PNG, WEBP) are allowed in Bible Study. GIFs and videos are disabled.');
+          inp.value = '';
+          return;
+        }
+        const prevBox = document.querySelector('[id*="preview" i], [class*="preview" i]');
+        if (prevBox && f.type.startsWith('image/')) {
+          prevBox.style.display = 'block';
+          const img = prevBox.querySelector('img') || document.createElement('img');
+          img.src = URL.createObjectURL(f);
+          img.style.cssText = 'max-width:100%;max-height:190px;border-radius:12px;display:block;margin-bottom:6px;object-fit:contain;';
+          if (!img.parentElement) prevBox.prepend(img);
+        }
+      });
+    });
+
+    // Auto-upgrade any <audio> inside the preview bar to the scrubbable auto-play player
+    new MutationObserver(() => {
+      const prevBox = document.querySelector('[id*="preview" i], [class*="preview" i]');
+      if (!prevBox) return;
+      prevBox.querySelectorAll('audio').forEach(aud => {
+        const src = aud.currentSrc || aud.src || aud.querySelector('source')?.src;
+        if (!src || aud.dataset.upgraded) return;
+        aud.dataset.upgraded = '1';
+        aud.replaceWith(window.buildSaAudioPlayer(src, true));
+      });
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+</script>
+<script>
+  (function() {
+    const CSRF = '{{ csrf_token() }}';
+    let zoomed = false;
+
+    window.openStudyMediaModal = (url, title, isImg) => {
+      const modal = document.getElementById('study-media-modal');
+      const body = document.getElementById('smm-body');
+      const saveBtn = document.getElementById('smm-save-btn');
+      document.getElementById('smm-title').innerText = title || 'Attachment';
+      saveBtn.href = url;
+      saveBtn.setAttribute('download', title || 'sa-feed-media');
+      zoomed = false;
+
+      if (isImg) {
+        body.innerHTML = `<img id="smm-img" src="${url}" style="max-width:100%;max-height:84dvh;border-radius:10px;transition:transform 0.2s ease;">`;
+      } else {
+        body.innerHTML = `<iframe src="${url}" style="width:100%;height:82dvh;border:none;border-radius:10px;background:#fff;"></iframe>`;
+      }
+      modal.style.display = 'flex';
+    };
+
+    window.toggleMediaZoom = () => {
+      const img = document.getElementById('smm-img');
+      if (!img) return;
+      zoomed = !zoomed;
+      img.style.transform = zoomed ? 'scale(1.85)' : 'scale(1)';
+    };
+
+    window.closeStudyMediaModal = () => {
+      document.getElementById('study-media-modal').style.display = 'none';
+      document.getElementById('smm-body').innerHTML = '';
+    };
+
+    function enhanceChatMessages() {
+      const msgIds = [];
+      document.querySelectorAll('[data-msg-id], [id^="msg-"], [id^="study-msg-"]').forEach(msg => {
+        const mid = msg.dataset.msgId || (msg.id.match(/\d+/) || [])[0];
+        if (mid) msgIds.push(mid);
+
+        // 1. Replace native <audio> in chat with identical custom scrubbable player
+        msg.querySelectorAll('audio').forEach(aud => {
+          const src = aud.currentSrc || aud.src || aud.querySelector('source')?.src;
+          if (!src || aud.dataset.upgraded) return;
+          aud.dataset.upgraded = '1';
+          aud.replaceWith(window.buildSaAudioPlayer(src, false));
+        });
+
+        // 2. Open chat images & files in full-screen modal
+        msg.querySelectorAll('img:not(.avatar):not([width="28"]):not([width="32"]):not([width="36"])').forEach(img => {
+          if (img.dataset.modalBound) return;
+          img.dataset.modalBound = '1';
+          img.style.cursor = 'zoom-in';
+          img.addEventListener('click', () => window.openStudyMediaModal(img.src, 'Study Photo', true));
+        });
+        msg.querySelectorAll('a[href*="/uploads/"], a[href*="/static/"]').forEach(link => {
+          if (link.dataset.modalBound) return;
+          link.dataset.modalBound = '1';
+          link.addEventListener('click', e => {
+            e.preventDefault();
+            const isImg = /\.(jpg|jpeg|png|webp)$/i.test(link.href);
+            window.openStudyMediaModal(link.href, link.innerText.trim() || 'Study File', isImg);
+          });
+        });
+
+        // 3. Keep only 3 emojis visible below message; reveal rest on long-press
+        if (!msg.dataset.emojiWired) {
+          msg.dataset.emojiWired = '1';
+          msg.style.position = 'relative';
+          const emojiBtns = Array.from(msg.querySelectorAll('button[onclick*="react" i], .emoji-btn'));
+          if (emojiBtns.length > 3) {
+            const drawer = document.createElement('div');
+            drawer.className = 'sa-emoji-drawer';
+            emojiBtns.slice(3).forEach(b => drawer.appendChild(b));
+            msg.appendChild(drawer);
+
+            let pressTimer = null;
+            const startPress = () => {
+              pressTimer = setTimeout(() => {
+                document.querySelectorAll('.sa-emoji-drawer').forEach(d => { d.style.display = 'none'; });
+                drawer.style.display = 'flex';
+              }, 480);
+            };
+            const cancelPress = () => clearTimeout(pressTimer);
+            msg.addEventListener('touchstart', startPress, { passive: true });
+            msg.addEventListener('touchend', cancelPress);
+            msg.addEventListener('mousedown', startPress);
+            msg.addEventListener('mouseup', cancelPress);
+            msg.addEventListener('mouseleave', cancelPress);
+          }
+        }
+      });
+
+      // 4. Sync read ticks: ✓ for 1 reader, ✓✓ (blue) for 2+ readers
+      if (msgIds.length) {
+        fetch('/api/study/mark-read', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+          body: JSON.stringify({ message_ids: msgIds })
+        }).then(r => r.ok ? r.json() : null).then(data => {
+          if (!data || !data.counts) return;
+          Object.entries(data.counts).forEach(([id, cnt]) => {
+            const el = document.querySelector(`[data-msg-id="${id}"], #msg-${id}, #study-msg-${id}`);
+            if (!el) return;
+            let tick = el.querySelector('.sa-read-ticks');
+            if (!tick) {
+              tick = document.createElement('span');
+              tick.className = 'sa-read-ticks';
+              tick.style.cssText = 'font-size:10.5px;font-weight:900;margin-left:5px;';
+              el.appendChild(tick);
+            }
+            tick.innerText = cnt >= 2 ? '✓✓' : '✓';
+            tick.style.color = cnt >= 2 ? '#0284c7' : '#94a3b8';
+          });
+        }).catch(() => {});
+      }
+    }
+
+    document.addEventListener('click', e => {
+      if (!e.target.closest('.sa-emoji-drawer')) {
+        document.querySelectorAll('.sa-emoji-drawer').forEach(d => { d.style.display = 'none'; });
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', enhanceChatMessages);
+    new MutationObserver(enhanceChatMessages).observe(document.body, { childList: true, subtree: true });
   })();
 </script>
 
