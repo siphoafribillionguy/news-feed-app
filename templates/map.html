@@ -173,7 +173,8 @@
     const isAdmin = {{ 'true' if (current_user.is_authenticated and current_user.is_admin) else 'false' }};
     const CSRF = '{{ csrf_token() }}';
 
-    
+    const satUrl = ['https:/', 'https://arcgisonline.com', 'ArcGIS', 'rest', 'services', 'World_Imagery', 'MapServer', 'tile', '{z}', '{y}', '{x}'].join('/');
+    const darkUrl = ['https:/', '{s}.basemaps.cartocdn.com', 'dark_all', '{z}', '{x}', '{y}.png'].join('/');
 
     const layers = {
       street: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -181,7 +182,7 @@
         maxNativeZoom: 18,
         attribution: '© OpenStreetMap'
       }),
-      satellite: L.tileLayer('https://arcgisonline.com{z}/{y}/{x}', {
+      satellite: L.tileLayer(satUrl, {
         maxZoom: 19,
         maxNativeZoom: 18,
         attribution: '© Esri'
@@ -191,13 +192,14 @@
         maxNativeZoom: 17,
         attribution: '© OpenTopoMap'
       }),
-      dark: L.tileLayer('https://{s}about:sanitized{z}/{x}/{y}.png', {
+      dark: L.tileLayer(darkUrl, {
         subdomains: 'abcd',
         maxZoom: 19,
         maxNativeZoom: 18,
         attribution: '© CARTO'
       })
     };
+
 
 
 
