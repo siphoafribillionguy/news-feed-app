@@ -9907,43 +9907,102 @@
     </script>
 
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
-          const postForm = document.getElementById('create-post-form');
-          if (!postForm) return;
+      document.addEventListener('DOMContentLoaded', () => {
+        const postForm = document.getElementById('create-post-form');
+        if (!postForm) return;
 
-          postForm.addEventListener('submit', async e => {
-            e.preventDefault();
-            const btn = postForm.querySelector('button[type="submit"]');
-            const origText = btn ? btn.innerText : '';
-            if (btn) { btn.disabled = true; btn.innerText = 'Posting...'; }
-
-            try {
-              const res = await fetch(postForm.action || window.location.pathname, {
-                method: 'POST',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                body: new FormData(postForm)
-              });
-              if (!res.ok) throw new Error('Post failed');
-
-              postForm.reset();
-
-              // Fetch updated feed HTML in the background and swap posts without reloading the page
-              const html = await (await fetch(window.location.href)).text();
-              const doc = new DOMParser().parseFromString(html, 'text/html');
-              const oldFeed = document.querySelector('#posts-container, .feed-container, main');
-              const newFeed = doc.querySelector('#posts-container, .feed-container, main');
-
-              if (oldFeed && newFeed) {
-                oldFeed.innerHTML = newFeed.innerHTML;
-                if (typeof scrollDownToLatestPost === 'function') scrollDownToLatestPost();
-              }
-            } catch (err) {
-              alert('Could not publish post. Please try again.');
-            } finally {
-              if (btn) { btn.disabled = false; btn.innerText = origText; }
+        // Ensure the preview's parent element uses display: block
+        const setPreviewParentBlock = () => {
+          postForm.querySelectorAll('[id*="preview" i], [class*="preview" i]').forEach(el => {
+            if (el.parentElement && el.parentElement !== postForm) {
+              el.parentElement.style.display = 'block';
+              el.parentElement.style.width = '100%';
             }
           });
+        };
+        setPreviewParentBlock();
+        postForm.addEventListener('change', setPreviewParentBlock);
+
+        postForm.addEventListener('submit', async e => {
+          e.preventDefault();
+          const btn = postForm.querySelector('button[type="submit"]');
+          const origText = btn ? btn.innerText : 'Post';
+          const origBg = btn ? btn.style.background : '';
+
+          if (btn) {
+            btn.disabled = true;
+            btn.innerText = 'Posting...';
+          }
+
+          try {
+            const res = await fetch(postForm.action || window.location.pathname, {
+              method: 'POST',
+              headers: { 'X-Requested-With': 'XMLHttpRequest' },
+              body: new FormData(postForm)
+            });
+            if (!res.ok) throw new Error('Post failed');
+
+            // 1. Immediately switch button to "Posted"
+            if (btn) {
+              btn.innerText = 'Posted';
+              btn.style.background = '#16a34a';
+            }
+
+            // Fetch updated feed HTML in the background without losing the active form state
+            const html = await (await fetch(window.location.href)).text();
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const oldFeed = document.querySelector('#posts-container, .feed-container');
+            const newFeed = doc.querySelector('#posts-container, .feed-container');
+
+            if (oldFeed && newFeed && !oldFeed.contains(postForm)) {
+              oldFeed.innerHTML = newFeed.innerHTML;
+              if (typeof scrollDownToLatestPost === 'function') scrollDownToLatestPost();
+            } else {
+              // Insert only the newest post card below the composer so the button/preview timer finishes cleanly
+              const newestCard = doc.querySelector('[id^="post-"], .post-card');
+              const firstCurrentCard = document.querySelector('[id^="post-"], .post-card');
+              if (newestCard && firstCurrentCard && newestCard.id !== firstCurrentCard.id) {
+                firstCurrentCard.parentNode.insertBefore(newestCard, firstCurrentCard);
+              }
+            }
+
+            // 2. After 2s, change to "Posted!", remove preview, and reset form
+            setTimeout(() => {
+              if (btn) btn.innerText = 'Posted!';
+              postForm.reset();
+
+              postForm.querySelectorAll('[id*="preview" i], [class*="preview" i]').forEach(el => {
+                if (el.parentElement && el.parentElement !== postForm) {
+                  el.parentElement.style.display = 'block';
+                }
+                if (el.tagName === 'IMG' || el.tagName === 'VIDEO') {
+                  el.removeAttribute('src');
+                  el.style.display = 'none';
+                } else {
+                  el.innerHTML = '';
+                  el.style.display = 'none';
+                }
+              });
+
+              // Restore original button label after showing "Posted!"
+              setTimeout(() => {
+                if (btn) {
+                  btn.disabled = false;
+                  btn.innerText = origText;
+                  btn.style.background = origBg;
+                }
+              }, 900);
+            }, 2000);
+          } catch (err) {
+            if (btn) {
+              btn.disabled = false;
+              btn.innerText = origText;
+              btn.style.background = origBg;
+            }
+            alert('Could not publish post. Please try again.');
+          }
         });
+      });
     </script>
 
     <script>
