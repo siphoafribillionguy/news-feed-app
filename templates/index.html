@@ -10286,10 +10286,28 @@
           setInterval(monitorConnection, 7000);
         })();
       </script>
+      <script>
+      (async function() {
+        if (sessionStorage.getItem('saSaveDeviceOnLogin') !== '1') return;
+        sessionStorage.removeItem('saSaveDeviceOnLogin');
+        try {
+          const res = await fetch('/api/auth/device-token', {
+            method: 'POST',
+            headers: { 'X-CSRFToken': '{{ csrf_token() }}' }
+          });
+          if (!res.ok) return;
+          const acct = await res.json();
+          const KEY = 'saSavedDeviceAccounts';
+          let list = [];
+          try { list = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
+          list = list.filter(item => item.id !== acct.id);
+          list.unshift(acct);
+          if (list.length > 3) list = list.slice(0, 3);
+          localStorage.setItem(KEY, JSON.stringify(list));
+        } catch (e) {}
+      })();
+    </script>
 
-      
-
-      
 
           
 </body>

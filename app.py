@@ -2226,6 +2226,76 @@ def api_map_chat():
         'message': r[6], 'time': str(r[7])[11:16]
     } for r in reversed(rows)])
 
+import secrets
+import hashlib
+
+def _ensure_device_tokens_table():
+    is_pg = 'postgres' in str(db.engine.url)
+    pk = "SERIAL PRIMARY KEY" if is_pg else "INTEGER PRIMARY KEY AUTOINCREMENT"
+    try:
+        db.session.execute(db.text(f"""
+            CREATE TABLE IF NOT EXISTS device_login_tokens (
+                id {pk}, user_id INTEGER NOT NULL, token_hash VARCHAR(128) NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """))
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+
+@app.route('/api/auth/device-token', methods=['POST'])
+@login_required
+def api_issue_device_token():
+    _ensure_device_tokens_table()
+    raw_token = secrets.token_urlsafe(32)
+    t_hash = hashlib.sha256(raw_token.encode()).hexdigest()
+    db.session.execute(
+        db.text("INSERT INTO device_login_tokens (user_id, token_hash) VALUES (:uid, :th)"),
+        {'uid': current_user.id, 'th': t_hash}
+    )
+    db.session.commit()
+    return jsonify({
+        'id': current_user.id,
+        'username': current_user.username,
+        'email': current_user.contact_email or current_user.email or '',
+        'avatar': current_user.avatar_url or '/static/icon-192.png',
+        'token': raw_token
+    })
+
+@app.route('/api/auth/quick-login', methods=['POST'])
+def api_quick_login():
+    _ensure_device_tokens_table()
+    d = request.get_json(silent=True) or {}
+    uid = d.get('user_id')
+    raw_token = (d.get('token') or '').strip()
+    if not uid or not raw_token:
+        return jsonify({'error': 'Invalid saved session'}), 400
+
+    t_hash = hashlib.sha256(raw_token.encode()).hexdigest()
+    row = db.session.execute(
+        db.text("SELECT id FROM device_login_tokens WHERE user_id = :uid AND token_hash = :th LIMIT 1"),
+        {'uid': int(uid), 'th': t_hash}
+    ).first()
+    if not row:
+        return jsonify({'error': 'Saved login expired. Please enter password once.'}), 401
+
+    user = User.query.get(int(uid))
+    if not user:
+        return jsonify({'error': 'Account no longer exists.'}), 404
+
+    login_user(user, remember=True)
+    return jsonify({'status': 'ok', 'redirect': url_for('feed')})
+
+@app.route('/api/auth/revoke-device-token', methods=['POST'])
+def api_revoke_device_token():
+    _ensure_device_tokens_table()
+    d = request.get_json(silent=True) or {}
+    raw_token = (d.get('token') or '').strip()
+    if raw_token:
+        t_hash = hashlib.sha256(raw_token.encode()).hexdigest()
+        db.session.execute(db.text("DELETE FROM device_login_tokens WHERE token_hash = :th"), {'th': t_hash})
+        db.session.commit()
+    return jsonify({'status': 'ok'})
 
 if __name__ == '__main__':
     from waitress import serve
