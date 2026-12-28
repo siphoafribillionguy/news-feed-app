@@ -30,6 +30,7 @@
     .map-night-tiles {
       filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
     }
+    .leaflet-control-attribution { display: none !important; }
 
   </style>
 </head>
@@ -199,7 +200,7 @@
 
 
 
-    const map = L.map('world-map', { center: L.latLng(fallbackLat, fallbackLng), zoom: 13, layers: [layers.street] });
+    const map = L.map('world-map', { center: L.latLng(fallbackLat, fallbackLng), zoom: 13, attributionControl: false, layers: [layers.street] });
     let activeLayer = layers.street, connectLine = null, myCoords = null, liveAdmin = null, userMarkers = {}, prevCoords = {}, latestEtaText = '', lastChatCount = 0;
     setTimeout(() => map.invalidateSize(), 250);
 
