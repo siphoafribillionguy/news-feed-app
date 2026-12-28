@@ -1267,7 +1267,10 @@ def add_review():
         db.session.add(Review(user_id=current_user.id, rating=rating, content=content))
         db.session.commit()
         flash('Thank you for sharing how SA Feed is helping you!')
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return jsonify({'status': 'ok'})
     return redirect(url_for('feed'))
+
 
 @app.route('/review/delete/<int:review_id>', methods=['POST'])
 @login_required
@@ -1278,7 +1281,10 @@ def delete_review(review_id):
     db.session.delete(review)
     db.session.commit()
     flash('Review removed.')
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return jsonify({'status': 'ok'})
     return redirect(url_for('feed'))
+
 
 @app.route('/live/toggle', methods=['POST'])
 @login_required
@@ -1990,7 +1996,7 @@ def api_user_requests():
             'time': str(r[9])[11:16] if r[9] and len(str(r[9])) >= 16 else ''
         } for r in rows]
         return jsonify({'registered': is_reg, 'official_phone': official_phone, 'official_email': official_email, 'requests': req_list})
-        
+
     if current_user.is_admin:
             return jsonify({'error': 'Admin does not submit requests.'}), 403
 
