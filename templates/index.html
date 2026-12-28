@@ -9898,16 +9898,22 @@
         if (!postForm) return;
 
         // Ensure the preview's parent element uses display: block
+        // Target ONLY the single active preview container (keeps any duplicate preview hidden)
+        const allPreviews = Array.from(postForm.querySelectorAll('[id*="preview" i], [class*="preview" i]'));
+        const activePreview = allPreviews[0] || null;
+        allPreviews.slice(1).forEach(dup => { dup.style.display = 'none'; });
+
         const setPreviewParentBlock = () => {
-          postForm.querySelectorAll('[id*="preview" i], [class*="preview" i]').forEach(el => {
-            if (el.parentElement && el.parentElement !== postForm) {
-              el.parentElement.style.display = 'flex';
-              el.parentElement.style.width = '100%';
-            }
-          });
+          if (!activePreview) return;
+          const inp = postForm.querySelector('input[type="file"]');
+          const hasFile = inp && inp.files && inp.files.length > 0;
+          if (activePreview.parentElement && activePreview.parentElement !== postForm) {
+            activePreview.parentElement.style.display = hasFile ? 'block' : 'none';
+            activePreview.parentElement.style.width = '100%';
+          }
         };
-        setPreviewParentBlock();
         postForm.addEventListener('change', setPreviewParentBlock);
+
 
         postForm.addEventListener('submit', async e => {
           e.preventDefault();
@@ -9954,31 +9960,30 @@
 
             // 2. After 2s, change to "Posted!", remove preview, and reset form
             setTimeout(() => {
-              if (btn) btn.innerText = 'Posted!';
-              postForm.reset();
+                if (btn) btn.innerText = 'Posted!';
+                postForm.reset();
 
-              postForm.querySelectorAll('[id*="preview" i], [class*="preview" i]').forEach(el => {
-                if (el.parentElement && el.parentElement !== postForm) {
-                  el.parentElement.style.display = 'block';
+                if (activePreview) {
+                  if (activePreview.tagName === 'IMG' || activePreview.tagName === 'VIDEO') {
+                    activePreview.removeAttribute('src');
+                  } else {
+                    activePreview.innerHTML = '';
+                  }
+                  activePreview.style.display = 'none';
+                  if (activePreview.parentElement && activePreview.parentElement !== postForm) {
+                    activePreview.parentElement.style.display = 'none';
+                  }
                 }
-                if (el.tagName === 'IMG' || el.tagName === 'VIDEO') {
-                  el.removeAttribute('src');
-                  el.style.display = 'none';
-                } else {
-                  el.innerHTML = '';
-                  el.style.display = 'none';
-                }
-              });
 
-              // Restore original button label after showing "Posted!"
-              setTimeout(() => {
-                if (btn) {
-                  btn.disabled = false;
-                  btn.innerText = origText;
-                  btn.style.background = origBg;
-                }
-              }, 900);
-            }, 2000);
+                setTimeout(() => {
+                  if (btn) {
+                    btn.disabled = false;
+                    btn.innerText = origText;
+                    btn.style.background = origBg;
+                  }
+                }, 900);
+              }, 2000);
+
           } catch (err) {
             if (btn) {
               btn.disabled = false;
