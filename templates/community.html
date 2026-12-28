@@ -154,6 +154,7 @@
   </div>
 
   <!-- Android-Friendly 2-Row Messenger Composer -->
+   {% if has_topic %}
   <div id="composer-bar" style="display: {{ 'none' if topic and topic.is_closed else 'flex' }}; flex-direction: column; background: #ffffff; border-top: 1px solid #e4e6eb; padding: 6px 10px 8px; gap: 6px; width: 100%;">
     <!-- Row 1: Media & Tool Icons -->
     <div style="display: flex; align-items: center; gap: 8px;">
@@ -190,7 +191,18 @@
       </button>
     </div>
   </div>
-
+  {% else %}
+  <!-- Empty State When No Bible Study Topic Is Open -->
+  <div style="text-align: center; padding: 24px 16px; color: #65676b; font-size: 13px;">
+    {% if current_user.is_admin %}
+      <div style="font-weight: 800; color: #050505; margin-bottom: 4px;">No active Bible study session</div>
+      <div>Tap <b>+</b> to raise a Bible study topic.</div>
+    {% else %}
+      <div style="font-weight: 800; color: #050505; margin-bottom: 4px;">No active Bible study session</div>
+      <div>Please wait for Admin to open the next Bible study topic.</div>
+    {% endif %}
+  </div>
+{% endif %}
 
   <!-- 1. Study Description Modal -->
   <div id="desc-modal" class="modal-bg" onclick="if(event.target===this) closeModal('desc-modal')">
