@@ -956,7 +956,7 @@
                 <div>📱 Phone: <b id="official-admin-phone">Loading...</b> &nbsp;|&nbsp; ✉️ Email: <b id="official-admin-email">Loading...</b></div>
               </div>
 
-
+            {% if not current_user.is_admin %}
           <!-- Gate: Prompt Unregistered Users to Register Phone & Email in Account Settings -->
           <div id="req-register-gate" style="display: {{ 'none' if has_contact else 'block' }}; background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 12px; text-align: center; margin-bottom: 10px;">
             <div style="font-size: 12.5px; font-weight: 800; color: #92400e; margin-bottom: 6px;">Register your Email &amp; Phone Number first so Admin can reach you via SMS or Email.</div>
@@ -986,7 +986,8 @@
 
           <!-- Live Confirmation Banner -->
           <div id="req-notify-banner" style="display: none; background: #dcfce7; border: 1px solid #86efac; color: #166534; border-radius: 10px; padding: 9px 11px; font-size: 12px; font-weight: 700; margin-bottom: 9px;"></div>
-
+          {% endif %}
+          
           <!-- Live Requests List -->
             <!-- WhatsApp-Style Chat List -->
             <div id="req-list-box" style="max-height: 280px; overflow-y: auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; divide-y: 1px solid #f1f5f9;">
