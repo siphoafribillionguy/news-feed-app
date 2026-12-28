@@ -10702,96 +10702,83 @@
       </script>
       
       <script>
-        document.addEventListener('submit', async e => {
-          const form = e.target;
-          if (!form || form.tagName !== 'FORM') return;
-          const action = (form.getAttribute('action') || '').toLowerCase();
-          if (!action.includes('review')) return;
+  document.addEventListener('submit', async e => {
+    const form = e.target;
+    if (!form || form.tagName !== 'FORM') return;
+    const action = (form.getAttribute('action') || '').toLowerCase();
+    if (!action.includes('review')) return;
 
-          e.preventDefault();
-          e.stopImmediatePropagation();
+    e.preventDefault();
+    e.stopImmediatePropagation();
 
-          const isDelete = action.includes('delete') || action.includes('remove');
-          const btn = form.querySelector('button[type="submit"]');
-          if (btn) btn.disabled = true;
+    const isDelete = action.includes('delete') || action.includes('remove');
+    const btn = form.querySelector('button[type="submit"]');
+    if (btn) btn.disabled = true;
 
-          let fullRow = null;
-          if (isDelete) {
-            const card = form.closest('.card');
-            let node = form.parentElement;
-            while (node && node !== card && node !== document.body) {
-              if (node.querySelector('img')) {
-                fullRow = node;
-                break;
-              }
-              node = node.parentElement;
-            }
-            if (!fullRow) fullRow = form.closest('[id^="review-"], .review-item, li') || form.parentElement;
-            if (fullRow) fullRow.style.opacity = '0.4';
-          }
+    const findRow = (el, limitCard) => {
+      let node = el.parentElement;
+      while (node && node !== limitCard && node !== document.body) {
+        if (node.querySelector('img')) return node;
+        node = node.parentElement;
+      }
+      return el.closest('[id^="review-"], .review-item, li') || el.parentElement;
+    };
 
-          try {
-            const res = await fetch(form.action, {
-              method: form.method || 'POST',
-              headers: { 'X-Requested-With': 'XMLHttpRequest' },
-              body: new FormData(form)
-            });
-            if (!res.ok) throw new Error('Review action failed');
+    const currentCard = form.closest('.card') || document.body;
+    const fullRow = isDelete ? findRow(form, currentCard) : null;
+    if (fullRow) fullRow.style.opacity = '0.4';
 
-            if (isDelete && fullRow) {
-              fullRow.style.transition = 'opacity 0.2s ease';
-              fullRow.style.opacity = '0';
-              setTimeout(() => fullRow.remove(), 200);
-              return;
-            }
+    try {
+      const res = await fetch(form.action, {
+        method: form.method || 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        body: new FormData(form)
+      });
+      if (!res.ok) throw new Error('Review action failed');
 
-            // Update ONLY the reviews list without touching Daily Reflection / Scriptures tabs
-            const html = await (await fetch(window.location.href)).text();
-            const doc = new DOMParser().parseFromString(html, 'text/html');
+      if (isDelete && fullRow) {
+        fullRow.style.transition = 'opacity 0.2s ease';
+        fullRow.style.opacity = '0';
+        setTimeout(() => fullRow.remove(), 200);
+        return;
+      }
 
-            const findReviewList = root => {
-              const explicit = root.querySelector('#reviews-list, #app-reviews-list, .reviews-list, [id*="review-list" i]');
-              if (explicit) return explicit;
-              const delForm = root.querySelector('form[action*="review"][action*="delete"], form[action*="delete_review"]');
-              if (delForm) {
-                let p = delForm.parentElement;
-                while (p && !p.classList.contains('card')) {
-                  if (p.parentElement && p.parentElement.querySelector('form[action*="review"]')) return p.parentElement;
-                  p = p.parentElement;
-                }
-              }
-              return null;
-            };
+      // Fetch updated HTML and append/prepend ONLY the new review row
+      const html = await (await fetch(window.location.href)).text();
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const freshForm = doc.querySelector(`form[action="${form.getAttribute('action')}"]`) || doc.querySelector('form[action*="review"]');
+      const freshCard = freshForm ? (freshForm.closest('.card') || doc.body) : doc.body;
 
-            const curList = findReviewList(document);
-            const newList = findReviewList(doc);
-            if (curList && newList && curList !== form.closest('.card')) {
-              curList.innerHTML = newList.innerHTML;
-            } else {
-              // Fallback: preserve active tab state if replacing a shared container
-              const currentCard = form.closest('.card');
-              const activeTabBtn = currentCard ? currentCard.querySelector('button.active, .tab-btn.active, [aria-selected="true"]') : null;
-              const activeTabId = activeTabBtn ? activeTabBtn.id : null;
-              const activeTabText = activeTabBtn ? activeTabBtn.innerText.trim() : null;
+      const getRows = root => Array.from(root.querySelectorAll('form[action*="review"][action*="delete"], form[action*="delete_review"]'))
+        .map(f => findRow(f, root))
+        .filter((v, i, a) => v && a.indexOf(v) === i);
 
-              const freshForm = doc.querySelector(`form[action="${form.getAttribute('action')}"]`) || doc.querySelector('form[action*="review"]');
-              const freshCard = freshForm ? freshForm.closest('.card') : null;
-              if (currentCard && freshCard) {
-                currentCard.innerHTML = freshCard.innerHTML;
-                const restoreBtn = (activeTabId && currentCard.querySelector(`#${activeTabId}`)) ||
-                  Array.from(currentCard.querySelectorAll('button')).find(b => b.innerText.trim() === activeTabText);
-                if (restoreBtn) restoreBtn.click();
-              }
-            }
-            form.reset();
-          } catch (err) {
-            if (fullRow) fullRow.style.opacity = '1';
-            alert(isDelete ? 'Could not delete review.' : 'Could not post review.');
-          } finally {
-            if (btn && !isDelete) btn.disabled = false;
-          }
-        }, true);
-      </script>
+      const curRows = getRows(currentCard);
+      const freshRows = getRows(freshCard);
+
+      if (freshRows.length > 0) {
+        const curTexts = new Set(curRows.map(r => r.innerText.trim()));
+        const newRow = freshRows.find(r => !curTexts.has(r.innerText.trim())) || freshRows[0];
+
+        if (curRows.length > 0) {
+          // Insert alongside existing reviews without replacing them
+          curRows[0].parentNode.insertBefore(newRow, curRows[0]);
+        } else if (freshForm) {
+          const goesAbove = Boolean(freshRows[0].compareDocumentPosition(freshForm) & Node.DOCUMENT_POSITION_FOLLOWING);
+          if (goesAbove) form.parentNode.insertBefore(newRow, form);
+          else form.parentNode.insertBefore(newRow, form.nextSibling);
+        }
+      }
+
+      form.reset();
+    } catch (err) {
+      if (fullRow) fullRow.style.opacity = '1';
+      alert(isDelete ? 'Could not delete review.' : 'Could not post review.');
+    } finally {
+      if (btn && !isDelete) btn.disabled = false;
+    }
+  }, true);
+</script>
 
 
       <script>
