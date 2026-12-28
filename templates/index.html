@@ -599,9 +599,10 @@
         </button>
 
         <!-- Logout -->
-        <a href="{{ url_for('logout') }}" class="icon-tap" title="Logout" aria-label="Logout" style="color: #e41e3f;">
+        <a id="nav-logout-trigger" href="{{ url_for('logout') }}" class="icon-tap" title="Logout" aria-label="Logout" style="color: #e41e3f;">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
         </a>
+
         
 
         </div>
@@ -10322,10 +10323,11 @@
 
       <!-- Log Out Back to Login -->
       <div style="padding:8px;border-top:1px solid #e2e8f0;">
-        <a id="modal-real-logout-link" href="/logout" style="width:100%;box-sizing:border-box;padding:8px 12px;border-radius:11px;background:#fef2f2;color:#dc2626;text-decoration:none;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:6px;">
+       <a id="modal-real-logout-link" href="{{ url_for('logout') }}" style="width:100%;box-sizing:border-box;padding:8px 12px;border-radius:11px;background:#fef2f2;color:#dc2626;text-decoration:none;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:6px;">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
           <span>Log Out to Login</span>
         </a>
+
       </div>
 
       <!-- Social Links with Real Icons -->
