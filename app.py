@@ -1889,7 +1889,7 @@ def send_contact_verification_code():
    
     wa_digits = ''.join(ch for ch in phone if ch.isdigit())
     wa_msg = urllib.parse.quote(f'SA Feed Verification Code: {code}')
-    wa_uri = ('https://wa.me' + wa_digits + '?text=' + wa_msg) if channel == 'whatsapp' else ''
+    wa_uri = ('https://' + 'wa.me' + '/' + wa_digits + '?text=' + wa_msg) if channel == 'whatsapp' else ''
     sms_uri = f"sms:{phone}?body={urllib.parse.quote(f'SA Feed Verification Code: {code}')}" if channel == 'sms' else ''
 
     return jsonify({
@@ -2350,6 +2350,7 @@ def inject_admin_socials():
         wa_val = 'https://' + wa_val.lstrip('/')
     if not wa_val:
         wa_val = 'https://' + 'wa.me' + '/' + clean_phone
+    wa_val = re.sub(r'wa\.me(\d)', r'wa.me/\1', wa_val)
 
     return {
         'social_links': {
