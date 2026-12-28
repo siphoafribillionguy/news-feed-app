@@ -10711,14 +10711,23 @@
 
           const isDelete = action.includes('delete') || action.includes('remove');
           const btn = form.querySelector('button[type="submit"]');
-          const origText = btn ? btn.innerText : '';
-          const row = isDelete ? (form.closest('[id^="review-"], .review-item, .review-card, li') || form.parentElement) : null;
+          if (btn) btn.disabled = true;
 
-          if (btn) {
-            btn.disabled = true;
-            btn.innerText = isDelete ? 'Deleting...' : 'Posting...';
+          // Walk up to the full review container that holds the user's image and review text
+          let fullRow = null;
+          if (isDelete) {
+            const card = form.closest('.card');
+            let node = form.parentElement;
+            while (node && node !== card && node !== document.body) {
+              if (node.querySelector('img')) {
+                fullRow = node;
+                break;
+              }
+              node = node.parentElement;
+            }
+            if (!fullRow) fullRow = form.closest('[id^="review-"], .review-item, li') || form.parentElement;
+            if (fullRow) fullRow.style.opacity = '0.4';
           }
-          if (row) row.style.opacity = '0.4';
 
           try {
             const res = await fetch(form.action, {
@@ -10728,34 +10737,34 @@
             });
             if (!res.ok) throw new Error('Review action failed');
 
-            if (isDelete && row) {
-              row.style.transition = 'opacity 0.2s ease';
-              row.style.opacity = '0';
-              setTimeout(() => row.remove(), 200);
+            if (isDelete && fullRow) {
+              fullRow.style.transition = 'opacity 0.2s ease';
+              fullRow.style.opacity = '0';
+              setTimeout(() => fullRow.remove(), 200);
               return;
             }
 
-            // Refresh only the reviews container silently in the background
+            // Refresh the review card in place so the newly posted review appears immediately
             const html = await (await fetch(window.location.href)).text();
             const doc = new DOMParser().parseFromString(html, 'text/html');
-            const oldReviews = document.querySelector('#reviews-list, #app-reviews-card, .reviews-container');
-            const newReviews = doc.querySelector('#reviews-list, #app-reviews-card, .reviews-container');
-            if (oldReviews && newReviews) {
-              oldReviews.innerHTML = newReviews.innerHTML;
+            const currentCard = form.closest('.card');
+            const freshForm = doc.querySelector(`form[action="${form.getAttribute('action')}"]`) || doc.querySelector('form[action*="review"]');
+            const freshCard = freshForm ? freshForm.closest('.card') : null;
+
+            if (currentCard && freshCard) {
+              currentCard.innerHTML = freshCard.innerHTML;
             } else {
               form.reset();
             }
           } catch (err) {
-            if (row) row.style.opacity = '1';
+            if (fullRow) fullRow.style.opacity = '1';
             alert(isDelete ? 'Could not delete review.' : 'Could not post review.');
           } finally {
-            if (btn && !isDelete) {
-              btn.disabled = false;
-              btn.innerText = origText;
-            }
+            if (btn && !isDelete) btn.disabled = false;
           }
         }, true);
       </script>
+
 
 </body>
 </html>
