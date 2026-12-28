@@ -10330,38 +10330,22 @@
 
       </div>
 
-      <!-- Social Links Connected to Admin Settings -->
-      {% set fb_link = settings.facebook_url or settings.facebook_link or settings.fb_url or '' %}
-      {% set yt_link = settings.youtube_url or settings.youtube_link or settings.yt_url or '' %}
-      {% set ig_link = settings.instagram_url or settings.instagram_link or settings.ig_url or '' %}
-      {% set wa_raw = settings.whatsapp_url or settings.whatsapp_link or settings.wa_url or '' %}
-      {% set wa_link = wa_raw if wa_raw else ('https://wa.me' ~ (settings.admin_phone|replace('+','')|replace(' ','')|replace('-','')) if settings.admin_phone else '') %}
-
+      <!-- Official Social Media Links -->
       <div style="padding:8px 10px 10px;background:#f8fafc;border-top:1px solid #e2e8f0;display:flex;justify-content:center;gap:12px;">
-        {% if fb_link %}
-        <a href="{{ fb_link }}" target="_blank" rel="noopener" title="Facebook" style="width:32px;height:32px;border-radius:50%;background:#1877F2;color:#fff;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;">
+        <a href="{{ social_links.facebook }}" target="_blank" rel="noopener" title="Facebook" style="width:32px;height:32px;border-radius:50%;background:#1877F2;color:#fff;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3v3h-3v6.95c5.05-.5 9-4.76 9-9.95z"/></svg>
         </a>
-        {% endif %}
-
-        {% if yt_link %}
-        <a href="{{ yt_link }}" target="_blank" rel="noopener" title="YouTube" style="width:32px;height:32px;border-radius:50%;background:#FF0000;color:#fff;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;">
+        <a href="{{ social_links.youtube }}" target="_blank" rel="noopener" title="YouTube" style="width:32px;height:32px;border-radius:50%;background:#FF0000;color:#fff;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>
         </a>
-        {% endif %}
-
-        {% if wa_link %}
-        <a href="{{ wa_link }}" target="_blank" rel="noopener" title="WhatsApp" style="width:32px;height:32px;border-radius:50%;background:#25D366;color:#fff;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;">
+        <a href="{{ social_links.whatsapp }}" target="_blank" rel="noopener" title="WhatsApp" style="width:32px;height:32px;border-radius:50%;background:#25D366;color:#fff;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.82 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.17-4.94-4.36-.14-.19-1.18-1.57-1.18-3 0-1.43.75-2.13 1.01-2.42.27-.29.58-.36.78-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2 .89 2.15.07.14.12.31.02.5-.1.19-.15.31-.29.48-.15.17-.31.38-.44.51-.15.15-.3.31-.13.6.17.29.76 1.25 1.63 2.02 1.12 1 2.06 1.31 2.35 1.46.29.14.46.12.63-.07.17-.19.73-.85.92-1.14.19-.29.39-.24.66-.14.27.1 1.7.8 1.99.95.29.14.48.22.55.34.07.12.07.69-.17 1.37z"/></svg>
         </a>
-        {% endif %}
-
-        {% if ig_link %}
-        <a href="{{ ig_link }}" target="_blank" rel="noopener" title="Instagram" style="width:32px;height:32px;border-radius:50%;background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);color:#fff;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;">
+        <a href="{{ social_links.instagram }}" target="_blank" rel="noopener" title="Instagram" style="width:32px;height:32px;border-radius:50%;background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);color:#fff;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
         </a>
-        {% endif %}
       </div>
+
 
     </div>
     
