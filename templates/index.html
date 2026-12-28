@@ -10006,56 +10006,58 @@
         e.preventDefault();
         e.stopImmediatePropagation();
 
+        const isDelete = action.includes('delete') || action.includes('remove');
         const btn = storyForm.querySelector('button[type="submit"]');
-        const origText = btn ? btn.innerText : 'Share Story (24h)';
+        const origText = btn ? btn.innerText : (isDelete ? 'Delete' : 'Share Story (24h)');
         const origBg = btn ? btn.style.background : '';
 
         if (btn) {
           btn.disabled = true;
-          btn.innerText = 'Posting...';
+          btn.innerText = isDelete ? 'Deleting...' : 'Posting...';
         }
 
         try {
           const res = await fetch(storyForm.action, {
-            method: 'POST',
+            method: storyForm.method || 'POST',
             headers: { 'X-Requested-With': 'XMLHttpRequest' },
             body: new FormData(storyForm)
           });
-          if (!res.ok) throw new Error('Story upload failed');
+          if (!res.ok) throw new Error('Story action failed');
 
-          // Change button text to "Story Posted!"
           if (btn) {
-            btn.innerText = 'Story Posted!';
-            btn.style.background = '#16a34a';
+            btn.innerText = isDelete ? 'Deleted!' : 'Story Posted!';
+            btn.style.background = isDelete ? '#dc2626' : '#16a34a';
           }
 
-          // Refresh stories strip silently without reloading the page
+          // Refresh stories strip silently in the background
           const html = await (await fetch(window.location.href)).text();
           const doc = new DOMParser().parseFromString(html, 'text/html');
           const oldStories = document.querySelector('.stories-bar, .stories-row, .stories-container, #stories-strip');
           const newStories = doc.querySelector('.stories-bar, .stories-row, .stories-container, #stories-strip');
           if (oldStories && newStories) oldStories.innerHTML = newStories.innerHTML;
 
-          // Close the modal after 2 seconds and reset the form
+          // Close any open story viewer/upload modal after 1.5s (delete) or 2s (post)
           setTimeout(() => {
             const modal = storyForm.closest('.modal, .modal-bg, [id*="story-modal" i], [id*="storyModal" i], [id*="story" i]');
             if (modal && modal !== storyForm) modal.style.display = 'none';
-            storyForm.reset();
+            if (!isDelete) storyForm.reset();
             if (btn) {
               btn.disabled = false;
               btn.innerText = origText;
               btn.style.background = origBg;
             }
-          }, 2000);
+          }, isDelete ? 1200 : 2000);
         } catch (err) {
           if (btn) {
             btn.disabled = false;
             btn.innerText = origText;
+            btn.style.background = origBg;
           }
-          alert('Could not upload story. Please try again.');
+          alert(isDelete ? 'Could not delete story. Please try again.' : 'Could not upload story. Please try again.');
         }
       }, true);
     </script>
+
 
 
       <script>
