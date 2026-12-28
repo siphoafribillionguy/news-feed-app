@@ -26,14 +26,12 @@ app = Flask(__name__)
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
-app.secret_key = os.environ.get('SECRET_KEY') or 'sa-feed-persistent-session-key-2026'
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 app.config['REMEMBER_COOKIE_SAMESITE'] = 'Lax'
 
 from werkzeug.middleware.proxy_fix import ProxyFix
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
-app.secret_key = os.environ.get('SECRET_KEY') 
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from flask_wtf.csrf import CSRFProtect
@@ -105,8 +103,11 @@ app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
 
 db = SQLAlchemy(app)
+app.secret_key = os.environ.get('SECRET_KEY') or 'sa-feed-static-prod-secret-2026'
 login_manager = LoginManager(app)
 login_manager.login_view = 'login'
+login_manager.login_message = ''
+
 import traceback
 
 @app.errorhandler(500)
@@ -603,15 +604,22 @@ def register():
 @limiter.limit("10 per minute")
 def login():
     if request.method == 'POST':
-        username = request.form.get('username').strip()
-        password = request.form.get('password')
-        user = User.query.filter_by(username=username).first()
-        if user and check_password_hash(user.password_hash, password):
-            login_user(user)
-            db.session.add(AuthEvent(user_id=user.id, event_type='login'))
-            db.session.commit()
+        ident = (request.form.get('username') or '').strip()
+        password = request.form.get('password') or ''
+        user = User.query.filter(
+            db.or_(User.username == ident, db.func.lower(User.email) == ident.lower())
+        ).first()
 
+        if user and check_password_hash(user.password_hash, password):
+            login_user(user, remember=True)
+            session.permanent = True
+            try:
+                db.session.add(AuthEvent(user_id=user.id, event_type='login'))
+                db.session.commit()
+            except Exception:
+                db.session.rollback()
             return redirect(url_for('feed'))
+
         flash('Invalid username or password.')
     return render_template('login.html')
 
