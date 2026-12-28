@@ -82,8 +82,9 @@
         <div id="saved-accounts-list" style="display: flex; flex-direction: column; gap: 6px;"></div>
         </div>
 
-        <form method="POST">
+        <form method="POST" action="{{ url_for('login') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
 
             <input type="text" name="username" placeholder="Username" required>
             <input type="password" name="password" placeholder="Password" required>
