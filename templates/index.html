@@ -1724,7 +1724,7 @@
                     <select id="reg-verify-channel" style="flex: 1; min-width: 135px; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12px; font-weight: 700; background: #fff;">
                       <option value="email">✉️ Verify via Email Code</option>
                       <option value="sms">💬 Verify via Text Code</option>
-                      <option value="call">📞 Verify via Call Code</option>
+                      <option value="whatsapp">📞 Verify via WhatsApp</option>
                     </select>
                     <button type="button" id="btn-send-otp" onclick="sendContactVerificationCode()" style="background: #0866ff; color: #fff; border: none; border-radius: 10px; padding: 7px 14px; font-size: 12px; font-weight: 800; cursor: pointer;">Send Code</button>
                   </div>
@@ -9582,16 +9582,18 @@
 
                 document.getElementById('reg-phone-input').value = data.normalized_phone || phone;
                 document.getElementById('otp-verify-row').style.display = 'flex';
-                if (msgEl) {
-                  msgEl.style.display = 'block';
-                  msgEl.style.color = '#0369a1';
-                  msgEl.innerText = channel === 'call'
-                    ? `📞 Calling ${data.normalized_phone} now to read your 6-digit code...`
-                    : `🔐 6-digit code sent via ${data.provider} (${channel.toUpperCase()}). Check your inbox/messages.`;
-                }
-                if (data.sms_uri && channel === 'sms') {
-                  window.location.href = data.sms_uri;
-                }
+
+                   if (msgEl) {
+                    msgEl.style.display = 'block';
+                    msgEl.style.color = '#0369a1';
+                    msgEl.innerText = `🔐 6-digit code sent via ${data.provider} (${channel.toUpperCase()}). Check your inbox/messages.`;
+                  }
+                  if (data.wa_uri && channel === 'whatsapp') window.open(data.wa_uri, '_blank');
+                  else if (data.sms_uri && channel === 'sms') window.location.href = data.sms_uri;
+
+                
+               
+                
               } finally {
                 if (btn) { btn.disabled = false; btn.innerText = 'Resend'; }
               }
