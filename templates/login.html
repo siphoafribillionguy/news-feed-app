@@ -87,11 +87,12 @@
 
             <input type="text" name="username" placeholder="Username" required>
             <input type="password" name="password" placeholder="Password" required>
-            <label style="display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 700; color: #334155; margin: 8px 0 12px; cursor: pointer;">
+            <label id="save-device-wrap" style="display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 700; color: #334155; margin: 8px 0 12px; cursor: pointer;">
             <input type="checkbox" id="save-device-chk" checked style="width: 16px; height: 16px; accent-color: #0866ff;">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0866ff" stroke-width="2.2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
             <span>Save account on this device (Max 3)</span>
             </label>
+
 
             <button type="submit" class="btn-login">Log In</button>
         </form>
@@ -111,6 +112,7 @@
 
 <script src="/static/net-guard.js"></script>
 <script>
+    //make continue with google link an iconable google symbol without words inside. also add an iconable apple symbol link and how one can login w
   (function() {
     const CSRF = '{{ csrf_token() }}';
     const KEY = 'saSavedDeviceAccounts';
@@ -145,7 +147,35 @@
         }).catch(() => {});
       }
       renderSavedList();
+       syncSaveOptionVisibility();
     };
+
+    function syncSaveOptionVisibility() {
+      const wrap = document.getElementById('save-device-wrap');
+      const chk = document.getElementById('save-device-chk');
+      if (!wrap || !chk) return;
+
+      const list = getSaved();
+      const typed = Array.from(document.querySelectorAll('form input[type="text"], form input[type="email"]'))
+        .map(el => (el.value || '').trim().toLowerCase())
+        .filter(Boolean);
+
+      const alreadySaved = list.some(a =>
+        typed.includes((a.username || '').toLowerCase()) ||
+        typed.includes((a.email || '').toLowerCase())
+      );
+
+      if (alreadySaved || list.length >= 3) {
+        wrap.style.display = 'none';
+        chk.checked = false;
+      } else {
+        wrap.style.display = 'flex';
+        chk.checked = true;
+      }
+    }
+
+    document.querySelectorAll('form input').forEach(inp => inp.addEventListener('input', syncSaveOptionVisibility));
+    syncSaveOptionVisibility();
 
     function renderSavedList() {
       const list = getSaved().slice(0, 3);
