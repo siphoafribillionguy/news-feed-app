@@ -896,6 +896,9 @@ def delete_comment(comment_id):
     post_id = comment.post_id
     db.session.delete(comment)
     db.session.commit()
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return jsonify({'status': 'ok'})
+
     return redirect(url_for('feed') + f'#post-{post_id}')
 
 @app.route('/api/updates')
