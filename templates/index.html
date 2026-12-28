@@ -2600,6 +2600,7 @@
             </div>
         </div>
         {% else %}
+
         <div class="card card-body" style="text-align: center; color: var(--muted); padding: 40px;">No posts yet.</div>
         {% endfor %}
 
@@ -10763,6 +10764,68 @@
             if (btn && !isDelete) btn.disabled = false;
           }
         }, true);
+      </script>
+      <script>
+        (function() {
+          const urlRegex = /((?:https?:\/\/|www\.)[^\s<>"']+)/i;
+
+          function attachPostLinkButtons() {
+            document.querySelectorAll('[id^="post-"], .post-card, .post, article, .card').forEach(card => {
+              if (card.dataset.linkBtnChecked === '1') return;
+              if (card.closest('form, nav, header, .modal, .modal-bg')) return;
+              if (card.querySelector('#create-post-form, #search-input, #feed-map, #req-list-box, #settings-contact-box')) return;
+
+              // Only run on real feed post cards
+              const isPost = card.id?.startsWith('post-') || card.classList.contains('post-card') || card.classList.contains('post') ||
+                            card.querySelector('form[action*="/delete"], button[onclick*="like"], form[action*="comment"]');
+              if (!isPost) return;
+              card.dataset.linkBtnChecked = '1';
+
+              // Extract text from post body (ignoring action buttons and timestamps)
+              const clone = card.cloneNode(true);
+              clone.querySelectorAll('form, button, script, style, .comments, [id*="comment" i]').forEach(el => el.remove());
+              const match = (clone.innerText || '').match(urlRegex);
+              if (!match) return;
+
+              let rawUrl = match[1].replace(/[.,!?;:)\]]+$/, '');
+              const href = rawUrl.startsWith('http') ? rawUrl : 'https://' + rawUrl;
+              let label = 'Open Link';
+              try {
+                label = new URL(href).hostname.replace(/^www\./, '');
+              } catch (e) {}
+
+              // Create bottom-right aligned iconable link button
+              const row = document.createElement('div');
+              row.style.cssText = 'display: flex; justify-content: flex-end; margin: 6px 0 8px; width: 100%;';
+              row.innerHTML = `<a href="${href}" target="_blank" rel="noopener noreferrer" title="${href}" style="display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 16px; background: #e7f3ff; color: #0866ff; border: 1px solid #bfdbfe; font-size: 11.5px; font-weight: 800; text-decoration: none; box-shadow: 0 1px 3px rgba(8,102,255,0.12);">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+                </svg>
+                <span>${label}</span>
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
+                </svg>
+              </a>`;
+
+              // Insert right above the Like/Comment bar (or at the bottom of the post body)
+              const actionBar = card.querySelector('.post-actions, .actions, form[action*="like"], button[onclick*="like"]');
+              if (actionBar) {
+                const barContainer = actionBar.closest('div');
+                if (barContainer && barContainer.parentElement === card) {
+                  card.insertBefore(row, barContainer);
+                } else {
+                  card.appendChild(row);
+                }
+              } else {
+                card.appendChild(row);
+              }
+            });
+          }
+
+          document.addEventListener('DOMContentLoaded', attachPostLinkButtons);
+          new MutationObserver(attachPostLinkButtons).observe(document.body, { childList: true, subtree: true });
+        })();
       </script>
 
 
