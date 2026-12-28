@@ -27,6 +27,10 @@
     .btn { background: var(--primary); color: #fff; border: none; padding: 8px 12px; border-radius: 10px; font-weight: 800; font-size: 12.5px; cursor: pointer; }
     @media (max-width: 520px) { .coords-grid { grid-template-columns: 1fr; } #world-map { height: 370px; } }
     .leaflet-container img, .leaflet-tile, .leaflet-marker-icon, .leaflet-marker-shadow { max-width: none !important; max-height: none !important; }
+    .map-night-tiles {
+      filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+    }
+
   </style>
 </head>
 <body>
@@ -173,32 +177,17 @@
     const isAdmin = {{ 'true' if (current_user.is_authenticated and current_user.is_admin) else 'false' }};
     const CSRF = '{{ csrf_token() }}';
 
-    const satUrl = ['https:/', 'https://arcgisonline.com', 'ArcGIS', 'rest', 'services', 'World_Imagery', 'MapServer', 'tile', '{z}', '{y}', '{x}'].join('/');
-    const darkUrl = ['https:/', '{s}.basemaps.cartocdn.com', 'dark_all', '{z}', '{x}', '{y}.png'].join('/');
+    const osmTile = 'https://' + '{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+    const esriSat = 'https://' + 'https://arcgisonline.com{z}/{y}/{x}';
+    const topoTile = 'https://' + '{s}.tile.opentopomap.org/{z}/{x}/{y}.png';
 
     const layers = {
-      street: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        maxNativeZoom: 18,
-        attribution: '© OpenStreetMap'
-      }),
-      satellite: L.tileLayer(satUrl, {
-        maxZoom: 19,
-        maxNativeZoom: 18,
-        attribution: '© Esri'
-      }),
-      contour: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        maxNativeZoom: 17,
-        attribution: '© OpenTopoMap'
-      }),
-      dark: L.tileLayer(darkUrl, {
-        subdomains: 'abcd',
-        maxZoom: 19,
-        maxNativeZoom: 18,
-        attribution: '© CARTO'
-      })
+      street: L.tileLayer(osmTile, { maxZoom: 19, maxNativeZoom: 18, attribution: '© OpenStreetMap' }),
+      satellite: L.tileLayer(esriSat, { maxZoom: 19, maxNativeZoom: 18, attribution: '© Esri' }),
+      contour: L.tileLayer(topoTile, { maxZoom: 19, maxNativeZoom: 17, attribution: '© OpenTopoMap' }),
+      dark: L.tileLayer(osmTile, { maxZoom: 19, maxNativeZoom: 18, className: 'map-night-tiles', attribution: '© OpenStreetMap Night' })
     };
+
 
 
 
