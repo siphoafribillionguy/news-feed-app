@@ -56,6 +56,122 @@
     .sa-emoji-drawer { position: absolute; bottom: 100%; left: 0; margin-bottom: 5px; background: #fff; border: 1px solid #cbd5e1; border-radius: 20px; padding: 6px 10px; box-shadow: 0 10px 24px rgba(15,23,42,0.22); display: none; gap: 7px; flex-wrap: wrap; max-width: 250px; z-index: 2500; }
 
   </style>
+  <style>
+  /* Full-Screen App Viewport (Pinned Header & Composer, Scrollable Chat) */
+  html, body {
+    height: 100dvh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    background: #efeae2 !important;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+  }
+
+  /* WhatsApp Emerald Top Bar */
+  .fb-header {
+    background: #008069 !important;
+    color: #ffffff !important;
+    padding: 8px 12px !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18) !important;
+    flex-shrink: 0 !important;
+    z-index: 50 !important;
+  }
+  .fb-header div, .fb-header span {
+    color: #ffffff !important;
+  }
+  .fb-header img {
+    border-color: #25d366 !important;
+  }
+  .fb-header .fb-icon {
+    background: rgba(255, 255, 255, 0.14) !important;
+    color: #ffffff !important;
+    border: none !important;
+  }
+
+  /* Study Topic Strip Below Header */
+  .topic-strip {
+    background: #ffffff !important;
+    border-bottom: 1px solid #d1d7db !important;
+    padding: 7px 12px !important;
+    flex-shrink: 0 !important;
+    box-shadow: 0 1px 2px rgba(11, 20, 26, 0.06) !important;
+  }
+  #study-status-pill, #topic-ref-badge, .topic-strip > span {
+    color: #008069 !important;
+  }
+
+  /* WhatsApp Warm Wallpaper & Scrollable Message Feed */
+  #chat-feed, .chat-area {
+    flex: 1 1 auto !important;
+    overflow-y: auto !important;
+    padding: 12px 10px 16px !important;
+    background-color: #efeae2 !important;
+    background-image: radial-gradient(#d5cec2 0.85px, transparent 0.85px), radial-gradient(#d5cec2 0.85px, #efeae2 0.85px) !important;
+    background-size: 34px 34px !important;
+    background-position: 0 0, 17px 17px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 7px !important;
+  }
+
+  /* WhatsApp Message Bubbles */
+  #chat-feed > div {
+    max-width: 84% !important;
+    padding: 7px 10px 6px !important;
+    border-radius: 12px !important;
+    background: #ffffff !important;
+    color: #111b21 !important;
+    box-shadow: 0 1px 1px rgba(11, 20, 26, 0.13) !important;
+    align-self: flex-start !important;
+    border-top-left-radius: 3px !important;
+  }
+  #chat-feed > div.wa-out {
+    background: #d9fdd3 !important;
+    align-self: flex-end !important;
+    border-top-left-radius: 12px !important;
+    border-top-right-radius: 3px !important;
+  }
+
+  /* WhatsApp Blue Double Ticks & Audio Player Accent */
+  .sa-read-ticks {
+    font-size: 11px !important;
+    letter-spacing: -1px !important;
+  }
+  .sa-audio-box {
+    background: rgba(0, 128, 105, 0.08) !important;
+    border-color: rgba(0, 128, 105, 0.22) !important;
+  }
+  .sa-audio-play {
+    background: #00a884 !important;
+  }
+  .sa-audio-seek {
+    accent-color: #00a884 !important;
+  }
+
+  /* WhatsApp Bottom Composer Bar */
+  #composer-bar {
+    background: #f0f2f5 !important;
+    border-top: 1px solid #d1d7db !important;
+    padding: 6px 8px 9px !important;
+    flex-shrink: 0 !important;
+  }
+  #msg-input {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 22px !important;
+    padding: 9px 15px !important;
+    color: #111b21 !important;
+    box-shadow: 0 1px 1px rgba(11, 20, 26, 0.05) !important;
+  }
+  #composer-bar button[onclick*="sendCommunityMessage"] {
+    background: #00a884 !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 5px rgba(0, 168, 132, 0.35) !important;
+  }
+</style>
+
 </head>
 <body>
   <!-- Facebook Chatbot Top Bar -->
@@ -1296,6 +1412,21 @@
 
     document.addEventListener('DOMContentLoaded', syncStudyUi);
     new MutationObserver(syncStudyUi).observe(document.body, { childList: true, subtree: true });
+  })();
+</script>
+<script>
+  (function() {
+    const ME = {{ (current_user.username if current_user.is_authenticated else '') | tojson }}.toLowerCase();
+    const markOutBubbles = () => {
+      const feed = document.getElementById('chat-feed');
+      if (!feed || !ME) return;
+      Array.from(feed.children).forEach(msg => {
+        const sender = (msg.querySelector('b, strong, .sender, .username')?.innerText || '').trim().toLowerCase();
+        if (sender === ME || sender === 'you') msg.classList.add('wa-out');
+      });
+    };
+    document.addEventListener('DOMContentLoaded', markOutBubbles);
+    new MutationObserver(markOutBubbles).observe(document.body, { childList: true, subtree: true });
   })();
 </script>
 
