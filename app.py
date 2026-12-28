@@ -2315,11 +2315,17 @@ def inject_admin_socials():
     raw_phone = pick(['ADMIN_PHONE', 'SMTP_PHONE'], ['admin_phone'], '265997154894')
     clean_phone = ''.join(ch for ch in raw_phone if ch.isdigit()) or '265997154894'
 
+    wa_val = pick(['WHATSAPP_URL', 'WA_URL', 'WHATSAPP_LINK', 'SOCIAL_WHATSAPP'], ['whatsapp_url', 'whatsapp_link', 'wa_url'], '')
+    if wa_val and not wa_val.startswith('http'):
+        wa_val = 'https://' + wa_val.lstrip('/')
+    if not wa_val:
+        wa_val = 'https://' + 'wa.me' + '/' + clean_phone
+
     return {
         'social_links': {
             'facebook': pick(['FACEBOOK_URL', 'FB_URL', 'FACEBOOK_LINK', 'SOCIAL_FACEBOOK'], ['facebook_url', 'facebook_link', 'fb_url'], 'https://facebook.com'),
             'youtube': pick(['YOUTUBE_URL', 'YT_URL', 'YOUTUBE_LINK', 'SOCIAL_YOUTUBE'], ['youtube_url', 'youtube_link', 'yt_url'], 'https://youtube.com'),
-            'whatsapp': pick(['WHATSAPP_URL', 'WA_URL', 'WHATSAPP_LINK', 'SOCIAL_WHATSAPP'], ['whatsapp_url', 'whatsapp_link', 'wa_url'], f'https://wa.me{clean_phone}'),
+            'whatsapp': wa_val,
             'instagram': pick(['INSTAGRAM_URL', 'IG_URL', 'INSTAGRAM_LINK', 'SOCIAL_INSTAGRAM'], ['instagram_url', 'instagram_link', 'ig_url'], 'https://instagram.com')
         }
     }
