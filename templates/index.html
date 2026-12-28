@@ -10307,8 +10307,104 @@
         } catch (e) {}
       })();
     </script>
+    {% if current_user.is_authenticated %}
+    <div id="logout-switcher-modal" style="display:none;position:fixed;top:54px;right:10px;width:calc(100vw - 20px);max-width:285px;background:#fff;border:1px solid #cbd5e1;border-radius:16px;box-shadow:0 14px 32px rgba(15,23,42,0.22);z-index:10050;overflow:hidden;text-align:left;">
+      <div style="padding:9px 12px;background:#f8fafc;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:12px;font-weight:800;color:#0f172a;display:inline-flex;align-items:center;gap:5px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0866ff" stroke-width="2.3"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Switch Account</span>
+        </span>
+        <button type="button" onclick="document.getElementById('logout-switcher-modal').style.display='none'" style="background:#e2e8f0;color:#334155;border:none;width:22px;height:22px;border-radius:50%;font-size:11px;font-weight:900;cursor:pointer;">✕</button>
+      </div>
 
+      <!-- Saved Accounts List -->
+      <div id="modal-saved-accounts" style="padding:8px;display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto;"></div>
 
-          
+      <!-- Log Out Back to Login -->
+      <div style="padding:8px;border-top:1px solid #e2e8f0;">
+        <a id="modal-real-logout-link" href="/logout" style="width:100%;box-sizing:border-box;padding:8px 12px;border-radius:11px;background:#fef2f2;color:#dc2626;text-decoration:none;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:6px;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>Log Out to Login</span>
+        </a>
+      </div>
+
+      <!-- Social Links with Real Icons -->
+      <div style="padding:8px 10px 10px;background:#f8fafc;border-top:1px solid #e2e8f0;display:flex;justify-content:center;gap:12px;">
+        <a href="https://facebook.com" target="_blank" rel="noopener" title="Facebook" style="width:32px;height:32px;border-radius:50%;background:#1877F2;color:#fff;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3v3h-3v6.95c5.05-.5 9-4.76 9-9.95z"/></svg>
+        </a>
+        <a href="https://youtube.com" target="_blank" rel="noopener" title="YouTube" style="width:32px;height:32px;border-radius:50%;background:#FF0000;color:#fff;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>
+        </a>
+        <a href="https://wa.me" target="_blank" rel="noopener" title="WhatsApp" style="width:32px;height:32px;border-radius:50%;background:#25D366;color:#fff;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.82 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.17-4.94-4.36-.14-.19-1.18-1.57-1.18-3 0-1.43.75-2.13 1.01-2.42.27-.29.58-.36.78-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2 .89 2.15.07.14.12.31.02.5-.1.19-.15.31-.29.48-.15.17-.31.38-.44.51-.15.15-.3.31-.13.6.17.29.76 1.25 1.63 2.02 1.12 1 2.06 1.31 2.35 1.46.29.14.46.12.63-.07.17-.19.73-.85.92-1.14.19-.29.39-.24.66-.14.27.1 1.7.8 1.99.95.29.14.48.22.55.34.07.12.07.69-.17 1.37z"/></svg>
+        </a>
+        <a href="https://instagram.com" target="_blank" rel="noopener" title="Instagram" style="width:32px;height:32px;border-radius:50%;background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);color:#fff;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+        </a>
+      </div>
+    </div>
+    
+    {% endif %}
+      <script>
+  (function() {
+    const CURRENT_UID = {{ current_user.id if current_user.is_authenticated else 0 }};
+    const CSRF = '{{ csrf_token() }}';
+    const KEY = 'saSavedDeviceAccounts';
+    const modal = document.getElementById('logout-switcher-modal');
+    const listBox = document.getElementById('modal-saved-accounts');
+    const realLogout = document.getElementById('modal-real-logout-link');
+
+    window.switchToSavedAccount = async function(idx) {
+      let list = [];
+      try { list = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
+      const acc = list[idx];
+      if (!acc || acc.id === CURRENT_UID) return;
+      const res = await fetch('/api/auth/quick-login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+        body: JSON.stringify({ user_id: acc.id, token: acc.token })
+      });
+      const data = await res.json();
+      if (res.ok) window.location.href = data.redirect || '/';
+      else alert(data.error || 'Session expired. Please log out to login.');
+    };
+
+    function renderModalAccounts() {
+      let list = [];
+      try { list = JSON.parse(localStorage.getItem(KEY) || '[]').slice(0, 3); } catch (e) {}
+      listBox.innerHTML = list.length ? list.map((a, i) => {
+        const active = a.id === CURRENT_UID;
+        return `<div onclick="${active ? '' : `switchToSavedAccount(${i})`}" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border-radius:11px;background:${active ? '#eff6ff' : '#f8fafc'};border:1.5px solid ${active ? '#bfdbfe' : '#e2e8f0'};cursor:${active ? 'default' : 'pointer'};">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
+            <img src="${a.avatar || '/static/icon-192.png'}" style="width:30px;height:30px;border-radius:50%;object-fit:cover;border:2px solid ${active ? '#16a34a' : '#0866ff'};flex-shrink:0;">
+            <div style="min-width:0;flex:1;">
+              <div style="font-size:12px;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${a.username}</div>
+              <div style="font-size:10.5px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${a.email || 'Saved on device'}</div>
+            </div>
+          </div>
+          ${active ? '<span style="font-size:10px;font-weight:800;color:#16a34a;background:#dcfce7;padding:2px 6px;border-radius:8px;">Active</span>' : '<span style="font-size:10.5px;font-weight:800;color:#0866ff;">Switch →</span>'}
+        </div>`;
+      }).join('') : '<div style="font-size:11.5px;color:#64748b;text-align:center;padding:6px;">No other saved accounts on device.</div>';
+    }
+
+    document.addEventListener('click', e => {
+      const btn = e.target.closest('a[href*="logout"], button[onclick*="logout"]');
+      if (btn && btn.id !== 'modal-real-logout-link') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (btn.href && realLogout) realLogout.href = btn.getAttribute('href');
+        const rect = btn.getBoundingClientRect();
+        modal.style.top = Math.round(rect.bottom + 6) + 'px';
+        renderModalAccounts();
+        modal.style.display = modal.style.display === 'block' ? 'none' : 'block';
+        return;
+      }
+      if (modal && modal.style.display === 'block' && !modal.contains(e.target)) {
+        modal.style.display = 'none';
+      }
+    }, true);
+  })();
+</script>
+   
 </body>
 </html>
