@@ -2742,6 +2742,138 @@ def api_testimony_delete(tid):
     db.session.commit()
     return jsonify({'status': 'deleted'})
 
+def _ensure_devotion_schema():
+    is_pg = 'postgres' in str(db.engine.url)
+    pk = "SERIAL PRIMARY KEY" if is_pg else "INTEGER PRIMARY KEY AUTOINCREMENT"
+    try:
+        db.session.execute(db.text(f"""
+            CREATE TABLE IF NOT EXISTS morning_devotions (
+                id {pk},
+                title VARCHAR(140) NOT NULL,
+                media_type VARCHAR(20) NOT NULL,
+                media_url TEXT NOT NULL,
+                reactions TEXT DEFAULT '{{}}',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """))
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+
+@app.route('/devotion/<int:dev_id>')
+def devotion_deep_link(dev_id):
+    from flask import session
+    if current_user.is_authenticated:
+        return redirect(url_for('feed', devotion=dev_id))
+    session['pending_devotion'] = dev_id
+    flash('Please log in or sign up first to play this Morning Devotion.')
+    return redirect(url_for('login'))
+
+@app.before_request
+def _redirect_pending_devotion():
+    from flask import session
+    if current_user.is_authenticated and session.get('pending_devotion'):
+        if request.endpoint == 'feed' and not request.args.get('devotion'):
+            dev_id = session.pop('pending_devotion', None)
+            if dev_id:
+                return redirect(url_for('feed', devotion=dev_id))
+
+@app.route('/api/devotions', methods=['GET', 'POST'])
+@login_required
+def api_morning_devotions():
+    import json as _json
+    import uuid
+    from werkzeug.utils import secure_filename
+    _ensure_devotion_schema()
+
+    if request.method == 'POST':
+        if not current_user.is_admin:
+            return jsonify({'error': 'Admin only'}), 403
+        title = (request.form.get('title') or '').strip()
+        f = request.files.get('media')
+        if not title or not f or not f.filename:
+            return jsonify({'error': 'Title and compressed MP3 or short video are required.'}), 400
+
+        fname = secure_filename(f.filename)
+        ext = os.path.splitext(fname)[1].lower()
+        is_audio = ext in ('.mp3', '.m4a', '.ogg', '.wav', '.aac') or (f.mimetype or '').startswith('audio/')
+        is_video = ext in ('.mp4', '.webm', '.mov', '.m4v') or (f.mimetype or '').startswith('video/')
+        if not (is_audio or is_video):
+            return jsonify({'error': 'Only compressed MP3/audio songs or short MP4/WebM videos are allowed.'}), 400
+
+        media_type = 'audio' if is_audio else 'video'
+        media_url = ''
+
+        # Upload via Cloudinary if configured, else save locally
+        if os.environ.get('CLOUDINARY_URL') or os.environ.get('CLOUDINARY_API_KEY'):
+            try:
+                import cloudinary.uploader
+                up = cloudinary.uploader.upload(f, resource_type='video', folder='sa_feed_devotions')
+                media_url = up.get('secure_url') or up.get('url') or ''
+            except Exception as e:
+                return jsonify({'error': f'Cloud upload failed: {e}'}), 500
+        else:
+            up_dir = os.path.join(app.root_path, 'static', 'uploads')
+            os.makedirs(up_dir, exist_ok=True)
+            unique_name = f"dev_{uuid.uuid4().hex[:10]}{ext}"
+            f.save(os.path.join(up_dir, unique_name))
+            media_url = f"/static/uploads/{unique_name}"
+
+        db.session.execute(
+            db.text("INSERT INTO morning_devotions (title, media_type, media_url, reactions) VALUES (:t, :mt, :mu, :rx)"),
+            {'t': title[:135], 'mt': media_type, 'mu': media_url, 'rx': _json.dumps({'🙏': 1, '❤️': 0, '🔥': 0, '🙌': 0})}
+        )
+        db.session.commit()
+        return jsonify({'status': 'ok'})
+
+    rows = db.session.execute(db.text(
+        "SELECT id, title, media_type, media_url, reactions, created_at FROM morning_devotions ORDER BY id DESC LIMIT 30"
+    )).fetchall()
+
+    items = []
+    for r in rows:
+        try:
+            rx = _json.loads(r[4] or '{}')
+        except Exception:
+            rx = {'🙏': 1, '❤️': 0, '🔥': 0, '🙌': 0}
+        dt = r[5]
+        t_str = dt.strftime('%d %b') if hasattr(dt, 'strftime') else str(dt or '')[:10]
+        items.append({
+            'id': r[0], 'title': r[1], 'media_type': r[2],
+            'media_url': r[3], 'reactions': rx, 'date': t_str,
+            'share_url': url_for('devotion_deep_link', dev_id=r[0], _external=True)
+        })
+    return jsonify({'devotions': items, 'is_admin': bool(current_user.is_admin)})
+
+@app.route('/api/devotions/<int:dev_id>/react', methods=['POST'])
+@login_required
+def api_devotion_react(dev_id):
+    import json as _json
+    _ensure_devotion_schema()
+    emoji = ((request.get_json(silent=True) or {}).get('emoji') or '🙏').strip()
+    row = db.session.execute(db.text("SELECT reactions FROM morning_devotions WHERE id = :id"), {'id': dev_id}).first()
+    if not row:
+        return jsonify({'error': 'Not found'}), 404
+    try:
+        rx = _json.loads(row[0] or '{}')
+    except Exception:
+        rx = {}
+    rx[emoji] = int(rx.get(emoji, 0)) + 1
+    db.session.execute(db.text("UPDATE morning_devotions SET reactions = :rx WHERE id = :id"), {'rx': _json.dumps(rx), 'id': dev_id})
+    db.session.commit()
+    return jsonify({'reactions': rx})
+
+@app.route('/api/devotions/<int:dev_id>', methods=['DELETE'])
+@login_required
+def api_devotion_delete(dev_id):
+    if not current_user.is_admin:
+        return jsonify({'error': 'Admin only'}), 403
+    _ensure_devotion_schema()
+    db.session.execute(db.text("DELETE FROM morning_devotions WHERE id = :id"), {'id': dev_id})
+    db.session.commit()
+    return jsonify({'status': 'deleted'})
+
+
 if __name__ == '__main__':
     from waitress import serve
     port = int(os.environ.get("PORT", 8080))

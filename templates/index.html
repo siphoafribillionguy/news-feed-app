@@ -1056,6 +1056,8 @@
           {% endif %}
         </div>
         <!-- Iconable Testimony Wall Card -->
+        {% if current_user.is_authenticated %}
+
         <div class="card" id="testimony-wall-card" style="padding: 12px; margin-bottom: 14px; border-top: 3px solid #0866ff;">
           <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
             <div style="display: flex; align-items: center; gap: 8px;">
@@ -1099,6 +1101,74 @@
           <!-- Scrollable Testimonies Stream -->
           <div id="tw-list-box" style="display: flex; flex-direction: column; gap: 8px; max-height: 310px; overflow-y: auto;"></div>
         </div>
+        {% endif %}
+
+        <!-- Iconable Morning Devotion Card (Compressed MP3 Songs & Short Videos) -->
+        <div class="card" id="morning-devotion-card" style="padding: 12px; margin-bottom: 14px; border-top: 3px solid #0866ff;">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="width: 32px; height: 32px; border-radius: 10px; background: linear-gradient(135deg, #0866ff, #38bdf8); color: #fff; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+                </svg>
+              </span>
+              <div>
+                <div style="font-size: 14px; font-weight: 800; color: #0f172a;">Morning Devotion</div>
+                <div style="font-size: 11px; color: #475569; font-weight: 600;">Compressed worship MP3s &amp; short videos (Tap for full screen)</div>
+              </div>
+            </div>
+            {% if current_user.is_admin %}
+            <button type="button" onclick="toggleDevotionUpload()" style="padding: 5px 10px; border-radius: 10px; border: none; background: #e7f3ff; color: #0866ff; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; flex-shrink: 0;">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span>Add</span>
+            </button>
+            {% endif %}
+          </div>
+
+          {% if current_user.is_admin %}
+          <!-- Admin Upload Drawer (Zero Page Refresh) -->
+          <form id="devotion-upload-form" onsubmit="uploadMorningDevotion(event)" style="display: none; flex-direction: column; gap: 7px; padding: 9px; border-radius: 12px; background: #f8fafc; border: 1px solid #cbd5e1; margin-bottom: 10px;">
+            <input type="text" id="dev-title-inp" required placeholder="Devotion song or video title..." style="width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12.5px; background: #fff;">
+            <input type="file" id="dev-file-inp" required accept="audio/mp3,audio/mpeg,audio/*,video/mp4,video/webm,video/*" style="font-size: 12px;">
+            <button type="submit" id="dev-upload-btn" style="padding: 8px; border-radius: 10px; border: none; background: #0866ff; color: #fff; font-size: 12px; font-weight: 800; cursor: pointer;">Upload Devotion</button>
+          </form>
+          {% endif %}
+
+          <!-- Devotions List (Tapping any item opens Full-Screen Modal) -->
+          <div id="devotion-list-box" style="display: flex; flex-direction: column; gap: 7px; max-height: 280px; overflow-y: auto;"></div>
+        </div>
+
+        <!-- Full-Screen Morning Devotion Modal (For Both Songs & Short Videos) -->
+        <div id="devotion-fs-modal" style="display: none; position: fixed; inset: 0; background: linear-gradient(160deg, #0f172a 0%, #1e3a8a 100%); z-index: 10098; flex-direction: column; justify-content: space-between; padding: 14px; box-sizing: border-box; color: #ffffff;">
+          <!-- Top Bar -->
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+            <span style="display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 800; color: #93c5fd;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              <span>Morning Devotion</span>
+            </span>
+            <button type="button" onclick="closeDevotionModal()" style="width: 34px; height: 34px; border-radius: 50%; border: none; background: #dc2626; color: #fff; font-weight: 900; cursor: pointer;">✕</button>
+          </div>
+
+          <!-- Center Stage (Full-Screen Video or Full-Screen Worship Song Player) -->
+          <div id="dev-fs-stage" style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 0; overflow-y: auto; text-align: center; padding: 10px 0;"></div>
+
+          <!-- Bottom Emoji Reactions + Copy & Share Link Bar -->
+          <div style="width: 100%; max-width: 440px; margin: 0 auto; display: flex; flex-direction: column; gap: 9px; background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(255,255,255,0.16); padding: 11px; border-radius: 18px;">
+            <div id="dev-fs-emojis" style="display: flex; justify-content: space-around; align-items: center; gap: 6px;"></div>
+            <div style="display: flex; gap: 8px;">
+              <button type="button" id="dev-fs-copy-btn" style="flex: 1; padding: 9px 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.12); color: #fff; font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 5px; cursor: pointer;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <span>Copy Link</span>
+              </button>
+              <button type="button" id="dev-fs-share-btn" style="flex: 1; padding: 9px 10px; border-radius: 12px; border: none; background: #0866ff; color: #fff; font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 5px; cursor: pointer;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                <span>Share Devotion</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+
 
         {% if current_user.is_authenticated %}
         {% set user_email_val = current_user.contact_email or current_user.email %}
@@ -12198,6 +12268,188 @@
     };
 
     document.addEventListener('DOMContentLoaded', window.loadTestimonies);
+  })();
+</script>
+<script>
+  (function() {
+    const CSRF = '{{ csrf_token() }}';
+    const EMOJI_LIST = ['🙏', '❤️', '🔥', '🙌'];
+    let allDevotions = [];
+    let activeDev = null;
+
+    const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    window.toggleDevotionUpload = function() {
+      const f = document.getElementById('devotion-upload-form');
+      if (f) f.style.display = f.style.display === 'flex' ? 'none' : 'flex';
+    };
+
+    window.copyDevotionLink = function(url, btn) {
+      navigator.clipboard?.writeText(url);
+      if (btn) {
+        const orig = btn.innerHTML;
+        btn.innerHTML = '✅ Link Copied';
+        setTimeout(() => { btn.innerHTML = orig; }, 1800);
+      }
+    };
+
+    window.shareDevotionLink = async function(item) {
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: `Morning Devotion: ${item.title}`, text: `Listen/Watch "${item.title}" on SA Feed`, url: item.share_url });
+          return;
+        } catch (e) {}
+      }
+      window.copyDevotionLink(item.share_url, document.getElementById('dev-fs-share-btn'));
+    };
+
+    function renderFsEmojis(item) {
+      const bar = document.getElementById('dev-fs-emojis');
+      if (!bar || !item) return;
+      const rx = item.reactions || {};
+      bar.innerHTML = EMOJI_LIST.map(em => `
+        <button type="button" onclick="reactDevotion(${item.id}, '${em}')" style="padding: 6px 11px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.1); color: #fff; font-size: 13px; font-weight: 800; cursor: pointer;">
+          ${em} <span>${rx[em] || 0}</span>
+        </button>
+      `).join('');
+    }
+
+    window.reactDevotion = async function(id, emoji) {
+      const res = await fetch(`/api/devotions/${id}/react`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+        body: JSON.stringify({ emoji })
+      });
+      if (res.ok) {
+        const d = await res.json();
+        const found = allDevotions.find(x => x.id === id);
+        if (found) {
+          found.reactions = d.reactions;
+          renderFsEmojis(found);
+          renderDevotionList();
+        }
+      }
+    };
+
+    window.openDevotionFullScreen = function(id) {
+      const item = allDevotions.find(x => Number(x.id) === Number(id));
+      if (!item) return;
+      activeDev = item;
+
+      const modal = document.getElementById('devotion-fs-modal');
+      const stage = document.getElementById('dev-fs-stage');
+      if (!modal || !stage) return;
+
+      if (item.media_type === 'video') {
+        stage.innerHTML = `
+          <video src="${esc(item.media_url)}" controls autoplay playsinline style="width: 100%; max-width: 440px; max-height: 62dvh; border-radius: 16px; background: #000; box-shadow: 0 12px 32px rgba(0,0,0,0.5);"></video>
+          <div style="font-size: 16px; font-weight: 900; color: #fff; max-width: 420px;">${esc(item.title)}</div>
+        `;
+      } else {
+        stage.innerHTML = `
+          <div style="width: 120px; height: 120px; border-radius: 50%; background: rgba(8, 102, 255, 0.35); border: 3px solid #60a5fa; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 30px rgba(8, 102, 255, 0.4);">
+            <img src="/static/icon-192.png" style="width: 84px; height: 84px; border-radius: 50%; object-fit: cover;">
+          </div>
+          <div style="font-size: 17px; font-weight: 900; color: #fff; max-width: 380px;">${esc(item.title)}</div>
+          <div style="font-size: 11.5px; color: #93c5fd; font-weight: 700;">Compressed Worship MP3 • SA Feed</div>
+          <audio src="${esc(item.media_url)}" controls autoplay style="width: 100%; max-width: 360px; margin-top: 6px;"></audio>
+        `;
+      }
+
+      renderFsEmojis(item);
+      document.getElementById('dev-fs-copy-btn').onclick = function() { window.copyDevotionLink(item.share_url, this); };
+      document.getElementById('dev-fs-share-btn').onclick = function() { window.shareDevotionLink(item); };
+      modal.style.display = 'flex';
+    };
+
+    window.closeDevotionModal = function() {
+      const modal = document.getElementById('devotion-fs-modal');
+      const stage = document.getElementById('dev-fs-stage');
+      if (stage) stage.innerHTML = ''; // Stops audio/video playback immediately
+      if (modal) modal.style.display = 'none';
+      activeDev = null;
+    };
+
+    function renderDevotionList() {
+      const box = document.getElementById('devotion-list-box');
+      if (!box) return;
+      box.innerHTML = allDevotions.length ? allDevotions.map(d => {
+        const isVid = d.media_type === 'video';
+        const totalRx = Object.values(d.reactions || {}).reduce((a, b) => a + Number(b || 0), 0);
+        return `<div onclick="openDevotionFullScreen(${d.id})" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;cursor:pointer;">
+          <div style="display:flex;align-items:center;gap:9px;min-width:0;flex:1;">
+            <span style="width:34px;height:34px;border-radius:10px;background:${isVid ? '#f3e8ff' : '#dbeafe'};color:${isVid ? '#7c3aed' : '#0866ff'};display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
+              ${isVid
+                ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>'
+                : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="5 3 19 12 5 21 5 3"/></svg>'}
+            </span>
+            <div style="min-width:0;flex:1;">
+              <div style="font-size:12.5px;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(d.title)}</div>
+              <div style="font-size:10.5px;font-weight:700;color:#64748b;">${isVid ? '🎬 Short Video' : '🎵 MP3 Song'} • 🙏 ${totalRx} • ${esc(d.date)}</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:5px;align-items:center;flex-shrink:0;" onclick="event.stopPropagation()">
+            <button type="button" onclick="copyDevotionLink('${esc(d.share_url)}', this)" title="Copy Link" style="padding:5px 8px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-size:10.5px;font-weight:800;cursor:pointer;">🔗</button>
+            <button type="button" onclick="shareDevotionLink({id:${d.id},title:'${esc(d.title)}',share_url:'${esc(d.share_url)}'})" title="Share" style="padding:5px 8px;border-radius:9px;border:none;background:#e7f3ff;color:#0866ff;font-size:10.5px;font-weight:800;cursor:pointer;">↗️</button>
+            {% if current_user.is_admin %}
+            <button type="button" onclick="deleteMorningDevotion(${d.id})" title="Delete" style="width:22px;height:22px;border-radius:50%;border:none;background:#fee2e2;color:#dc2626;font-size:10px;font-weight:900;cursor:pointer;">✕</button>
+            {% endif %}
+          </div>
+        </div>`;
+      }).join('') : '<div style="text-align:center;color:#64748b;font-size:12px;padding:12px;">No morning devotions uploaded yet.</div>';
+    }
+
+    window.loadMorningDevotions = async function() {
+      const res = await fetch('/api/devotions');
+      if (!res.ok) return;
+      const data = await res.json();
+      allDevotions = data.devotions || [];
+      renderDevotionList();
+
+      // Auto-open full-screen modal if user arrived via shared /devotion/<id> link
+      const targetId = new URLSearchParams(window.location.search).get('devotion');
+      if (targetId) {
+        window.openDevotionFullScreen(Number(targetId));
+        window.history.replaceState({}, '', window.location.pathname);
+      }
+    };
+
+    window.uploadMorningDevotion = async function(e) {
+      e.preventDefault();
+      const btn = document.getElementById('dev-upload-btn');
+      const title = document.getElementById('dev-title-inp')?.value || '';
+      const fileInp = document.getElementById('dev-file-inp');
+      if (!fileInp?.files?.length) return;
+
+      const fd = new FormData();
+      fd.append('csrf_token', CSRF);
+      fd.append('title', title);
+      fd.append('media', fileInp.files[0]);
+
+      btn.disabled = true;
+      btn.innerText = 'Uploading...';
+      try {
+        const res = await fetch('/api/devotions', { method: 'POST', body: fd });
+        const d = await res.json().catch(() => ({}));
+        if (!res.ok) { alert(d.error || 'Upload failed.'); return; }
+        document.getElementById('devotion-upload-form').reset();
+        window.toggleDevotionUpload();
+        await window.loadMorningDevotions();
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Upload Devotion';
+      }
+    };
+
+    window.deleteMorningDevotion = async function(id) {
+      const res = await fetch(`/api/devotions/${id}`, { method: 'DELETE', headers: { 'X-CSRFToken': CSRF } });
+      if (res.ok) {
+        allDevotions = allDevotions.filter(x => x.id !== id);
+        renderDevotionList();
+      }
+    };
+
+    document.addEventListener('DOMContentLoaded', window.loadMorningDevotions);
   })();
 </script>
 
