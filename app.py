@@ -2442,6 +2442,42 @@ def api_study_mark_read():
         counts = {str(r[0]): max(1, int(r[1])) for r in rows}
     return jsonify({'counts': counts})
 
+@app.route('/api/study/download')
+@login_required
+def api_study_download():
+    from flask import Response, send_from_directory
+    import mimetypes
+
+    raw_url = (request.args.get('url') or '').strip()
+    filename = os.path.basename((request.args.get('name') or '').strip()) or 'SAFeed_File'
+    inline = request.args.get('inline') == '1'
+    if not raw_url:
+        return 'Missing file URL', 400
+
+    disp = 'inline' if inline else 'attachment'
+
+    # 1. Local /uploads/ or /static/ file
+    parsed_path = urllib.parse.urlparse(raw_url).path
+    if parsed_path.startswith('/uploads/'):
+        fname = os.path.basename(parsed_path)
+        upload_dir = os.path.join(app.root_path, 'uploads')
+        return send_from_directory(upload_dir, fname, as_attachment=not inline, download_name=filename)
+
+    # 2. Remote cloud file (e.g., Cloudinary) proxied cleanly as same-origin
+    if raw_url.startswith('http://') or raw_url.startswith('https://'):
+        try:
+            req = urllib.request.Request(raw_url, headers={'User-Agent': 'Mozilla/5.0'})
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                data = resp.read()
+                ctype = resp.headers.get('Content-Type') or mimetypes.guess_type(filename)[0] or 'application/octet-stream'
+            headers = {'Content-Disposition': f'{disp}; filename="{filename}"'}
+            return Response(data, content_type=ctype, headers=headers)
+        except Exception as e:
+            return redirect(raw_url)
+
+    return redirect(raw_url)
+
+
 if __name__ == '__main__':
     from waitress import serve
     port = int(os.environ.get("PORT", 8080))

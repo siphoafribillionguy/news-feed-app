@@ -1131,34 +1131,7 @@
     };
         // 3. Full-Screen Image & Document Viewer
         // Save image/file as a real local Blob so Android adds photos straight to Gallery
-    window.saveMediaToDevice = async function(url, filename) {
-      const saveBtn = document.getElementById('smm-save-btn');
-      const origLabel = saveBtn ? saveBtn.innerHTML : '⬇️ Save';
-      if (saveBtn) saveBtn.innerHTML = '⏳ Saving...';
-      try {
-        const res = await fetch(url);
-        const blob = await res.blob();
-        const ext = blob.type.includes('png') ? '.png' : (blob.type.includes('webp') ? '.webp' : (blob.type.includes('pdf') ? '.pdf' : '.jpg'));
-        const safeName = (filename && filename.includes('.')) ? filename : `SAFeed_${Date.now()}${ext}`;
-
-        const blobUrl = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = blobUrl;
-        a.download = safeName;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
-
-        if (saveBtn) {
-          saveBtn.innerHTML = '✅ Saved to Gallery';
-          setTimeout(() => { saveBtn.innerHTML = origLabel; }, 2200);
-        }
-      } catch (err) {
-        window.open(url, '_blank');
-        if (saveBtn) saveBtn.innerHTML = origLabel;
-      }
-    };
+    
 
           const loadExtScript = src => new Promise((resolve, reject) => {
       if (document.querySelector(`script[src="${src}"]`)) return resolve();
@@ -1169,80 +1142,56 @@
       document.head.appendChild(s);
     });
 
-    window.openStudyMediaModal = async (url, title, isImg) => {
+        window.saveMediaToDevice = function(url, filename) {
+      const cleanName = (filename || 'SAFeed_File').replace(/[^a-zA-Z0-9._-]/g, '_');
+      if (url.startsWith('blob:')) {
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = cleanName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        return;
+      }
+      const dlUrl = `/api/study/download?url=${encodeURIComponent(url)}&name=${encodeURIComponent(cleanName)}`;
+      window.location.href = dlUrl;
+    };
+
+    window.openStudyMediaModal = (url, title, isImg) => {
       const modal = document.getElementById('study-media-modal');
       const body = document.getElementById('smm-body');
       const saveBtn = document.getElementById('smm-save-btn');
-      const cleanTitle = (title || (isImg ? 'SAFeed_Photo.jpg' : 'Study_Document')).trim();
+      const cleanTitle = (title || (isImg ? 'SAFeed_Photo.jpg' : 'Study_Document.pdf')).trim();
       document.getElementById('smm-title').innerText = cleanTitle;
       zoomed = false;
 
-      saveBtn.href = url;
-      saveBtn.setAttribute('download', cleanTitle);
-      saveBtn.onclick = e => {
-        if (!url.startsWith('blob:')) {
-          e.preventDefault();
-          window.saveMediaToDevice(url, cleanTitle);
-        }
-      };
+      const dlUrl = url.startsWith('blob:')
+        ? url
+        : `/api/study/download?url=${encodeURIComponent(url)}&name=${encodeURIComponent(cleanTitle)}`;
 
-      modal.style.display = 'flex';
+      saveBtn.href = dlUrl;
+      saveBtn.setAttribute('download', cleanTitle);
+      saveBtn.onclick = null;
 
       if (isImg) {
         body.innerHTML = `<img id="smm-img" src="${url}" style="max-width:100%;max-height:84dvh;border-radius:12px;transition:transform 0.2s ease;box-shadow:0 10px 30px rgba(0,0,0,0.5);">`;
-        return;
-      }
-
-      const fullUrl = new URL(url, window.location.origin).href;
-      const lower = (cleanTitle + ' ' + fullUrl).toLowerCase();
-      body.innerHTML = `<div style="color:#ffffff;font-size:13px;font-weight:800;">⏳ Loading document...</div>`;
-
-      try {
-        const res = await fetch(fullUrl);
-        if (!res.ok) throw new Error('Fetch failed');
-
-        if (lower.includes('.pdf')) {
-          const buf = await res.arrayBuffer();
-          await loadExtScript('https://cloudflare.com');
-          pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cloudflare.com';
-          const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
-
-          const wrap = document.createElement('div');
-          wrap.style.cssText = 'width:100%;max-width:680px;height:84dvh;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:4px;';
-          body.innerHTML = '';
-          body.appendChild(wrap);
-
-          for (let p = 1; p <= pdf.numPages; p++) {
-            const page = await pdf.getPage(p);
-            const vp = page.getViewport({ scale: 1.4 });
-            const canvas = document.createElement('canvas');
-            canvas.width = vp.width;
-            canvas.height = vp.height;
-            canvas.style.cssText = 'width:100%;height:auto;border-radius:8px;background:#ffffff;box-shadow:0 2px 8px rgba(0,0,0,0.3);';
-            wrap.appendChild(canvas);
-            await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
-          }
-        } else if (lower.includes('.docx')) {
-          const buf = await res.arrayBuffer();
-          await loadExtScript('https://cloudflare.com');
-          const result = await mammoth.convertToHtml({ arrayBuffer: buf });
-          body.innerHTML = `<div style="width:100%;max-width:680px;height:84dvh;overflow-y:auto;background:#ffffff;color:#0f172a;padding:18px;border-radius:12px;font-size:14px;line-height:1.6;text-align:left;">${result.value || 'Empty document.'}</div>`;
-        } else if (lower.includes('.txt') || lower.includes('.csv')) {
-          const txt = await res.text();
-          body.innerHTML = `<div style="width:100%;max-width:680px;height:84dvh;overflow-y:auto;background:#ffffff;color:#0f172a;padding:18px;border-radius:12px;font-size:13.5px;line-height:1.6;white-space:pre-wrap;text-align:left;">${txt}</div>`;
-        } else {
-          throw new Error('Unsupported inline format');
-        }
-      } catch (err) {
+      } else if (url.startsWith('blob:')) {
+        body.innerHTML = `<div style="background:#1e293b;color:#f8fafc;padding:22px;border-radius:16px;text-align:center;max-width:340px;">
+          <div style="font-size:32px;margin-bottom:8px;">📄</div>
+          <div style="font-weight:800;font-size:14px;margin-bottom:6px;">${cleanTitle}</div>
+          <div style="font-size:12px;color:#94a3b8;">Ready to send! Once sent in chat, tap it anytime to view or download.</div>
+        </div>`;
+      } else {
+        const inlineUrl = `${dlUrl}&inline=1`;
         body.innerHTML = `
-          <div style="background:#1e293b;color:#f8fafc;padding:22px;border-radius:16px;text-align:center;max-width:340px;">
-            <div style="font-size:32px;margin-bottom:8px;">📄</div>
-            <div style="font-weight:800;font-size:14px;margin-bottom:6px;word-break:break-word;">${cleanTitle}</div>
-            <div style="font-size:12px;color:#94a3b8;margin-bottom:14px;">Tap below to save and open this file in your phone's document reader.</div>
-            <button type="button" onclick="window.saveMediaToDevice('${url}', '${cleanTitle.replace(/'/g, '')}')" style="padding:10px 18px;border-radius:12px;border:none;background:#0866ff;color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;">⬇️ Save &amp; Open File</button>
+          <div style="width:100%;max-width:680px;height:84dvh;display:flex;flex-direction:column;gap:8px;">
+            <iframe src="${inlineUrl}" style="flex:1;width:100%;border:none;border-radius:12px;background:#ffffff;"></iframe>
+            <a href="${dlUrl}" style="padding:11px;border-radius:12px;background:#0866ff;color:#fff;text-decoration:none;font-size:13px;font-weight:800;text-align:center;">⬇️ Save &amp; Open on Device</a>
           </div>`;
       }
+      modal.style.display = 'flex';
     };
+
 
 
 
