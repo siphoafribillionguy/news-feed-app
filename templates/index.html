@@ -1889,6 +1889,8 @@
 
 
         <!-- Wildlife Scripture Reflection Card (Pure Bright Wildlife Background) ok -->
+        {% if current_user.is_authenticated %}
+
         <div id="wildlife-scripture-card" class="card" style="padding: 0; margin-bottom: 14px; border-radius: 14px; overflow: hidden; position: relative; min-height: 260px; background: #e2e8f0; box-shadow: 0 4px 16px rgba(0,0,0,0.14); text-align: left;">
           <!-- Full Bright Internet Wildlife Background Photo -->
           <img id="wildlife-bg-img" src="" alt="Creation Wildlife" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 1; transform: scale(1); transition: opacity 1s ease-in-out, transform 14s linear;">
@@ -1951,6 +1953,7 @@
             <div id="wildlife-progress-bar" style="height: 100%; width: 0%; background: linear-gradient(90deg, #f59e0b, #fde047);"></div>
           </div>
         </div>
+        {% endif %}
 
 
 
@@ -2027,6 +2030,8 @@
         </div>
         {% endif %}
         
+        {% if current_user.is_authenticated %}
+
         <!-- Online Praise & Worship Music Player Card -->
         <div class="card" style="padding: 14px; margin-bottom: 14px; border-top: 3px solid #7c3aed; text-align: left;">
           <!-- Top Header & Playlist Mode Icons (Shuffle, Loop, Benny Hinn 10 Default) -->
@@ -2112,6 +2117,7 @@
           <!-- Scrollable 10-Song Playlist -->
           <div id="pw-playlist-box" style="max-height: 245px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 2px;"></div>
         </div>
+        {% endif %}
 
         <!-- Parish & Pentecostal Hymn Sheet Studio Card -->
         <div class="card" style="padding: 14px; margin-bottom: 14px; border-top: 3px solid #b45309; text-align: left;">
