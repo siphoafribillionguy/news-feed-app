@@ -1902,13 +1902,19 @@
               <div style="display: flex; gap: 5px;">
                 <button type="button" onclick="stepWildlifeSlide(-1)" title="Previous Reflection" style="width: 28px; height: 28px; border-radius: 50%; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(6px); color: #ffffff; border: 1px solid rgba(255,255,255,0.3); font-weight: 800; cursor: pointer;">‹</button>
                 <button type="button" onclick="stepWildlifeSlide(1)" title="Next Reflection" style="width: 28px; height: 28px; border-radius: 50%; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(6px); color: #ffffff; border: 1px solid rgba(255,255,255,0.3); font-weight: 800; cursor: pointer;">›</button>
-                <button type="button" id="btn-open-verse-card" onclick="openVerseCardFromCard(this)" style="margin-top: 10px; width: 100%; padding: 8px 12px; border-radius: 12px; border: 1px solid #bfdbfe; background: #e7f3ff; color: #0866ff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                  <span>Create Shareable Verse Card</span>
-                </button>
+                
 
               </div>
             </div>
+            <button type="button" id="btn-open-verse-card" onclick="openVerseCardFromCard(this)" style="margin-top: 12px; width: 100%; padding: 10px 14px; border-radius: 14px; border: 1px solid rgba(8, 102, 255, 0.25); background: linear-gradient(135deg, #0866ff 0%, #2563eb 60%, #7c3aed 100%); color: #ffffff; font-size: 12.5px; font-weight: 800; display: flex; align-items: center; justify-content: space-between; gap: 8px; box-shadow: 0 4px 12px rgba(8, 102, 255, 0.24); cursor: pointer;">
+              <span style="display: inline-flex; align-items: center; gap: 8px;">
+                <span style="width: 26px; height: 26px; border-radius: 8px; background: rgba(255, 255, 255, 0.2); display: inline-flex; align-items: center; justify-content: center;">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                </span>
+                <span>Create Shareable Verse Card</span>
+              </span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
 
             <!-- Compact Frosted Glass Pill Behind Words Only (Leaves Wildlife Picture Clear) -->
             <div style="margin-top: 75px; background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 12px; padding: 11px 13px;">
@@ -10998,6 +11004,8 @@
       <button type="button" onclick="setVerseCardTheme(1)" title="Royal Purple" style="width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px #cbd5e1;background:linear-gradient(135deg,#7c3aed,#3b0764);cursor:pointer;"></button>
       <button type="button" onclick="setVerseCardTheme(2)" title="Emerald Peace" style="width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px #cbd5e1;background:linear-gradient(135deg,#059669,#064e3b);cursor:pointer;"></button>
       <button type="button" onclick="setVerseCardTheme(3)" title="Warm Sunrise" style="width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px #cbd5e1;background:linear-gradient(135deg,#d97706,#78350f);cursor:pointer;"></button>
+      <button type="button" onclick="setVerseCardTheme(4)" title="Pink & White" style="width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px #f472b6;background:linear-gradient(135deg,#ec4899 0%,#fbcfe8 55%,#ffffff 100%);cursor:pointer;"></button>
+
     </div>
 
     <!-- Custom Verse Lookup or Chichewa/English Text -->
@@ -11021,55 +11029,121 @@
 </div>
 <script>
   (function() {
+    const APP_LOGO_URL = '/static/icon-192.png';
+    const USER_AVATAR_URL = {{ (current_user.avatar_url if current_user.is_authenticated and current_user.avatar_url else '/static/icon-192.png') | tojson }};
+    const USER_NAME = {{ (current_user.username if current_user.is_authenticated else 'SA Feed Member') | tojson }};
+
     const THEMES = [
-      ['#0866ff', '#1e3a8a'], // SA Feed Blue
-      ['#7c3aed', '#3b0764'], // Royal Purple
-      ['#059669', '#064e3b'], // Emerald Peace
-      ['#d97706', '#78350f']  // Warm Sunrise
+      { stops: ['#0866ff', '#1d4ed8', '#0f172a'], light: false }, // 0: SA Feed Blue
+      { stops: ['#7c3aed', '#5b21b6', '#1e1b4b'], light: false }, // 1: Royal Purple
+      { stops: ['#059669', '#047857', '#022c22'], light: false }, // 2: Emerald Peace
+      { stops: ['#d97706', '#b45309', '#451a03'], light: false }, // 3: Warm Sunrise
+      { stops: ['#f472b6', '#fbcfe8', '#ffffff'], light: true  }  // 4: Pink & White
     ];
+
     let curTheme = 0;
     let curVerse = 'The Lord is my shepherd; I shall not want.';
     let curRef = 'Psalm 23:1';
+    let logoImg = null;
+    let avatarImg = null;
 
-    function drawVerseCard() {
+    function loadCanvasImage(src) {
+      return new Promise(resolve => {
+        if (!src) return resolve(null);
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    function drawCircleImg(ctx, img, cx, cy, r, ringColor) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r + 4, 0, Math.PI * 2);
+      ctx.fillStyle = ringColor;
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.clip();
+      if (img) {
+        ctx.drawImage(img, cx - r, cy - r, r * 2, r * 2);
+      } else {
+        ctx.fillStyle = '#0866ff';
+        ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+      }
+      ctx.restore();
+    }
+
+    function drawRoundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    async function drawVerseCard() {
       const canvas = document.getElementById('sa-verse-canvas');
       if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      const [c1, c2] = THEMES[curTheme];
+      if (!logoImg) logoImg = await loadCanvasImage(APP_LOGO_URL);
+      if (!avatarImg) avatarImg = (await loadCanvasImage(USER_AVATAR_URL)) || logoImg;
 
-      // 1. Gradient Background
+      const ctx = canvas.getContext('2d');
+      const theme = THEMES[curTheme] || THEMES[0];
+      const isLight = theme.light;
+
+      // 1. Multi-Stop Diagonal Gradient Background
       const grad = ctx.createLinearGradient(0, 0, 1080, 1080);
-      grad.addColorStop(0, c1);
-      grad.addColorStop(1, c2);
+      grad.addColorStop(0, theme.stops[0]);
+      grad.addColorStop(0.55, theme.stops[1]);
+      grad.addColorStop(1, theme.stops[2]);
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 1080, 1080);
 
-      // 2. Subtle Decorative Frame & Glow Circles
-      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-      ctx.lineWidth = 6;
-      ctx.strokeRect(54, 54, 972, 972);
+      // 2. Soft Radial Light Orbs for Depth
+      const orb1 = ctx.createRadialGradient(920, 140, 20, 920, 140, 360);
+      orb1.addColorStop(0, isLight ? 'rgba(236, 72, 153, 0.22)' : 'rgba(255, 255, 255, 0.16)');
+      orb1.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = orb1;
+      ctx.fillRect(0, 0, 1080, 1080);
 
-      ctx.fillStyle = 'rgba(255,255,255,0.06)';
-      ctx.beginPath(); ctx.arc(960, 120, 260, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(120, 960, 220, 0, Math.PI * 2); ctx.fill();
+      const orb2 = ctx.createRadialGradient(140, 940, 20, 140, 940, 340);
+      orb2.addColorStop(0, isLight ? 'rgba(244, 114, 182, 0.20)' : 'rgba(56, 189, 248, 0.16)');
+      orb2.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = orb2;
+      ctx.fillRect(0, 0, 1080, 1080);
 
-      // 3. Top Header Branding
-      ctx.fillStyle = 'rgba(255,255,255,0.85)';
-      ctx.font = '800 30px sans-serif';
+      // 3. Frosted Transparent Glass Card Container
+      drawRoundRect(ctx, 64, 64, 952, 952, 44);
+      ctx.fillStyle = isLight ? 'rgba(255, 255, 255, 0.72)' : 'rgba(255, 255, 255, 0.12)';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = isLight ? 'rgba(236, 72, 153, 0.35)' : 'rgba(255, 255, 255, 0.28)';
+      ctx.stroke();
+
+      // 4. App Logo Badge + Header Title at Top
+      drawCircleImg(ctx, logoImg, 540, 155, 44, isLight ? 'rgba(236,72,153,0.35)' : 'rgba(255,255,255,0.45)');
+      ctx.fillStyle = isLight ? '#9d174d' : 'rgba(255, 255, 255, 0.9)';
+      ctx.font = '800 26px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('SA FEED  •  DAILY SCRIPTURE', 540, 145);
+      ctx.fillText('SA FEED  •  DAILY SCRIPTURE', 540, 242);
 
-      // 4. Word-Wrapped Verse Text Centered Vertically
+      // 5. Word-Wrapped Scripture Text Centered Inside Glass Panel
       const words = (`“${curVerse.replace(/^["“]|["”]$/g, '')}”`).split(/\s+/);
-      const fontSize = words.length > 36 ? 42 : (words.length > 22 ? 50 : 58);
+      const fontSize = words.length > 36 ? 40 : (words.length > 22 ? 48 : 56);
       ctx.font = `700 ${fontSize}px Georgia, serif`;
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = isLight ? '#500724' : '#ffffff';
 
       const lines = [];
       let line = '';
       words.forEach(w => {
         const test = line ? `${line} ${w}` : w;
-        if (ctx.measureText(test).width > 860 && line) {
+        if (ctx.measureText(test).width > 820 && line) {
           lines.push(line);
           line = w;
         } else {
@@ -11080,21 +11154,31 @@
 
       const lineH = Math.round(fontSize * 1.38);
       const blockH = lines.length * lineH;
-      let startY = Math.max(250, Math.round((1080 - blockH) / 2));
+      const startY = Math.max(320, Math.round((1020 - blockH) / 2));
 
       lines.forEach((ln, i) => {
         ctx.fillText(ln, 540, startY + i * lineH);
       });
 
-      // 5. Scripture Reference Pill & App Footer
-      const refY = Math.min(890, startY + blockH + 75);
-      ctx.fillStyle = '#fde047';
-      ctx.font = '800 40px sans-serif';
+      // 6. Scripture Reference Accent
+      const refY = Math.min(820, startY + blockH + 68);
+      ctx.fillStyle = isLight ? '#db2777' : '#fde047';
+      ctx.font = '800 38px sans-serif';
       ctx.fillText(`— ${curRef} —`, 540, refY);
 
-      ctx.fillStyle = 'rgba(255,255,255,0.72)';
-      ctx.font = '700 26px sans-serif';
-      ctx.fillText('Shared via SA Feed Community App', 540, 985);
+      // 7. Styled Bottom User Avatar Pill + App Attribution
+      drawRoundRect(ctx, 270, 885, 540, 84, 42);
+      ctx.fillStyle = isLight ? 'rgba(236, 72, 153, 0.12)' : 'rgba(15, 23, 42, 0.34)';
+      ctx.fill();
+
+      drawCircleImg(ctx, avatarImg, 322, 927, 28, isLight ? '#ec4899' : '#38bdf8');
+      ctx.textAlign = 'left';
+      ctx.fillStyle = isLight ? '#831843' : '#ffffff';
+      ctx.font = '800 24px sans-serif';
+      ctx.fillText(`Shared by ${USER_NAME}`, 366, 923);
+      ctx.fillStyle = isLight ? '#be185d' : 'rgba(255, 255, 255, 0.75)';
+      ctx.font = '600 20px sans-serif';
+      ctx.fillText('SA Feed Community App', 366, 950);
     }
 
     window.openVerseCardMaker = function(verseText, refText) {
@@ -11110,11 +11194,12 @@
       drawVerseCard();
     };
 
-          window.loadCustomVerseCard = async function() {
+    window.loadCustomVerseCard = async function() {
       const ref = (document.getElementById('vc-ref-input')?.value || '').trim();
       if (!ref) return;
+      const apiUrl = ['https:/', 'bible-api.com', encodeURIComponent(ref)].join('/');
       try {
-        const res = await fetch('https://bible-api.com' + encodeURIComponent(ref));
+        const res = await fetch(apiUrl);
         if (res.ok) {
           const d = await res.json();
           if (d && d.text) {
@@ -11135,7 +11220,6 @@
       const lines = txt.split('\n').map(s => s.trim()).filter(s => s.length > 18 && !/daily reflection|scriptures|create shareable|reviews/i.test(s));
       window.openVerseCardMaker(lines[0] || curVerse, refMatch ? refMatch[1] : curRef);
     };
-
 
     window.downloadVerseCardImage = function() {
       const canvas = document.getElementById('sa-verse-canvas');
@@ -11163,41 +11247,9 @@
         window.downloadVerseCardImage();
       }, 'image/png');
     };
-
-    // function injectVerseCardButton() {
-    //   if (document.getElementById('btn-open-verse-card')) return;
-
-    //   // Find the Daily Reflection / Scriptures container regardless of class name
-    //   const candidates = Array.from(document.querySelectorAll('div, section')).filter(el => {
-    //     if (el.closest('nav, header, form, .modal, .modal-bg, #verse-card-modal')) return false;
-    //     const txt = (el.innerText || '').trim();
-    //     return txt.length > 25 && txt.length < 1500 && /daily reflection|scriptures/i.test(txt);
-    //   });
-
-    //   // Pick the innermost matching panel
-    //   const targetBox = candidates.sort((a, b) => a.innerHTML.length - b.innerHTML.length)[0];
-    //   if (!targetBox) return;
-
-    //   const btn = document.createElement('button');
-    //   btn.id = 'btn-open-verse-card';
-    //   btn.type = 'button';
-    //   btn.style.cssText = 'margin-top:10px;width:100%;padding:8px 12px;border-radius:12px;border:1px solid #bfdbfe;background:#e7f3ff;color:#0866ff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;';
-    //   btn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg><span>Create Shareable Verse Card</span>`;
-
-    //   btn.addEventListener('click', () => {
-    //     const txt = (targetBox.innerText || '').trim();
-    //     const refMatch = txt.match(/([1-3]?\s*[A-Za-z]+\s+\d+:\d+(?:-\d+)?)/);
-    //     const lines = txt.split('\n').map(s => s.trim()).filter(s => s.length > 18 && !/daily reflection|scriptures|create shareable/i.test(s));
-    //     window.openVerseCardMaker(lines[0] || curVerse, refMatch ? refMatch[1] : curRef);
-    //   });
-
-    //   targetBox.appendChild(btn);
-    // }
-
-    document.addEventListener('DOMContentLoaded', injectVerseCardButton);
-    new MutationObserver(injectVerseCardButton).observe(document.body, { childList: true, subtree: true });
   })();
 </script>
+
 
 <script>
   window.copyDonateNumber = function(elId, btn) {
