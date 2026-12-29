@@ -11195,11 +11195,10 @@
     setTimeout(() => { btn.innerText = orig; }, 1600);
   };
 
-    window.prefillDonateConfirmation = function() {
+     window.prefillDonateConfirmation = function() {
     const gate = document.getElementById('req-register-gate');
     const form = document.getElementById('req-submit-form');
 
-    // If user hasn't verified contact details yet, scroll to the registration gate first
     if (gate && gate.style.display !== 'none' && (!form || form.style.display === 'none')) {
       gate.scrollIntoView({ behavior: 'smooth', block: 'center' });
       gate.style.boxShadow = '0 0 0 3px rgba(8, 102, 255, 0.35)';
@@ -11210,8 +11209,11 @@
     if (!form) return;
     form.style.display = 'block';
 
-    // 1. Select and highlight Donate in a <select> dropdown
-    const catSel = Array.from(form.querySelectorAll('select')).find(sel =>
+    // Search the entire requests card (in case category pills sit above #req-submit-form)
+    const scope = form.closest('.card') || form.parentElement || document;
+
+    // 1. Match <select> dropdown containing "Donate"
+    const catSel = Array.from(scope.querySelectorAll('select')).find(sel =>
       Array.from(sel.options).some(o => /donate/i.test(o.value + o.text))
     );
     if (catSel) {
@@ -11220,26 +11222,24 @@
         catSel.value = opt.value;
         catSel.dispatchEvent(new Event('change', { bubbles: true }));
       }
-      catSel.style.border = '2px solid #0866ff';
-      catSel.style.background = '#eff6ff';
-      catSel.style.color = '#0866ff';
-      catSel.style.fontWeight = '800';
-      catSel.style.boxShadow = '0 0 0 3px rgba(8, 102, 255, 0.22)';
+      catSel.style.cssText += '; border: 2px solid #0866ff !important; background: #eff6ff !important; color: #0866ff !important; font-weight: 800 !important; box-shadow: 0 0 0 3px rgba(8, 102, 255, 0.25) !important;';
     }
 
-    // 2. Also click and highlight if Donate is rendered as a button/pill/radio
-    form.querySelectorAll('button, label, input[type="radio"]').forEach(el => {
-      const txt = (el.innerText || el.value || '').trim();
-      if (/^donate$/i.test(txt)) {
-        if (el.tagName !== 'BUTTON' || el.type !== 'submit') el.click();
-        el.style.border = '2px solid #0866ff';
-        el.style.background = '#eff6ff';
-        el.style.color = '#0866ff';
-        el.style.boxShadow = '0 0 0 3px rgba(8, 102, 255, 0.22)';
-      }
+    // 2. Match clickable category pills/buttons/labels containing "Donate" (even with emojis)
+    const donateBtn = Array.from(scope.querySelectorAll('button, label, [role="button"], .cat-btn, .pill')).find(el => {
+      if (el.type === 'submit' || el.closest('#admin-donate-edit-box')) return false;
+      const txt = (el.innerText || el.textContent || '').trim();
+      return txt.length > 0 && txt.length < 25 && /donate/i.test(txt);
     });
 
-    // 3. Prefill transaction confirmation text and scroll smoothly into view
+    if (donateBtn) {
+      donateBtn.click();
+      setTimeout(() => {
+        donateBtn.style.cssText += '; border: 2px solid #0866ff !important; background: #0866ff !important; color: #ffffff !important; font-weight: 800 !important; box-shadow: 0 0 0 3px rgba(8, 102, 255, 0.28) !important;';
+      }, 30);
+    }
+
+    // 3. Prefill transaction reference message and scroll into view
     const msgBox = form.querySelector('textarea, input[type="text"]');
     if (msgBox) {
       msgBox.value = 'Blessings! I have sent a donation via Airtel Money / TNM Mpamba. Trans ID: ';
@@ -11248,6 +11248,7 @@
     }
     form.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
+
 
 
   window.toggleDonateEdit = function() {
