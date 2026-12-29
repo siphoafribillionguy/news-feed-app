@@ -928,16 +928,16 @@
             animation: crownShineSweep 3.4s linear infinite, crownGlowPulse 2.4s ease-in-out infinite;
           }
         </style>
-        <!-- PayPal Verified Badge Card -->
+        <!-- SA Feed Verified Badge Card (PayPal & Crypto) -->
         <div class="card" style="padding: 12px; margin-bottom: 14px; border-top: 3px solid #0866ff; background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%);">
-          <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px;">
             <div style="display: flex; align-items: center; gap: 8px;">
               <span style="width: 32px; height: 32px; border-radius: 50%; background: #0866ff; color: #fff; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><polyline points="20 6 9 17 4 12"/></svg>
               </span>
               <div>
                 <div style="font-size: 13.5px; font-weight: 800; color: #0f172a;">SA Feed Verified Badge</div>
-                <div style="font-size: 11px; color: #475569; font-weight: 600;">Show a verified checkmark on your profile, comments &amp; Bible study</div>
+                <div style="font-size: 11px; color: #475569; font-weight: 600;">Top-left verified checkmark on posts, stories, comments &amp; chat</div>
               </div>
             </div>
             <span style="font-size: 12px; font-weight: 900; color: #0866ff; background: #dbeafe; padding: 3px 9px; border-radius: 10px; flex-shrink: 0;">${{ verify_price_usd }}</span>
@@ -948,10 +948,43 @@
               ✅ Your account is officially Verified!
             </div>
           {% else %}
-            <div id="paypal-verify-btn-wrap" style="margin-top: 6px;"></div>
-            <div id="paypal-verify-status" style="font-size: 11.5px; font-weight: 700; color: #0866ff; text-align: center; margin-top: 5px; display: none;"></div>
+            <!-- Payment Method Switcher -->
+            <div style="display: flex; gap: 6px; margin-bottom: 8px;">
+              <button type="button" id="ver-tab-paypal" onclick="switchVerifyPayTab('paypal')" style="flex: 1; padding: 7px; border-radius: 10px; border: none; background: #0070ba; color: #fff; font-size: 12px; font-weight: 800; cursor: pointer;">💳 PayPal</button>
+              <button type="button" id="ver-tab-crypto" onclick="switchVerifyPayTab('crypto')" style="flex: 1; padding: 7px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; font-size: 12px; font-weight: 800; cursor: pointer;">🪙 Crypto (USDT)</button>
+            </div>
+
+            <!-- PayPal Panel -->
+            <div id="ver-panel-paypal" style="display: flex; flex-direction: column; gap: 7px;">
+              <div id="paypal-verify-btn-wrap"></div>
+              {% if not paypal_client_id %}
+              <a href="{{ paypal_me_link or 'https://paypal.com' }}" target="_blank" rel="noopener" style="display: block; text-align: center; padding: 9px; border-radius: 12px; background: #0070ba; color: #fff; text-decoration: none; font-size: 12.5px; font-weight: 800;">Pay ${{ verify_price_usd }} via PayPal ↗</a>
+              <div style="display: flex; gap: 6px;">
+                <input type="text" id="pp-tx-input" placeholder="Paste PayPal Transaction ID..." style="flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12px;">
+                <button type="button" onclick="submitManualVerifyTx('PayPal', 'pp-tx-input')" style="padding: 7px 12px; border-radius: 10px; border: none; background: #0866ff; color: #fff; font-size: 11.5px; font-weight: 800; cursor: pointer;">Verify</button>
+              </div>
+              {% endif %}
+            </div>
+
+            <!-- Crypto Panel -->
+            <div id="ver-panel-crypto" style="display: none; flex-direction: column; gap: 7px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 9px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px;">
+                <div style="min-width: 0; flex: 1;">
+                  <div style="font-size: 10.5px; font-weight: 800; color: #0866ff;">Send ${{ verify_price_usd }} via {{ crypto_network }}:</div>
+                  <div id="crypto-wallet-addr" style="font-size: 11.5px; font-weight: 800; color: #0f172a; word-break: break-all; margin-top: 2px;">{{ crypto_usdt_address }}</div>
+                </div>
+                <button type="button" onclick="copyDonateNumber('crypto-wallet-addr', this)" style="padding: 6px 10px; border-radius: 10px; border: none; background: #0f172a; color: #fff; font-size: 11px; font-weight: 800; cursor: pointer; flex-shrink: 0;">📋 Copy</button>
+              </div>
+              <div style="display: flex; gap: 6px;">
+                <input type="text" id="crypto-tx-input" placeholder="Paste Crypto Transaction Hash (TXID)..." style="flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12px; background: #fff;">
+                <button type="button" onclick="submitManualVerifyTx('Crypto', 'crypto-tx-input')" style="padding: 7px 12px; border-radius: 10px; border: none; background: #16a34a; color: #fff; font-size: 11.5px; font-weight: 800; cursor: pointer;">Confirm</button>
+              </div>
+            </div>
+
+            <div id="paypal-verify-status" style="font-size: 11.5px; font-weight: 700; color: #dc2626; text-align: center; margin-top: 5px; display: none;"></div>
           {% endif %}
         </div>
+
 
         <!-- Airtel Money & TNM Mpamba Donate Card -->
         <div class="card" style="padding: 12px; margin-bottom: 14px; border-top: 3px solid #0866ff;">
@@ -11586,15 +11619,41 @@
     });
   })();
 </script>
-{% if not current_user_verified %}
+{% if not current_user_verified and paypal_client_id %}
 <script src="https://paypal.com{{ paypal_client_id }}&currency=USD"></script>
 {% endif %}
 <script>
   (function() {
     const CSRF = '{{ csrf_token() }}';
     const VERIFY_AMOUNT = '{{ verify_price_usd }}';
+    const CURRENT_USER_VERIFIED = {{ 'true' if current_user_verified else 'false' }};
 
-    // 1. Render PayPal Button
+    window.switchVerifyPayTab = function(tab) {
+      const isPp = tab === 'paypal';
+      document.getElementById('ver-panel-paypal').style.display = isPp ? 'flex' : 'none';
+      document.getElementById('ver-panel-crypto').style.display = isPp ? 'none' : 'flex';
+      const bPp = document.getElementById('ver-tab-paypal');
+      const bCr = document.getElementById('ver-tab-crypto');
+      bPp.style.background = isPp ? '#0070ba' : '#f8fafc'; bPp.style.color = isPp ? '#fff' : '#334155'; bPp.style.border = isPp ? 'none' : '1px solid #cbd5e1';
+      bCr.style.background = !isPp ? '#0f172a' : '#f8fafc'; bCr.style.color = !isPp ? '#fff' : '#334155'; bCr.style.border = !isPp ? 'none' : '1px solid #cbd5e1';
+    };
+
+    window.submitManualVerifyTx = async function(method, inputId) {
+      const tx = (document.getElementById(inputId)?.value || '').trim();
+      const st = document.getElementById('paypal-verify-status');
+      if (tx.length < 6) {
+        if (st) { st.style.display = 'block'; st.innerText = `Please paste a valid ${method} transaction ID.`; }
+        return;
+      }
+      const res = await fetch('/api/verify/complete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+        body: JSON.stringify({ method, tx_id: tx })
+      });
+      if (res.ok) window.location.reload();
+      else if (st) { st.style.display = 'block'; st.innerText = 'Could not verify transaction ID. Try again.'; }
+    };
+
     if (window.paypal && document.getElementById('paypal-verify-btn-wrap')) {
       paypal.Buttons({
         style: { layout: 'horizontal', color: 'blue', shape: 'pill', label: 'paypal', height: 38, tagline: false },
@@ -11603,56 +11662,65 @@
         }),
         onApprove: async (data, actions) => {
           const details = await actions.order.capture();
-          const res = await fetch('/api/verify/paypal-complete', {
+          const res = await fetch('/api/verify/complete', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
-            body: JSON.stringify({ order_id: details.id || data.orderID })
+            body: JSON.stringify({ method: 'PayPal', tx_id: details.id || data.orderID })
           });
           if (res.ok) window.location.reload();
-        },
-        onError: () => {
-          const st = document.getElementById('paypal-verify-status');
-          if (st) { st.style.display = 'block'; st.innerText = 'PayPal checkout cancelled or unavailable. Try again.'; }
         }
       }).render('#paypal-verify-btn-wrap');
     }
 
-    // 2. Attach Top-Left Verified Badge to Header Avatar & Post Comments
+    // Pin Verified Checkmark at Top-Left of Photos & Avatars
     window._saVerifiedSet = { ids: new Set(), names: new Set() };
-    const BADGE_SVG = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2"><polyline points="20 6 9 17 4 12"/></svg>`;
+    const BADGE_SVG = `<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4"><polyline points="20 6 9 17 4 12"/></svg>`;
 
     function pinTopLeftBadge(img) {
       if (!img || img.dataset.saVerBadged === '1') return;
       img.dataset.saVerBadged = '1';
-      let host = img.parentElement;
+      const host = img.parentElement;
       if (!host) return;
       if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
 
       const b = document.createElement('span');
       b.className = 'sa-top-left-verified';
-      b.title = 'Verified Member';
-      b.style.cssText = 'position:absolute;top:-3px;left:-3px;width:15px;height:15px;border-radius:50%;background:#0866ff;border:1.5px solid #ffffff;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,0.28);z-index:15;pointer-events:none;';
+      b.title = 'Verified Account';
+      b.style.cssText = 'position:absolute;top:-2px;left:-2px;width:15px;height:15px;border-radius:50%;background:#0866ff;border:1.5px solid #ffffff;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,0.3);z-index:20;pointer-events:none;';
       b.innerHTML = BADGE_SVG;
       host.appendChild(b);
     }
 
-    function applyHomeVerifiedBadges() {
+    function applyAllVerifiedBadges() {
       const { ids, names } = window._saVerifiedSet;
+
+      // 1. Current user's top navbar avatar & post-upload composer avatar
+      if (CURRENT_USER_VERIFIED) {
+        const topAv = document.querySelector('header img, nav img, .navbar img, #user-avatar-top');
+        if (topAv) pinTopLeftBadge(topAv);
+        const composerAv = document.querySelector('#create-post-form img, .composer img');
+        if (composerAv && composerAv.clientWidth <= 52) pinTopLeftBadge(composerAv);
+      }
+
       if (!ids.size && !names.size) return;
 
-      // Top header/profile avatar for current user
-      {% if current_user_verified %}
-      const topAvatar = document.querySelector('header img, nav img, .navbar img, #user-avatar-top');
-      if (topAvatar) pinTopLeftBadge(topAvatar);
-      {% endif %}
+      // 2. Story upload photo / story circles
+      document.querySelectorAll('.stories-bar > div, .stories-row > div, .stories-container > div, #stories-strip > div, .story-item, .story-card').forEach((st, idx) => {
+        const stName = (st.innerText || '').trim().toLowerCase();
+        const isMatched = (idx === 0 && CURRENT_USER_VERIFIED) || Array.from(names).some(n => n && stName.includes(n));
+        if (isMatched) {
+          const stImg = st.querySelector('img');
+          if (stImg) pinTopLeftBadge(stImg);
+        }
+      });
 
-      // Post comments & user cards
-      document.querySelectorAll('[id^="comment-"], .comment-item, .comment, .comment-row, [data-user-id]').forEach(row => {
+      // 3. Feed posts, post comments, and user requests (#req-list-box)
+      document.querySelectorAll('[id^="post-"], .post-card, [id^="comment-"], .comment-item, .comment, #req-list-box > div, [data-user-id]').forEach(row => {
         const uid = String(row.dataset.userId || row.dataset.uid || '');
-        const uname = (row.querySelector('b, strong, .username, .comment-author')?.innerText || '').trim().toLowerCase();
+        const uname = (row.querySelector('b, strong, .username, .comment-author, span')?.innerText || '').trim().toLowerCase();
         if ((uid && ids.has(uid)) || (uname && names.has(uname))) {
           const av = row.querySelector('img');
-          if (av && av.clientWidth <= 48) pinTopLeftBadge(av);
+          if (av && av.clientWidth <= 52) pinTopLeftBadge(av);
         }
       });
     }
@@ -11661,12 +11729,13 @@
       if (!d) return;
       window._saVerifiedSet.ids = new Set(d.ids || []);
       window._saVerifiedSet.names = new Set(d.names || []);
-      applyHomeVerifiedBadges();
+      applyAllVerifiedBadges();
     }).catch(() => {});
 
-    new MutationObserver(applyHomeVerifiedBadges).observe(document.body, { childList: true, subtree: true });
+    new MutationObserver(applyAllVerifiedBadges).observe(document.body, { childList: true, subtree: true });
   })();
 </script>
+
 
 </body>
 </html>

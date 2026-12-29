@@ -2590,11 +2590,15 @@ def bible_reader():
     return render_template('bible.html')
 
 def _ensure_verified_col():
-    try:
-        db.session.execute(db.text("ALTER TABLE users ADD COLUMN is_verified BOOLEAN DEFAULT FALSE"))
-        db.session.commit()
-    except Exception:
-        db.session.rollback()
+    for sql in [
+        "ALTER TABLE users ADD COLUMN is_verified BOOLEAN DEFAULT FALSE",
+        "ALTER TABLE users ADD COLUMN verify_tx VARCHAR(160) DEFAULT ''"
+    ]:
+        try:
+            db.session.execute(db.text(sql))
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
 
 @app.context_processor
 def inject_verified_context():
@@ -2605,8 +2609,11 @@ def inject_verified_context():
         is_ver = bool(row[0]) if row else False
     return {
         'current_user_verified': is_ver,
-        'paypal_client_id': os.environ.get('PAYPAL_CLIENT_ID', 'sb').strip(),
-        'verify_price_usd': os.environ.get('VERIFY_PRICE_USD', '3.00').strip()
+        'paypal_client_id': os.environ.get('PAYPAL_CLIENT_ID', '').strip(),
+        'paypal_me_link': os.environ.get('PAYPAL_ME_LINK', '').strip(),
+        'verify_price_usd': os.environ.get('VERIFY_PRICE_USD', '3.00').strip(),
+        'crypto_usdt_address': os.environ.get('CRYPTO_USDT_ADDRESS', 'TYourUSDTWalletAddressHere').strip(),
+        'crypto_network': os.environ.get('CRYPTO_NETWORK', 'USDT (TRC20)').strip()
     }
 
 @app.route('/api/verified-users')
@@ -2619,18 +2626,22 @@ def api_verified_users():
         'names': [r[1].strip().lower() for r in rows if r[1]]
     })
 
-@app.route('/api/verify/paypal-complete', methods=['POST'])
+@app.route('/api/verify/complete', methods=['POST'])
 @login_required
-def api_verify_paypal_complete():
+def api_verify_complete():
     _ensure_verified_col()
     data = request.get_json(silent=True) or {}
-    order_id = (data.get('order_id') or '').strip()
-    if not order_id:
-        return jsonify({'error': 'Missing PayPal transaction ID.'}), 400
+    method = (data.get('method') or 'PayPal').strip()
+    tx_id = (data.get('tx_id') or '').strip()
+    if len(tx_id) < 6:
+        return jsonify({'error': 'Please enter a valid transaction ID / hash.'}), 400
 
-    db.session.execute(db.text("UPDATE users SET is_verified = :v WHERE id = :u"), {'v': True, 'u': current_user.id})
+    db.session.execute(
+        db.text("UPDATE users SET is_verified = :v, verify_tx = :tx WHERE id = :u"),
+        {'v': True, 'tx': f"{method}: {tx_id}"[:155], 'u': current_user.id}
+    )
     db.session.commit()
-    return jsonify({'status': 'verified', 'order_id': order_id})
+    return jsonify({'status': 'verified'})
 
 
 if __name__ == '__main__':
