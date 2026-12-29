@@ -993,210 +993,6 @@
   });
 </script>
 
-<!--<script>
-  (function() {
-    const CSRF = '{{ csrf_token() }}';
-    let zoomed = false;
-
-    // 1. Shared Scrubbable Audio Player (used in BOTH #live-send-preview and #chat-feed)
-    window.buildSaAudioPlayer = function(src, autoPlay) {
-      const wrap = document.createElement('div');
-      wrap.className = 'sa-audio-box';
-      const audio = new Audio(src);
-      audio.preload = 'metadata';
-
-      const playBtn = document.createElement('button');
-      playBtn.type = 'button'; playBtn.className = 'sa-audio-play'; playBtn.innerHTML = '▶';
-
-      const seek = document.createElement('input');
-      seek.type = 'range'; seek.className = 'sa-audio-seek'; seek.min = 0; seek.max = 100; seek.value = 0;
-
-      const timeLbl = document.createElement('span');
-      timeLbl.className = 'sa-audio-time'; timeLbl.innerText = '0:00';
-
-      const spdBtn = document.createElement('button');
-      spdBtn.type = 'button'; spdBtn.className = 'sa-audio-speed'; spdBtn.innerText = '1x';
-      const speeds = [1, 1.5, 2]; let sIdx = 0;
-
-      const fmt = s => isFinite(s) ? `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}` : '0:00';
-      audio.addEventListener('loadedmetadata', () => { timeLbl.innerText = `0:00 / ${fmt(audio.duration)}`; });
-      audio.addEventListener('timeupdate', () => {
-        if (audio.duration) seek.value = (audio.currentTime / audio.duration) * 100;
-        timeLbl.innerText = `${fmt(audio.currentTime)} / ${fmt(audio.duration)}`;
-      });
-      audio.addEventListener('ended', () => { playBtn.innerHTML = '▶'; seek.value = 0; });
-      seek.addEventListener('input', () => { if (audio.duration) audio.currentTime = (seek.value / 100) * audio.duration; });
-      playBtn.addEventListener('click', e => {
-        e.stopPropagation();
-        if (audio.paused) { audio.play(); playBtn.innerHTML = '⏸'; } else { audio.pause(); playBtn.innerHTML = '▶'; }
-      });
-      spdBtn.addEventListener('click', e => {
-        e.stopPropagation();
-        sIdx = (sIdx + 1) % speeds.length;
-        audio.playbackRate = speeds[sIdx];
-        spdBtn.innerText = speeds[sIdx] + 'x';
-      });
-
-      wrap.append(playBtn, seek, timeLbl, spdBtn);
-      if (autoPlay) audio.play().then(() => { playBtn.innerHTML = '⏸'; }).catch(() => {});
-      return wrap;
-    };
-
-    // 2. Block GIFs/videos and show Photo preview inside #live-send-preview
-    const mediaInp = document.getElementById('inp-admin-file');
-    if (mediaInp) {
-      mediaInp.addEventListener('change', () => {
-        const f = mediaInp.files && mediaInp.files[0];
-        if (!f) return;
-        if (f.type === 'image/gif' || f.type.startsWith('video/') || /\.(gif|mp4|mov|webm|avi)$/i.test(f.name)) {
-          alert('Only static photos (JPG, PNG, WEBP) are allowed. GIFs and videos are disabled.');
-          mediaInp.value = '';
-          return;
-        }
-        const prevWrap = document.getElementById('live-send-preview');
-        const bubble = document.getElementById('preview-bubble-box');
-        if (prevWrap && bubble) {
-          prevWrap.style.display = 'flex';
-          const img = document.createElement('img');
-          img.src = URL.createObjectURL(f);
-          img.style.cssText = 'max-width:100%;max-height:165px;border-radius:12px;display:block;margin-bottom:4px;';
-          bubble.prepend(img);
-        }
-      }, true);
-    }
-
-    // 3. Clear typed text & attached verse when clicking #live-send-preview's X button
-    const origClear = window.clearPendingAttachment;
-    window.clearPendingAttachment = function() {
-      if (typeof origClear === 'function') origClear();
-      const msgInp = document.getElementById('msg-input');
-      if (msgInp) { msgInp.value = ''; msgInp.style.height = 'auto'; }
-      const vBar = document.getElementById('verse-suggest-bar');
-      if (vBar) vBar.style.display = 'none';
-      const prevWrap = document.getElementById('live-send-preview');
-      const bubble = document.getElementById('preview-bubble-box');
-      if (bubble) bubble.innerHTML = '';
-      if (prevWrap) prevWrap.style.display = 'none';
-    };
-
-    // 4. Full-Screen Image & Document Modal
-    window.openStudyMediaModal = (url, title, isImg) => {
-      const modal = document.getElementById('study-media-modal');
-      const body = document.getElementById('smm-body');
-      const saveBtn = document.getElementById('smm-save-btn');
-      document.getElementById('smm-title').innerText = title || 'Attachment';
-      saveBtn.href = url;
-      saveBtn.setAttribute('download', title || 'sa-feed-file');
-      zoomed = false;
-      body.innerHTML = isImg
-        ? `<img id="smm-img" src="${url}" style="max-width:100%;max-height:84dvh;border-radius:10px;transition:transform 0.2s ease;">`
-        : `<iframe src="${url}" style="width:100%;height:82dvh;border:none;border-radius:10px;background:#fff;"></iframe>`;
-      modal.style.display = 'flex';
-    };
-    window.toggleMediaZoom = () => {
-      const img = document.getElementById('smm-img');
-      if (img) { zoomed = !zoomed; img.style.transform = zoomed ? 'scale(1.85)' : 'scale(1)'; }
-    };
-    window.closeStudyMediaModal = () => {
-      document.getElementById('study-media-modal').style.display = 'none';
-      document.getElementById('smm-body').innerHTML = '';
-    };
-
-    // 5. Upgrade #preview-bubble-box audio (auto-play) + #chat-feed bubbles (audio, fullscreen, 3 emojis, ✓/✓✓ ticks)
-    function syncStudyUi() {
-      const prevBubble = document.getElementById('preview-bubble-box');
-      if (prevBubble) {
-        prevBubble.querySelectorAll('audio').forEach(aud => {
-          const src = aud.currentSrc || aud.src || aud.querySelector('source')?.src;
-          if (src && !aud.dataset.upgraded) { aud.dataset.upgraded = '1'; aud.replaceWith(window.buildSaAudioPlayer(src, true)); }
-        });
-      }
-
-      const feed = document.getElementById('chat-feed');
-      if (!feed) return;
-      const msgIds = [];
-
-      Array.from(feed.children).forEach(msg => {
-        const mid = msg.dataset.msgId || (msg.id && (msg.id.match(/\d+/) || [])[0]);
-        if (mid) msgIds.push(mid);
-
-        // Same audio player CSS in chat
-        msg.querySelectorAll('audio').forEach(aud => {
-          const src = aud.currentSrc || aud.src || aud.querySelector('source')?.src;
-          if (src && !aud.dataset.upgraded) { aud.dataset.upgraded = '1'; aud.replaceWith(window.buildSaAudioPlayer(src, false)); }
-        });
-
-        // Open chat photos & documents in full-screen modal
-        msg.querySelectorAll('img').forEach(img => {
-          if (img.clientWidth > 44 && !img.dataset.modalBound) {
-            img.dataset.modalBound = '1';
-            img.style.cursor = 'zoom-in';
-            img.addEventListener('click', e => { e.stopPropagation(); window.openStudyMediaModal(img.src, 'Bible Study Photo', true); });
-          }
-        });
-        msg.querySelectorAll('a[href*="/uploads/"], a[href*="/static/"]').forEach(link => {
-          if (!link.dataset.modalBound) {
-            link.dataset.modalBound = '1';
-            link.addEventListener('click', e => {
-              e.preventDefault(); e.stopPropagation();
-              window.openStudyMediaModal(link.href, link.innerText.trim() || 'Study Document', /\.(jpg|jpeg|png|webp)$/i.test(link.href));
-            });
-          }
-        });
-
-        // 3 visible emojis below message + long-press drawer for the rest
-        if (!msg.dataset.emojiWired) {
-          msg.dataset.emojiWired = '1';
-          msg.style.position = 'relative';
-          const btns = Array.from(msg.querySelectorAll('button[onclick*="react" i], .emoji-btn'));
-          if (btns.length > 3) {
-            const drawer = document.createElement('div');
-            drawer.className = 'sa-emoji-drawer';
-            btns.slice(3).forEach(b => drawer.appendChild(b));
-            msg.appendChild(drawer);
-            let timer = null;
-            const start = () => { timer = setTimeout(() => { document.querySelectorAll('.sa-emoji-drawer').forEach(d => { d.style.display = 'none'; }); drawer.style.display = 'flex'; }, 450); };
-            const cancel = () => clearTimeout(timer);
-            msg.addEventListener('touchstart', start, { passive: true });
-            msg.addEventListener('touchend', cancel);
-            msg.addEventListener('mousedown', start);
-            msg.addEventListener('mouseup', cancel);
-          }
-        }
-      });
-
-      // Read receipts: ✓ (1 user) and ✓✓ blue (2+ users)
-      if (msgIds.length) {
-        fetch('/api/study/mark-read', {
-          method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
-          body: JSON.stringify({ message_ids: msgIds })
-        }).then(r => r.ok ? r.json() : null).then(data => {
-          if (!data || !data.counts) return;
-          Object.entries(data.counts).forEach(([id, cnt]) => {
-            const el = feed.querySelector(`[data-msg-id="${id}"], [id$="-${id}"]`);
-            if (!el) return;
-            let tick = el.querySelector('.sa-read-ticks');
-            if (!tick) {
-              tick = document.createElement('span');
-              tick.className = 'sa-read-ticks';
-              tick.style.cssText = 'font-size:11px;font-weight:900;margin-left:5px;';
-              el.appendChild(tick);
-            }
-            tick.innerText = cnt >= 2 ? '✓✓' : '✓';
-            tick.style.color = cnt >= 2 ? '#0284c7' : '#94a3b8';
-          });
-        }).catch(() => {});
-      }
-    }
-
-    document.addEventListener('click', e => {
-      if (!e.target.closest('.sa-emoji-drawer')) document.querySelectorAll('.sa-emoji-drawer').forEach(d => { d.style.display = 'none'; });
-    });
-
-    document.addEventListener('DOMContentLoaded', syncStudyUi);
-    new MutationObserver(syncStudyUi).observe(document.body, { childList: true, subtree: true });
-  })();
-</script>-->
 
 <script>
   (function() {
@@ -1364,7 +1160,7 @@
       }
     };
 
-        window.openStudyMediaModal = (url, title, isImg) => {
+      window.openStudyMediaModal = (url, title, isImg) => {
       const modal = document.getElementById('study-media-modal');
       const body = document.getElementById('smm-body');
       const saveBtn = document.getElementById('smm-save-btn');
@@ -1372,42 +1168,42 @@
       document.getElementById('smm-title').innerText = cleanTitle;
       zoomed = false;
 
-      saveBtn.href = '#';
-      saveBtn.removeAttribute('download');
+      saveBtn.href = url;
+      saveBtn.setAttribute('download', cleanTitle);
       saveBtn.onclick = e => {
-        e.preventDefault();
-        window.saveMediaToDevice(url, cleanTitle);
+        if (!url.startsWith('blob:')) {
+          e.preventDefault();
+          window.saveMediaToDevice(url, cleanTitle);
+        }
       };
 
       if (isImg) {
         body.innerHTML = `<img id="smm-img" src="${url}" style="max-width:100%;max-height:84dvh;border-radius:12px;transition:transform 0.2s ease;box-shadow:0 10px 30px rgba(0,0,0,0.5);">`;
       } else {
-        body.innerHTML = `
-          <div style="width:100%;max-width:350px;background:#1e293b;border:1px solid #334155;border-radius:18px;padding:22px 18px;text-align:center;color:#f8fafc;display:flex;flex-direction:column;align-items:center;gap:12px;">
-            <div style="width:58px;height:58px;border-radius:16px;background:rgba(8,102,255,0.22);color:#38bdf8;display:inline-flex;align-items:center;justify-content:center;">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-            </div>
-            <div style="font-size:14px;font-weight:800;word-break:break-word;">${cleanTitle}</div>
-            <div style="font-size:12px;color:#94a3b8;">Open this document with your phone's PDF/Office reader or save a copy.</div>
-            <div style="display:flex;gap:8px;width:100%;margin-top:4px;">
-              <button type="button" id="smm-open-doc-btn" style="flex:1;padding:10px 12px;border-radius:12px;border:none;background:#0866ff;color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;">📖 Open Document</button>
-              <button type="button" id="smm-dl-doc-btn" style="flex:1;padding:10px 12px;border-radius:12px;border:none;background:#334155;color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;">⬇️ Save File</button>
-            </div>
-          </div>`;
+        const fullUrl = new URL(url, window.location.origin).href;
+        const isTxt = /\.txt(\?|$)/i.test(cleanTitle) || /\.txt(\?|$)/i.test(fullUrl);
 
-        body.querySelector('#smm-open-doc-btn').onclick = async () => {
-          try {
-            const r = await fetch(url);
-            const b = await r.blob();
-            window.open(URL.createObjectURL(b), '_blank');
-          } catch (e) {
-            window.open(url, '_blank');
-          }
-        };
-        body.querySelector('#smm-dl-doc-btn').onclick = () => window.saveMediaToDevice(url, cleanTitle);
+        if (isTxt) {
+          body.innerHTML = `<div id="smm-txt-box" style="width:100%;max-width:680px;height:82dvh;overflow-y:auto;background:#ffffff;color:#0f172a;padding:18px;border-radius:12px;font-size:13.5px;line-height:1.6;white-space:pre-wrap;text-align:left;">Loading document...</div>`;
+          fetch(fullUrl)
+            .then(r => r.ok ? r.text() : Promise.reject())
+            .then(txt => { document.getElementById('smm-txt-box').innerText = txt; })
+            .catch(() => { document.getElementById('smm-txt-box').innerText = 'Tap Save at the top right to download and view this text file.'; });
+        } else if (fullUrl.startsWith('blob:')) {
+          body.innerHTML = `<div style="background:#1e293b;color:#f8fafc;padding:22px;border-radius:16px;text-align:center;max-width:340px;">
+            <div style="font-size:32px;margin-bottom:8px;">📄</div>
+            <div style="font-weight:800;font-size:14px;margin-bottom:6px;">${cleanTitle}</div>
+            <div style="font-size:12px;color:#94a3b8;">Ready to send! Once sent in chat, tap it anytime to read full-screen.</div>
+          </div>`;
+        } else {
+          // Render PDF, Word, Excel, and PowerPoint directly inside the full-screen modal
+          const viewerUrl = 'https://google.com' + encodeURIComponent(fullUrl);
+          body.innerHTML = `<iframe src="${viewerUrl}" style="width:100%;height:84dvh;border:none;border-radius:12px;background:#ffffff;"></iframe>`;
+        }
       }
       modal.style.display = 'flex';
     };
+
 
 
     window.toggleMediaZoom = () => {
