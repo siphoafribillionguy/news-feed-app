@@ -92,13 +92,13 @@
 
   /* Scrollable Chat Area (min-height: 0 guarantees bottom composer is ALWAYS visible on mobile) */
     /* Smooth Mobile Scrolling */
-  #chat-feed, .chat-area {
+    #chat-feed, .chat-area {
     flex: 1 1 auto !important;
     min-height: 0 !important;
     overflow-y: auto !important;
     overflow-x: hidden !important;
     -webkit-overflow-scrolling: touch !important;
-    padding: 12px 10px 24px !important;
+    padding: 12px 10px 115px !important;
     background-color: #eef2f7 !important;
     background-image: radial-gradient(#cbd5e1 0.85px, transparent 0.85px), radial-gradient(#cbd5e1 0.85px, #eef2f7 0.85px) !important;
     background-size: 32px 32px !important;
@@ -107,6 +107,20 @@
     flex-direction: column !important;
     gap: 8px !important;
   }
+
+  #composer-bar {
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    background: #ffffff !important;
+    border-top: 1px solid #cbd5e1 !important;
+    padding: 6px 8px calc(8px + env(safe-area-inset-bottom)) !important;
+    z-index: 90 !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
 
   /* Prevent Flexbox from Shrinking or Clipping the Bottom of Messages */
   #chat-feed > div {
@@ -180,15 +194,7 @@
   }
 
   /* Pinned Bottom Composer Bar (Always Visible on Mobile Refresh) */
-  #composer-bar {
-    background: #ffffff !important;
-    border-top: 1px solid #cbd5e1 !important;
-    padding: 6px 8px calc(8px + env(safe-area-inset-bottom)) !important;
-    flex-shrink: 0 !important;
-    z-index: 60 !important;
-    width: 100% !important;
-    box-sizing: border-box !important;
-  }
+  
   #msg-input {
     background: #f0f2f5 !important;
     border: 1px solid #cbd5e1 !important;
@@ -322,10 +328,13 @@
         <input type="file" id="inp-doc-file" accept="application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,.pdf,.doc,.docx,.txt,.ppt,.pptx,.xls,.xlsx" onchange="handleMediaPick(this, 'doc')" style="display: none;">
       </label>
 
+      {% if current_user.is_admin %}
       <label id="btn-tool-media" class="fb-icon" style="width: 30px; height: 30px;" title="Attach Photo">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
         <input type="file" id="inp-admin-file" accept="image/jpeg,image/png,image/webp" onchange="handleMediaPick(this, 'media')" style="display: none;">
       </label>
+      {% endif %}
+
 
 
       <button type="button" id="voice-rec-btn" onclick="toggleVoiceNoteRecord()" class="fb-icon" style="width: 30px; height: 30px;" title="Record Voice Note">
@@ -1638,19 +1647,28 @@
       bubble.appendChild(controls);
 
       // Attach Bible verse WITHOUT wiping out the full-screen preview
-      verseRow.querySelector('#fs-verse-btn').addEventListener('click', async e => {
-        e.preventDefault(); e.stopPropagation();
-        const ref = (verseRow.querySelector('#fs-verse-inp')?.value || '').trim();
+        verseRow.querySelector('#fs-verse-btn').addEventListener('click', async e => {
+        e.preventDefault();
+        e.stopPropagation();
+        const vInp = verseRow.querySelector('#fs-verse-inp');
+        const ref = (vInp?.value || '').trim();
         if (!ref) return;
+
+        let appended = `📖 ${ref}`;
+        try {
+          const r = await fetch(`https://bible-api.com{encodeURIComponent(ref)}`);
+          if (r.ok) {
+            const d = await r.json();
+            if (d && d.text) appended = `📖 ${d.reference || ref}: "${d.text.trim().replace(/\s+/g, ' ')}"`;
+          }
+        } catch (err) {}
+
         const cur = capInp.value.trim();
-        capInp.value = cur ? `${cur} (${ref})` : `📖 ${ref}`;
+        capInp.value = cur ? `${cur}\n${appended}` : appended;
         if (mainInp) mainInp.value = capInp.value;
-        if (typeof window.searchAndAttachVerse === 'function') {
-          await window.searchAndAttachVerse(ref);
-        }
-        // Re-assert preview visibility in case searchAndAttachVerse touched #live-send-preview
-        prevWrap.style.display = 'flex';
+        if (vInp) vInp.value = '';
       });
+
     };
 
     const origSend = window.sendCommunityMessage;
