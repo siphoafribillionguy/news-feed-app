@@ -2494,6 +2494,15 @@ def api_study_download():
     # Safe fallback: redirect directly to the file URL instead of crashing Waitress
     return redirect(raw_url)
 
+@app.route('/api/study/avatars')
+@login_required
+def api_study_avatars():
+    rows = db.session.execute(db.text("SELECT id, username, avatar_url FROM users")).fetchall()
+    by_id = {str(r[0]): (r[2] or '/static/icon-192.png') for r in rows}
+    by_name = {(r[1] or '').strip().lower(): (r[2] or '/static/icon-192.png') for r in rows if r[1]}
+    return jsonify({'by_id': by_id, 'by_name': by_name, 'default': '/static/icon-192.png'})
+
+
 if __name__ == '__main__':
     from waitress import serve
     port = int(os.environ.get("PORT", 8080))

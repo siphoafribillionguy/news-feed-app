@@ -207,6 +207,25 @@
     color: #ffffff !important;
     flex-shrink: 0 !important;
   }
+  #chat-feed > div {
+    position: relative !important;
+    padding-right: 34px !important;
+    min-height: 36px !important;
+  }
+  .sa-msg-avatar {
+    position: absolute !important;
+    bottom: 5px !important;
+    right: 7px !important;
+    width: 22px !important;
+    height: 22px !important;
+    border-radius: 50% !important;
+    object-fit: cover !important;
+    border: 1.5px solid #ffffff !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.22) !important;
+    background: #e2e8f0 !important;
+    pointer-events: none !important;
+  }
+
 </style>
 
 
@@ -1240,6 +1259,27 @@
           msg.dataset.saMid = mid;
           msgIds.push(mid);
           if (!msg.querySelector('.sa-read-ticks')) paintTick(msg, 1); // Show single ✓ immediately upon send
+        }
+        // Attach sender's profile photo (or default avatar) at bottom-right of message panel
+        if (!msg.querySelector('.sa-msg-avatar')) {
+          if (!window._saAvatarCache) {
+            window._saAvatarCache = { by_id: {}, by_name: {}, default: '/static/icon-192.png' };
+            fetch('/api/study/avatars').then(r => r.ok ? r.json() : null).then(d => {
+              if (d) { window._saAvatarCache = d; syncStudyUi(); }
+            }).catch(() => {});
+          }
+          const existingImg = Array.from(msg.querySelectorAll('img')).find(im => im.clientWidth <= 42 || im.classList.contains('avatar'));
+          const uid = String(msg.dataset.userId || msg.dataset.uid || '');
+          const sender = (msg.querySelector('b, strong, .sender, .username')?.innerText || '').trim().toLowerCase();
+          const cache = window._saAvatarCache;
+          const src = (existingImg && existingImg.src) || cache.by_id[uid] || cache.by_name[sender] || cache.default;
+
+          if (existingImg) existingImg.style.display = 'none';
+          const av = document.createElement('img');
+          av.className = 'sa-msg-avatar';
+          av.src = src;
+          av.onerror = () => { av.src = '/static/icon-192.png'; };
+          msg.appendChild(av);
         }
 
         // Same audio player CSS in chat
