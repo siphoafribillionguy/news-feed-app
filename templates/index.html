@@ -1902,6 +1902,11 @@
               <div style="display: flex; gap: 5px;">
                 <button type="button" onclick="stepWildlifeSlide(-1)" title="Previous Reflection" style="width: 28px; height: 28px; border-radius: 50%; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(6px); color: #ffffff; border: 1px solid rgba(255,255,255,0.3); font-weight: 800; cursor: pointer;">‹</button>
                 <button type="button" onclick="stepWildlifeSlide(1)" title="Next Reflection" style="width: 28px; height: 28px; border-radius: 50%; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(6px); color: #ffffff; border: 1px solid rgba(255,255,255,0.3); font-weight: 800; cursor: pointer;">›</button>
+                <button type="button" id="btn-open-verse-card" onclick="openVerseCardFromCard(this)" style="margin-top: 10px; width: 100%; padding: 8px 12px; border-radius: 12px; border: 1px solid #bfdbfe; background: #e7f3ff; color: #0866ff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                  <span>Create Shareable Verse Card</span>
+                </button>
+
               </div>
             </div>
 
@@ -11105,7 +11110,7 @@
       drawVerseCard();
     };
 
-        window.loadCustomVerseCard = async function() {
+          window.loadCustomVerseCard = async function() {
       const ref = (document.getElementById('vc-ref-input')?.value || '').trim();
       if (!ref) return;
       try {
@@ -11122,6 +11127,15 @@
       } catch (e) {}
       alert('Verse not found. Check spelling (e.g., John 3:16 or Romans 8:28).');
     };
+
+    window.openVerseCardFromCard = function(btnEl) {
+      const box = btnEl?.closest('.card') || btnEl?.parentElement;
+      const txt = (box?.innerText || '').trim();
+      const refMatch = txt.match(/([1-3]?\s*[A-Za-z]+\s+\d+:\d+(?:-\d+)?)/);
+      const lines = txt.split('\n').map(s => s.trim()).filter(s => s.length > 18 && !/daily reflection|scriptures|create shareable|reviews/i.test(s));
+      window.openVerseCardMaker(lines[0] || curVerse, refMatch ? refMatch[1] : curRef);
+    };
+
 
     window.downloadVerseCardImage = function() {
       const canvas = document.getElementById('sa-verse-canvas');
@@ -11150,35 +11164,35 @@
       }, 'image/png');
     };
 
-    function injectVerseCardButton() {
-      if (document.getElementById('btn-open-verse-card')) return;
+    // function injectVerseCardButton() {
+    //   if (document.getElementById('btn-open-verse-card')) return;
 
-      // Find the Daily Reflection / Scriptures container regardless of class name
-      const candidates = Array.from(document.querySelectorAll('div, section')).filter(el => {
-        if (el.closest('nav, header, form, .modal, .modal-bg, #verse-card-modal')) return false;
-        const txt = (el.innerText || '').trim();
-        return txt.length > 25 && txt.length < 1500 && /daily reflection|scriptures/i.test(txt);
-      });
+    //   // Find the Daily Reflection / Scriptures container regardless of class name
+    //   const candidates = Array.from(document.querySelectorAll('div, section')).filter(el => {
+    //     if (el.closest('nav, header, form, .modal, .modal-bg, #verse-card-modal')) return false;
+    //     const txt = (el.innerText || '').trim();
+    //     return txt.length > 25 && txt.length < 1500 && /daily reflection|scriptures/i.test(txt);
+    //   });
 
-      // Pick the innermost matching panel
-      const targetBox = candidates.sort((a, b) => a.innerHTML.length - b.innerHTML.length)[0];
-      if (!targetBox) return;
+    //   // Pick the innermost matching panel
+    //   const targetBox = candidates.sort((a, b) => a.innerHTML.length - b.innerHTML.length)[0];
+    //   if (!targetBox) return;
 
-      const btn = document.createElement('button');
-      btn.id = 'btn-open-verse-card';
-      btn.type = 'button';
-      btn.style.cssText = 'margin-top:10px;width:100%;padding:8px 12px;border-radius:12px;border:1px solid #bfdbfe;background:#e7f3ff;color:#0866ff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;';
-      btn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg><span>Create Shareable Verse Card</span>`;
+    //   const btn = document.createElement('button');
+    //   btn.id = 'btn-open-verse-card';
+    //   btn.type = 'button';
+    //   btn.style.cssText = 'margin-top:10px;width:100%;padding:8px 12px;border-radius:12px;border:1px solid #bfdbfe;background:#e7f3ff;color:#0866ff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;';
+    //   btn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg><span>Create Shareable Verse Card</span>`;
 
-      btn.addEventListener('click', () => {
-        const txt = (targetBox.innerText || '').trim();
-        const refMatch = txt.match(/([1-3]?\s*[A-Za-z]+\s+\d+:\d+(?:-\d+)?)/);
-        const lines = txt.split('\n').map(s => s.trim()).filter(s => s.length > 18 && !/daily reflection|scriptures|create shareable/i.test(s));
-        window.openVerseCardMaker(lines[0] || curVerse, refMatch ? refMatch[1] : curRef);
-      });
+    //   btn.addEventListener('click', () => {
+    //     const txt = (targetBox.innerText || '').trim();
+    //     const refMatch = txt.match(/([1-3]?\s*[A-Za-z]+\s+\d+:\d+(?:-\d+)?)/);
+    //     const lines = txt.split('\n').map(s => s.trim()).filter(s => s.length > 18 && !/daily reflection|scriptures|create shareable/i.test(s));
+    //     window.openVerseCardMaker(lines[0] || curVerse, refMatch ? refMatch[1] : curRef);
+    //   });
 
-      targetBox.appendChild(btn);
-    }
+    //   targetBox.appendChild(btn);
+    // }
 
     document.addEventListener('DOMContentLoaded', injectVerseCardButton);
     new MutationObserver(injectVerseCardButton).observe(document.body, { childList: true, subtree: true });
