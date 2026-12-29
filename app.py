@@ -2600,13 +2600,26 @@ def _ensure_verified_col():
         except Exception:
             db.session.rollback()
 
+    # Grant verified badge free to Admin automatically
+    try:
+        db.session.execute(
+            db.text("UPDATE users SET is_verified = :v WHERE is_admin = :adm"),
+            {'v': True, 'adm': True}
+        )
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+
 @app.context_processor
 def inject_verified_context():
     _ensure_verified_col()
     is_ver = False
     if current_user.is_authenticated:
-        row = db.session.execute(db.text("SELECT is_verified FROM users WHERE id = :u"), {'u': current_user.id}).first()
-        is_ver = bool(row[0]) if row else False
+        if current_user.is_admin:
+            is_ver = True
+        else:
+            row = db.session.execute(db.text("SELECT is_verified FROM users WHERE id = :u"), {'u': current_user.id}).first()
+            is_ver = bool(row[0]) if row else False
     return {
         'current_user_verified': is_ver,
         'paypal_client_id': os.environ.get('PAYPAL_CLIENT_ID', '').strip(),
@@ -2620,7 +2633,10 @@ def inject_verified_context():
 @login_required
 def api_verified_users():
     _ensure_verified_col()
-    rows = db.session.execute(db.text("SELECT id, username FROM users WHERE is_verified = :v"), {'v': True}).fetchall()
+    rows = db.session.execute(
+        db.text("SELECT id, username FROM users WHERE is_verified = :v OR is_admin = :adm"),
+        {'v': True, 'adm': True}
+    ).fetchall()
     return jsonify({
         'ids': [str(r[0]) for r in rows],
         'names': [r[1].strip().lower() for r in rows if r[1]]

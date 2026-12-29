@@ -928,6 +928,7 @@
             animation: crownShineSweep 3.4s linear infinite, crownGlowPulse 2.4s ease-in-out infinite;
           }
         </style>
+        {% if not current_user.is_admin %}
         <!-- SA Feed Verified Badge Card (PayPal & Crypto) -->
         <div class="card" style="padding: 12px; margin-bottom: 14px; border-top: 3px solid #0866ff; background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%);">
           <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px;">
@@ -942,7 +943,7 @@
             </div>
             <span style="font-size: 12px; font-weight: 900; color: #0866ff; background: #dbeafe; padding: 3px 9px; border-radius: 10px; flex-shrink: 0;">${{ verify_price_usd }}</span>
           </div>
-
+        {% endif %}
           {% if current_user_verified %}
             <div style="padding: 9px 12px; border-radius: 12px; background: #dcfce7; border: 1px solid #86efac; color: #166534; font-size: 12px; font-weight: 800; text-align: center;">
               ✅ Your account is officially Verified!
