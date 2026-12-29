@@ -1249,7 +1249,7 @@ def assetlinks():
       "target": {
         "namespace": "android_app",
         "package_name": "dev.workers.bncryptospace.safeed.twa",
-        "sha256_cert_fingerprints": ["4B:D6:3A:75:C9:74:A5:3F:C9:FE:D4:61:2B:AE:F3:65:27:BE:38:E2:F2:8C:4B:74:21:FD:AB:AA:12:63:CE:83"]
+        "sha256_cert_fingerprints": ["52:18:0B:60:44:F7:99:BD:5F:92:DE:2F:3F:C3:2D:41:C7:39:0C:94:A6:C3:91:41:8A:4F:96:89:65:77:B5:EE"]
       }
     }
     ]
