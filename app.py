@@ -1992,14 +1992,26 @@ def api_user_requests():
                 WHERE r.user_id = :uid ORDER BY r.id DESC LIMIT 20
             """), {'uid': current_user.id}).fetchall()
 
+        def _fmt_req_dt(val):
+            if not val:
+                return ''
+            if hasattr(val, 'strftime'):
+                return val.strftime('%d %b, %H:%M')
+            s = str(val)
+            try:
+                return datetime.fromisoformat(s.replace('Z', '+00:00')).strftime('%d %b, %H:%M')
+            except Exception:
+                return f"{s[5:10]} {s[11:16]}" if len(s) >= 16 else s
+
         req_list = [{
             'id': r[0], 'username': r[1] or 'Member',
             'avatar': r[2] or '/static/icon-192.png',
             'phone': r[3] or '', 'email': r[4] or '',
             'category': r[5], 'contact_via': r[6],
             'message': r[7], 'status': r[8],
-            'time': str(r[9])[11:16] if r[9] and len(str(r[9])) >= 16 else ''
+            'time': _fmt_req_dt(r[9])
         } for r in rows]
+
         return jsonify({'registered': is_reg, 'official_phone': official_phone, 'official_email': official_email, 'requests': req_list})
 
     if current_user.is_admin:

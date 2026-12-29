@@ -9647,55 +9647,124 @@
             }
 
            window.loadUserRequests = async () => {
-              const res = await fetch('/api/requests');
-              if (!res.ok) return;
-              const data = await res.json();
-              document.getElementById('official-admin-phone').innerText = data.official_phone;
-              document.getElementById('official-admin-email').innerText = data.official_email;
+  const res = await fetch('/api/requests');
+  if (!res.ok) return;
+  const data = await res.json();
+  document.getElementById('official-admin-phone').innerText = data.official_phone;
+  document.getElementById('official-admin-email').innerText = data.official_email;
 
-              const gate = document.getElementById('req-register-gate');
-              const form = document.getElementById('req-submit-form');
-              if (window.reqState.isAdmin) {
-                if (gate) gate.style.display = 'none';
-                if (form) form.style.display = 'none';
-              } else {
-                if (gate) gate.style.display = data.registered ? 'none' : 'block';
-                if (form) form.style.display = data.registered ? 'block' : 'none';
-              }
+  const gate = document.getElementById('req-register-gate');
+  const form = document.getElementById('req-submit-form');
+  if (window.reqState.isAdmin) {
+    if (gate) gate.style.display = 'none';
+    if (form) form.style.display = 'none';
+  } else {
+    if (gate) gate.style.display = data.registered ? 'none' : 'block';
+    if (form) form.style.display = data.registered ? 'block' : 'none';
+  }
 
-              const box = document.getElementById('req-list-box');
-              if (!box) return;
-              const list = data.requests || [];
-              box.innerHTML = list.map(r => {
-                const done = r.status === 'Contacted';
-                const ticks = done ? '<span style="color:#0284c7;font-weight:900;">✓✓</span>' : '<span style="color:#94a3b8;font-weight:900;">✓</span>';
+  const box = document.getElementById('req-list-box');
+  if (!box) return;
+  const list = data.requests || [];
 
-                // Read r.contact_via returned by api_user_requests() in app.py
-                const viaUpper = (r.contact_via || 'SMS').trim().toUpperCase();
-                const viaIcon = viaUpper.includes('WHATSAPP') ? '💬' : (viaUpper.includes('EMAIL') || viaUpper.includes('GMAIL') ? '✉️' : (viaUpper.includes('CALL') ? '📞' : '📱'));
-                const viaBadge = window.reqState.isAdmin
-                  ? `<span style="background:#fef3c7;color:#92400e;border:1px solid #fde68a;font-size:10px;font-weight:800;padding:1px 6px;border-radius:6px;margin-left:4px;display:inline-block;">${viaIcon} Reply via: ${escHtml(viaUpper)}</span>`
-                  : '';
+  const getViaAppBadge = raw => {
+    const v = (raw || 'SMS').trim().toUpperCase();
+    if (v.includes('WHATSAPP')) {
+      return {
+        name: 'WhatsApp',
+        html: `<span style="display:inline-flex;align-items:center;gap:3px;background:#dcfce7;color:#15803d;border:1px solid #bbf7d0;font-size:10px;font-weight:800;padding:1px 6px;border-radius:6px;margin-left:4px;">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2z"/></svg>
+          <span>WhatsApp</span>
+        </span>`
+      };
+    }
+    if (v.includes('EMAIL') || v.includes('GMAIL')) {
+      return {
+        name: 'Email',
+        html: `<span style="display:inline-flex;align-items:center;gap:3px;background:#fee2e2;color:#b91c1c;border:1px solid #fecaca;font-size:10px;font-weight:800;padding:1px 6px;border-radius:6px;margin-left:4px;">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22,6 12,13 2,6"/></svg>
+          <span>Email</span>
+        </span>`
+      };
+    }
+    if (v.includes('CALL')) {
+      return {
+        name: 'Phone Call',
+        html: `<span style="display:inline-flex;align-items:center;gap:3px;background:#f3e8ff;color:#7e22ce;border:1px solid #e9d5ff;font-size:10px;font-weight:800;padding:1px 6px;border-radius:6px;margin-left:4px;">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          <span>Call</span>
+        </span>`
+      };
+    }
+    return {
+      name: 'SMS',
+      html: `<span style="display:inline-flex;align-items:center;gap:3px;background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd;font-size:10px;font-weight:800;padding:1px 6px;border-radius:6px;margin-left:4px;">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>SMS</span>
+      </span>`
+    };
+  };
 
-                return `<div style="display:flex;align-items:flex-start;gap:8px;padding:9px 10px;border-bottom:1px solid #f1f5f9;background:#fff;width:100%;box-sizing:border-box;">
-                  <img src="${escHtml(r.avatar)}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover;flex-shrink:0;">
-                  <div style="flex:1;min-width:0;overflow:hidden;">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:2px;">
-                      <span style="font-size:13px;font-weight:800;color:#111b21;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(r.username)}</span>
-                      <span style="font-size:10.5px;color:${done ? '#16a34a' : '#667781'};font-weight:700;flex-shrink:0;">${escHtml(r.time)}</span>
-                    </div>
-                    <div style="font-size:12px;color:#54656f;line-height:1.35;margin-bottom:5px;word-break:break-word;overflow-wrap:anywhere;">
-                      ${ticks} <span style="background:#e7f3ff;color:#0866ff;font-size:10px;font-weight:800;padding:1px 5px;border-radius:6px;">${escHtml(r.category)}</span>${viaBadge} ${escHtml(r.message)}
-                    </div>
-                    ${window.reqState.isAdmin ? `<div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
-                      <button type="button" onclick="adminLaunchReply(${r.id},'sms','${escHtml(r.phone)}','${escHtml(r.username)}','${escHtml(r.category)}')" style="background:${viaUpper.includes('SMS') ? '#0d9488' : '#1a73e8'};color:#fff;border:none;border-radius:12px;padding:4px 8px;font-size:10.5px;font-weight:800;cursor:pointer;">💬 SMS (${escHtml(r.phone)})</button>
-                      <button type="button" onclick="adminLaunchReply(${r.id},'email','${escHtml(r.email)}','${escHtml(r.username)}','${escHtml(r.category)}')" style="background:${viaUpper.includes('EMAIL') ? '#0d9488' : '#fff'};color:${viaUpper.includes('EMAIL') ? '#fff' : '#1f1f1f'};border:1px solid #dadce0;border-radius:12px;padding:4px 8px;font-size:10.5px;font-weight:800;cursor:pointer;">✉️ Gmail</button>
-                      <button type="button" onclick="deleteUserRequest(${r.id})" style="margin-left:auto;background:#fee2e2;color:#dc2626;border:none;border-radius:50%;width:22px;height:22px;font-size:10px;font-weight:900;cursor:pointer;">✕</button>
-                    </div>` : ''}
-                  </div>
-                </div>`;
-              }).join('') || '<div style="text-align:center;color:#667781;font-size:12px;padding:14px;">No requests yet.</div>';
-            };
+  let seenNotifs = [];
+  try { seenNotifs = JSON.parse(localStorage.getItem('saNotifiedReqs') || '[]'); } catch (e) {}
+  let newlyContactedMsg = '';
+
+  box.innerHTML = list.map(r => {
+    const done = r.status === 'Contacted';
+    const ticks = done ? '<span style="color:#0284c7;font-weight:900;">✓✓</span>' : '<span style="color:#94a3b8;font-weight:900;">✓</span>';
+    const viaInfo = getViaAppBadge(r.contact_via);
+    const viaUpper = (r.contact_via || 'SMS').toUpperCase();
+
+    if (done && !window.reqState.isAdmin && !seenNotifs.includes(r.id)) {
+      seenNotifs.push(r.id);
+      newlyContactedMsg = `✓✓ Admin responded to your ${r.category} request! Check your ${viaInfo.name} messages.`;
+    }
+
+    // User notification banner when Admin marks request Contacted (✓✓)
+    const userRepliedBanner = (!window.reqState.isAdmin && done)
+      ? `<div style="margin-top:5px;padding:5px 8px;border-radius:8px;background:#eff6ff;border:1px solid #bfdbfe;color:#1d4ed8;font-size:11px;font-weight:800;">
+          ✓✓ Official reply sent! Please check your <b>${escHtml(viaInfo.name)}</b> messages.
+         </div>`
+      : (!window.reqState.isAdmin
+          ? `<div style="margin-top:4px;font-size:10.5px;color:#64748b;font-weight:700;">⏳ Waiting for official Admin reply via <b>${escHtml(viaInfo.name)}</b></div>`
+          : '');
+
+    return `<div style="display:flex;align-items:flex-start;gap:8px;padding:9px 10px;border-bottom:1px solid #f1f5f9;background:#fff;width:100%;box-sizing:border-box;">
+      <img src="${escHtml(r.avatar)}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover;flex-shrink:0;">
+      <div style="flex:1;min-width:0;overflow:hidden;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:2px;">
+          <span style="font-size:13px;font-weight:800;color:#111b21;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(r.username)}</span>
+          <span style="font-size:10.5px;color:${done ? '#16a34a' : '#667781'};font-weight:700;flex-shrink:0;">📅 ${escHtml(r.time)}</span>
+        </div>
+        <div style="font-size:12px;color:#54656f;line-height:1.35;margin-bottom:5px;word-break:break-word;overflow-wrap:anywhere;">
+          ${ticks} <span style="background:#e7f3ff;color:#0866ff;font-size:10px;font-weight:800;padding:1px 5px;border-radius:6px;">${escHtml(r.category)}</span>${viaInfo.html} ${escHtml(r.message)}
+        </div>
+        ${userRepliedBanner}
+        ${window.reqState.isAdmin ? `<div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-top:4px;">
+          <button type="button" onclick="adminLaunchReply(${r.id},'sms','${escHtml(r.phone)}','${escHtml(r.username)}','${escHtml(r.category)}')" style="background:${viaUpper.includes('SMS') ? '#0d9488' : '#1a73e8'};color:#fff;border:none;border-radius:12px;padding:4px 8px;font-size:10.5px;font-weight:800;cursor:pointer;">💬 SMS (${escHtml(r.phone)})</button>
+          <button type="button" onclick="adminLaunchReply(${r.id},'email','${escHtml(r.email)}','${escHtml(r.username)}','${escHtml(r.category)}')" style="background:${viaUpper.includes('EMAIL') ? '#0d9488' : '#fff'};color:${viaUpper.includes('EMAIL') ? '#fff' : '#1f1f1f'};border:1px solid #dadce0;border-radius:12px;padding:4px 8px;font-size:10.5px;font-weight:800;cursor:pointer;">✉️ Gmail</button>
+          <button type="button" onclick="deleteUserRequest(${r.id})" style="margin-left:auto;background:#fee2e2;color:#dc2626;border:none;border-radius:50%;width:22px;height:22px;font-size:10px;font-weight:900;cursor:pointer;">✕</button>
+        </div>` : ''}
+      </div>
+    </div>`;
+  }).join('') || '<div style="text-align:center;color:#667781;font-size:12px;padding:14px;">No requests yet.</div>';
+
+  if (newlyContactedMsg) {
+    localStorage.setItem('saNotifiedReqs', JSON.stringify(seenNotifs));
+    let banner = document.getElementById('req-double-tick-toast');
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.id = 'req-double-tick-toast';
+      banner.style.cssText = 'position:fixed;top:58px;left:50%;transform:translateX(-50%);background:#0866ff;color:#fff;padding:9px 15px;border-radius:18px;font-size:12px;font-weight:800;box-shadow:0 8px 24px rgba(8,102,255,0.35);z-index:10095;max-width:92vw;text-align:center;';
+      document.body.appendChild(banner);
+    }
+    banner.innerText = newlyContactedMsg;
+    banner.style.display = 'block';
+    clearTimeout(banner._t);
+    banner._t = setTimeout(() => { banner.style.display = 'none'; }, 6000);
+  }
+};
+
 
 
 
