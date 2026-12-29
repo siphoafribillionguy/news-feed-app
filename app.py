@@ -2659,6 +2659,88 @@ def api_verify_complete():
     db.session.commit()
     return jsonify({'status': 'verified'})
 
+def _ensure_testimony_schema():
+    is_pg = 'postgres' in str(db.engine.url)
+    pk = "SERIAL PRIMARY KEY" if is_pg else "INTEGER PRIMARY KEY AUTOINCREMENT"
+    try:
+        db.session.execute(db.text(f"""
+            CREATE TABLE IF NOT EXISTS user_testimonies (
+                id {pk},
+                user_id INTEGER NOT NULL,
+                category VARCHAR(40) DEFAULT 'Answered Prayer',
+                content TEXT NOT NULL,
+                amen_count INTEGER DEFAULT 0,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """))
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+
+@app.route('/api/testimonies', methods=['GET', 'POST'])
+@login_required
+def api_testimonies():
+    _ensure_testimony_schema()
+    if request.method == 'POST':
+        data = request.get_json(silent=True) or {}
+        content = (data.get('content') or '').strip()
+        category = (data.get('category') or 'Answered Prayer').strip()[:38]
+        if len(content) < 4:
+            return jsonify({'error': 'Please write a short testimony first.'}), 400
+        db.session.execute(
+            db.text("INSERT INTO user_testimonies (user_id, category, content, amen_count) VALUES (:u, :c, :m, 1)"),
+            {'u': current_user.id, 'c': category, 'm': content}
+        )
+        db.session.commit()
+        return jsonify({'status': 'ok'})
+
+    rows = db.session.execute(db.text("""
+        SELECT t.id, t.user_id, u.username, u.avatar_url, u.is_verified, u.is_admin,
+               t.category, t.content, t.amen_count, t.created_at
+        FROM user_testimonies t
+        LEFT JOIN users u ON t.user_id = u.id
+        ORDER BY t.id DESC LIMIT 40
+    """)).fetchall()
+
+    items = []
+    for r in rows:
+        dt = r[9]
+        time_str = dt.strftime('%d %b, %H:%M') if hasattr(dt, 'strftime') else str(dt or '')[:16]
+        items.append({
+            'id': r[0],
+            'user_id': r[1],
+            'username': r[2] or 'Member',
+            'avatar': r[3] or '/static/icon-192.png',
+            'verified': bool(r[4] or r[5]),
+            'category': r[6] or 'Answered Prayer',
+            'content': r[7],
+            'amens': int(r[8] or 0),
+            'time': time_str,
+            'can_delete': bool(current_user.is_admin or r[1] == current_user.id)
+        })
+    return jsonify({'testimonies': items})
+
+@app.route('/api/testimonies/<int:tid>/amen', methods=['POST'])
+@login_required
+def api_testimony_amen(tid):
+    _ensure_testimony_schema()
+    db.session.execute(db.text("UPDATE user_testimonies SET amen_count = COALESCE(amen_count, 0) + 1 WHERE id = :id"), {'id': tid})
+    db.session.commit()
+    cnt = db.session.execute(db.text("SELECT amen_count FROM user_testimonies WHERE id = :id"), {'id': tid}).scalar() or 1
+    return jsonify({'amens': int(cnt)})
+
+@app.route('/api/testimonies/<int:tid>', methods=['DELETE'])
+@login_required
+def api_testimony_delete(tid):
+    _ensure_testimony_schema()
+    row = db.session.execute(db.text("SELECT user_id FROM user_testimonies WHERE id = :id"), {'id': tid}).first()
+    if not row:
+        return jsonify({'error': 'Not found'}), 404
+    if not current_user.is_admin and row[0] != current_user.id:
+        return jsonify({'error': 'Unauthorized'}), 403
+    db.session.execute(db.text("DELETE FROM user_testimonies WHERE id = :id"), {'id': tid})
+    db.session.commit()
+    return jsonify({'status': 'deleted'})
 
 if __name__ == '__main__':
     from waitress import serve
