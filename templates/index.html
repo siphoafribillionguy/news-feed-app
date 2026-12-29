@@ -10913,6 +10913,206 @@
         })();
       </script>
 
+<!-- Shareable Bible Verse Image Card Modal -->
+<div id="verse-card-modal" onclick="if(event.target===this) this.style.display='none'" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.86);z-index:10095;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;">
+  <div style="background:#ffffff;border-radius:20px;width:100%;max-width:360px;padding:14px;box-shadow:0 18px 40px rgba(0,0,0,0.35);display:flex;flex-direction:column;gap:10px;max-height:94dvh;overflow-y:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-size:14px;font-weight:800;color:#0f172a;display:inline-flex;align-items:center;gap:6px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0866ff" stroke-width="2.4"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        <span>Shareable Verse Card</span>
+      </span>
+      <button type="button" onclick="document.getElementById('verse-card-modal').style.display='none'" style="width:28px;height:28px;border-radius:50%;border:none;background:#f1f5f9;color:#334155;font-weight:900;cursor:pointer;">✕</button>
+    </div>
+
+    <!-- Live High-Res Canvas Preview -->
+    <canvas id="sa-verse-canvas" width="1080" height="1080" style="width:100%;aspect-ratio:1/1;border-radius:14px;box-shadow:0 6px 18px rgba(8,102,255,0.18);display:block;"></canvas>
+
+    <!-- 4 Card Background Themes -->
+    <div style="display:flex;align-items:center;justify-content:center;gap:10px;">
+      <button type="button" onclick="setVerseCardTheme(0)" title="SA Feed Blue" style="width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 2px #0866ff;background:linear-gradient(135deg,#0866ff,#1e3a8a);cursor:pointer;"></button>
+      <button type="button" onclick="setVerseCardTheme(1)" title="Royal Purple" style="width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px #cbd5e1;background:linear-gradient(135deg,#7c3aed,#3b0764);cursor:pointer;"></button>
+      <button type="button" onclick="setVerseCardTheme(2)" title="Emerald Peace" style="width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px #cbd5e1;background:linear-gradient(135deg,#059669,#064e3b);cursor:pointer;"></button>
+      <button type="button" onclick="setVerseCardTheme(3)" title="Warm Sunrise" style="width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px #cbd5e1;background:linear-gradient(135deg,#d97706,#78350f);cursor:pointer;"></button>
+    </div>
+
+    <!-- Custom Verse Lookup or Chichewa/English Text -->
+    <div style="display:flex;gap:6px;">
+      <input type="text" id="vc-ref-input" placeholder="Type verse (e.g. Psalm 23:1)..." style="flex:1;min-width:0;padding:7px 10px;border:1px solid #cbd5e1;border-radius:12px;font-size:12px;outline:none;">
+      <button type="button" onclick="loadCustomVerseCard()" style="padding:7px 11px;border-radius:12px;border:none;background:#e7f3ff;color:#0866ff;font-size:11.5px;font-weight:800;cursor:pointer;">Load</button>
+    </div>
+
+    <!-- Share to WhatsApp / Social & Save Image Buttons -->
+    <div style="display:flex;gap:8px;">
+      <button type="button" onclick="shareVerseCardImage()" style="flex:1;padding:10px;border-radius:14px;border:none;background:#0866ff;color:#fff;font-size:12.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+        <span>Share Card</span>
+      </button>
+      <button type="button" onclick="downloadVerseCardImage()" style="padding:10px 14px;border-radius:14px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:12.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:5px;cursor:pointer;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>Save</span>
+      </button>
+    </div>
+  </div>
+</div>
+<script>
+  (function() {
+    const THEMES = [
+      ['#0866ff', '#1e3a8a'], // SA Feed Blue
+      ['#7c3aed', '#3b0764'], // Royal Purple
+      ['#059669', '#064e3b'], // Emerald Peace
+      ['#d97706', '#78350f']  // Warm Sunrise
+    ];
+    let curTheme = 0;
+    let curVerse = 'The Lord is my shepherd; I shall not want.';
+    let curRef = 'Psalm 23:1';
+
+    function drawVerseCard() {
+      const canvas = document.getElementById('sa-verse-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const [c1, c2] = THEMES[curTheme];
+
+      // 1. Gradient Background
+      const grad = ctx.createLinearGradient(0, 0, 1080, 1080);
+      grad.addColorStop(0, c1);
+      grad.addColorStop(1, c2);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1080, 1080);
+
+      // 2. Subtle Decorative Frame & Glow Circles
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(54, 54, 972, 972);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.06)';
+      ctx.beginPath(); ctx.arc(960, 120, 260, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(120, 960, 220, 0, Math.PI * 2); ctx.fill();
+
+      // 3. Top Header Branding
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.font = '800 30px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('SA FEED  •  DAILY SCRIPTURE', 540, 145);
+
+      // 4. Word-Wrapped Verse Text Centered Vertically
+      const words = (`“${curVerse.replace(/^["“]|["”]$/g, '')}”`).split(/\s+/);
+      const fontSize = words.length > 36 ? 42 : (words.length > 22 ? 50 : 58);
+      ctx.font = `700 ${fontSize}px Georgia, serif`;
+      ctx.fillStyle = '#ffffff';
+
+      const lines = [];
+      let line = '';
+      words.forEach(w => {
+        const test = line ? `${line} ${w}` : w;
+        if (ctx.measureText(test).width > 860 && line) {
+          lines.push(line);
+          line = w;
+        } else {
+          line = test;
+        }
+      });
+      if (line) lines.push(line);
+
+      const lineH = Math.round(fontSize * 1.38);
+      const blockH = lines.length * lineH;
+      let startY = Math.max(250, Math.round((1080 - blockH) / 2));
+
+      lines.forEach((ln, i) => {
+        ctx.fillText(ln, 540, startY + i * lineH);
+      });
+
+      // 5. Scripture Reference Pill & App Footer
+      const refY = Math.min(890, startY + blockH + 75);
+      ctx.fillStyle = '#fde047';
+      ctx.font = '800 40px sans-serif';
+      ctx.fillText(`— ${curRef} —`, 540, refY);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.72)';
+      ctx.font = '700 26px sans-serif';
+      ctx.fillText('Shared via SA Feed Community App', 540, 985);
+    }
+
+    window.openVerseCardMaker = function(verseText, refText) {
+      if (verseText) curVerse = verseText.trim();
+      if (refText) curRef = refText.trim();
+      const modal = document.getElementById('verse-card-modal');
+      if (modal) modal.style.display = 'flex';
+      drawVerseCard();
+    };
+
+    window.setVerseCardTheme = function(idx) {
+      curTheme = idx;
+      drawVerseCard();
+    };
+
+    window.loadCustomVerseCard = async function() {
+      const ref = (document.getElementById('vc-ref-input')?.value || '').trim();
+      if (!ref) return;
+      try {
+        const res = await fetch(`https://bible-api.com{encodeURIComponent(ref)}`);
+        if (res.ok) {
+          const d = await res.json();
+          if (d && d.text) {
+            curVerse = d.text.trim().replace(/\s+/g, ' ');
+            curRef = d.reference || ref;
+            drawVerseCard();
+            return;
+          }
+        }
+      } catch (e) {}
+      alert('Verse not found. Check spelling (e.g., John 3:16 or Romans 8:28).');
+    };
+
+    window.downloadVerseCardImage = function() {
+      const canvas = document.getElementById('sa-verse-canvas');
+      if (!canvas) return;
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = `SAFeed_${curRef.replace(/[^a-zA-Z0-9]/g, '_')}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    };
+
+    window.shareVerseCardImage = function() {
+      const canvas = document.getElementById('sa-verse-canvas');
+      if (!canvas) return;
+      canvas.toBlob(async blob => {
+        if (!blob) return;
+        const file = new File([blob], `SAFeed_${curRef.replace(/[^a-zA-Z0-9]/g, '_')}.png`, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({ files: [file], title: curRef, text: `${curVerse} — ${curRef}` });
+            return;
+          } catch (e) {}
+        }
+        window.downloadVerseCardImage();
+      }, 'image/png');
+    };
+
+    // Automatically attach a "Share Verse Card" button inside your Daily Reflection / Scriptures card
+    document.addEventListener('DOMContentLoaded', () => {
+      const targetCard = Array.from(document.querySelectorAll('.card')).find(c =>
+        /daily reflection|scripture|verse of the day/i.test(c.innerText || '')
+      );
+      if (!targetCard) return;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.style.cssText = 'margin-top:8px;padding:6px 12px;border-radius:14px;border:none;background:#e7f3ff;color:#0866ff;font-size:11.5px;font-weight:800;display:inline-flex;align-items:center;gap:5px;cursor:pointer;';
+      btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg><span>Create Shareable Verse Card</span>`;
+
+      btn.addEventListener('click', () => {
+        const txt = (targetCard.innerText || '').trim();
+        const refMatch = txt.match(/([1-3]?\s*[A-Za-z]+\s+\d+:\d+(?:-\d+)?)/);
+        const lines = txt.split('\n').map(s => s.trim()).filter(s => s.length > 20 && !/daily reflection|scriptures|create shareable/i.test(s));
+        window.openVerseCardMaker(lines[0] || curVerse, refMatch ? refMatch[1] : curRef);
+      });
+
+      targetCard.appendChild(btn);
+    });
+  })();
+</script>
 
 </body>
 </html>
