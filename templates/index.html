@@ -11146,7 +11146,23 @@
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         <span>Save</span>
       </button>
+
     </div>
+    {% if current_user.is_admin %}
+    <!-- Admin Direct Publish Row (Zero Page Refresh) -->
+    <div style="display: flex; gap: 8px; padding-top: 6px; border-top: 1px dashed #cbd5e1;">
+      <button type="button" id="btn-vc-post-story" onclick="publishVerseCardTo('story', this)" style="flex: 1; padding: 9px 10px; border-radius: 13px; border: none; background: #7c3aed; color: #ffffff; font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; transition: background 0.2s ease;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        <span>Post to Story</span>
+      </button>
+
+      <button type="button" id="btn-vc-post-feed" onclick="publishVerseCardTo('feed', this)" style="flex: 1; padding: 9px 10px; border-radius: 13px; border: none; background: #0f172a; color: #ffffff; font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; transition: background 0.2s ease;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        <span>Post to Feed</span>
+      </button>
+    </div>
+    {% endif %}
+
   </div>
 </div>
 <script>
@@ -11370,6 +11386,89 @@
         window.downloadVerseCardImage();
       }, 'image/png');
     };
+        window.publishVerseCardTo = function(target, btn) {
+      const canvas = document.getElementById('sa-verse-canvas');
+      if (!canvas || !btn || btn.disabled) return;
+
+      const origBg = btn.style.background;
+      const origHtml = btn.innerHTML;
+      btn.disabled = true;
+
+      const VERIFIED_ICON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg><span>Posted</span>`;
+      const FAILED_ICON = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg><span>Failed</span>`;
+
+      canvas.toBlob(async blob => {
+        try {
+          if (!blob) throw new Error('Canvas empty');
+
+          // Read exact endpoint, CSRF token, and input field names from your existing forms
+          const srcForm = target === 'story'
+            ? document.querySelector('form[action*="story"]:not([action*="delete"])')
+            : (document.getElementById('create-post-form') || document.querySelector('form[enctype="multipart/form-data"]'));
+
+          if (!srcForm) throw new Error('Target form not found');
+
+          const fd = new FormData();
+          const csrfInp = srcForm.querySelector('input[name="csrf_token"]');
+          fd.append('csrf_token', csrfInp ? csrfInp.value : '{{ csrf_token() }}');
+
+          const fileInp = srcForm.querySelector('input[type="file"]');
+          const fileField = (fileInp && fileInp.name) ? fileInp.name : 'file';
+          const fileName = `SAFeed_${curRef.replace(/[^a-zA-Z0-9]/g, '_')}.png`;
+          fd.append(fileField, new File([blob], fileName, { type: 'image/png' }));
+
+          if (target === 'feed') {
+            const textInp = srcForm.querySelector('textarea, input[type="text"]');
+            const textField = (textInp && textInp.name) ? textInp.name : 'content';
+            fd.append(textField, `📖 ${curRef} — "${curVerse}"`);
+          }
+
+          const res = await fetch(srcForm.action || window.location.pathname, {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            body: fd
+          });
+          if (!res.ok) throw new Error('Upload failed');
+
+          // Silently refresh the stories strip or feed posts in the background without reloading
+          const html = await (await fetch(window.location.href)).text();
+          const doc = new DOMParser().parseFromString(html, 'text/html');
+          if (target === 'story') {
+            const oldSt = document.querySelector('.stories-bar, .stories-row, .stories-container, #stories-strip');
+            const newSt = doc.querySelector('.stories-bar, .stories-row, .stories-container, #stories-strip');
+            if (oldSt && newSt) oldSt.innerHTML = newSt.innerHTML;
+          } else {
+            const oldFeed = document.querySelector('#posts-container, .feed-container');
+            const newFeed = doc.querySelector('#posts-container, .feed-container');
+            if (oldFeed && newFeed) {
+              oldFeed.innerHTML = newFeed.innerHTML;
+            } else {
+              const newestCard = doc.querySelector('[id^="post-"], .post-card');
+              const firstCard = document.querySelector('[id^="post-"], .post-card');
+              if (newestCard && firstCard && newestCard.id !== firstCard.id) {
+                firstCard.parentNode.insertBefore(newestCard, firstCard);
+              }
+            }
+          }
+
+          // Turn button into green verified icon
+          btn.style.background = '#16a34a';
+          btn.innerHTML = VERIFIED_ICON;
+        } catch (err) {
+          // Turn button into red failed icon
+          btn.style.background = '#dc2626';
+          btn.innerHTML = FAILED_ICON;
+        } finally {
+          // Revert back to normal color and icon after 2 seconds
+          setTimeout(() => {
+            btn.style.background = origBg;
+            btn.innerHTML = origHtml;
+            btn.disabled = false;
+          }, 2000);
+        }
+      }, 'image/png');
+    };
+
   })();
 </script>
 
