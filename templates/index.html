@@ -1134,10 +1134,12 @@
             <input type="text" id="dev-title-inp" required placeholder="Devotion song or video title..." style="display: block !important; width: 100%; box-sizing: border-box; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 13px; background: #ffffff; color: #0f172a;">
 
             <!-- Iconable File Picker Button (Bypasses global input[type=file] hiding) -->
-            <label for="dev-file-inp" style="display: flex !important; align-items: center; justify-content: center; gap: 7px; width: 100%; box-sizing: border-box; padding: 9px 11px; border-radius: 10px; border: 1.5px dashed #0866ff; background: #eff6ff; color: #0866ff; font-size: 12px; font-weight: 800; cursor: pointer;">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-              <span id="dev-file-label">Choose Compressed MP3 or Short Video</span>
+            <!-- Iconable File Picker Button (Truncates long filenames cleanly on mobile) -->
+            <label for="dev-file-inp" style="display: flex !important; align-items: center; justify-content: center; gap: 7px; width: 100%; max-width: 100%; box-sizing: border-box; overflow: hidden; padding: 9px 11px; border-radius: 10px; border: 1.5px dashed #0866ff; background: #eff6ff; color: #0866ff; font-size: 12px; font-weight: 800; cursor: pointer;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" style="flex-shrink: 0;"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              <span id="dev-file-label" style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Choose Compressed MP3 or Short Video</span>
             </label>
+
             <input type="file" id="dev-file-inp" required accept="audio/mp3,audio/mpeg,audio/*,video/mp4,video/webm,video/*" onchange="document.getElementById('dev-file-label').innerText = this.files[0] ? ('✅ ' + this.files[0].name) : 'Choose Compressed MP3 or Short Video'" style="display: none;">
 
             <button type="submit" id="dev-upload-btn" style="display: flex !important; align-items: center; justify-content: center; gap: 6px; width: 100%; box-sizing: border-box; padding: 9px; border-radius: 10px; border: none; background: #0866ff; color: #ffffff; font-size: 12.5px; font-weight: 800; cursor: pointer;">
