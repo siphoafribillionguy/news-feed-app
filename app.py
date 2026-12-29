@@ -2502,19 +2502,6 @@ def api_study_avatars():
     by_name = {(r[1] or '').strip().lower(): (r[2] or '/static/icon-192.png') for r in rows if r[1]}
     return jsonify({'by_id': by_id, 'by_name': by_name, 'default': '/static/icon-192.png'})
 
-def _ensure_donate_columns():
-    cols = [
-        ("airtel_money_number", "VARCHAR(40) DEFAULT ''"),
-        ("airtel_money_name", "VARCHAR(100) DEFAULT ''"),
-        ("tnm_mpamba_number", "VARCHAR(40) DEFAULT ''"),
-        ("tnm_mpamba_name", "VARCHAR(100) DEFAULT ''"),
-    ]
-    for col, typedef in cols:
-        try:
-            db.session.execute(db.text(f"ALTER TABLE admin_settings ADD COLUMN {col} {typedef}"))
-            db.session.commit()
-        except Exception:
-            db.session.rollback()
 
 @app.context_processor
 def inject_donate_accounts():
@@ -2536,27 +2523,66 @@ def inject_donate_accounts():
         }
     }
 
+
+def _ensure_donate_columns():
+    is_pg = 'postgres' in str(db.engine.url)
+    pk = "SERIAL PRIMARY KEY" if is_pg else "INTEGER PRIMARY KEY AUTOINCREMENT"
+    try:
+        db.session.execute(db.text(f"CREATE TABLE IF NOT EXISTS admin_settings (id {pk})"))
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+
+    cols = [
+        ("airtel_money_number", "VARCHAR(40) DEFAULT ''"),
+        ("airtel_money_name", "VARCHAR(100) DEFAULT ''"),
+        ("tnm_mpamba_number", "VARCHAR(40) DEFAULT ''"),
+        ("tnm_mpamba_name", "VARCHAR(100) DEFAULT ''"),
+    ]
+    for col, typedef in cols:
+        try:
+            db.session.execute(db.text(f"ALTER TABLE admin_settings ADD COLUMN {col} {typedef}"))
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+
+    # Insert an initial row if admin_settings is empty so UPDATE always saves
+    try:
+        cnt = db.session.execute(db.text("SELECT COUNT(*) FROM admin_settings")).scalar() or 0
+        if cnt == 0:
+            db.session.execute(db.text(
+                "INSERT INTO admin_settings (airtel_money_number, airtel_money_name, tnm_mpamba_number, tnm_mpamba_name) VALUES ('', '', '', '')"
+            ))
+            db.session.commit()
+    except Exception:
+        db.session.rollback()
+
+
 @app.route('/api/admin/donate-settings', methods=['POST'])
 @login_required
 def api_save_donate_settings():
     if not current_user.is_admin:
         return jsonify({'error': 'Admin only'}), 403
-    _ensure_donate_columns()
-    d = request.get_json(silent=True) or {}
-    db.session.execute(db.text("""
-        UPDATE admin_settings SET
-            airtel_money_number = :an,
-            airtel_money_name = :am,
-            tnm_mpamba_number = :tn,
-            tnm_mpamba_name = :tm
-    """), {
-        'an': (d.get('airtel_num') or '').strip(),
-        'am': (d.get('airtel_name') or '').strip(),
-        'tn': (d.get('mpamba_num') or '').strip(),
-        'tm': (d.get('mpamba_name') or '').strip(),
-    })
-    db.session.commit()
-    return jsonify({'status': 'ok'})
+    try:
+        _ensure_donate_columns()
+        d = request.get_json(silent=True) or {}
+        db.session.execute(db.text("""
+            UPDATE admin_settings SET
+                airtel_money_number = :an,
+                airtel_money_name = :am,
+                tnm_mpamba_number = :tn,
+                tnm_mpamba_name = :tm
+        """), {
+            'an': (d.get('airtel_num') or '').strip(),
+            'am': (d.get('airtel_name') or '').strip(),
+            'tn': (d.get('mpamba_num') or '').strip(),
+            'tm': (d.get('mpamba_name') or '').strip(),
+        })
+        db.session.commit()
+        return jsonify({'status': 'ok'})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 500
 
 
 if __name__ == '__main__':

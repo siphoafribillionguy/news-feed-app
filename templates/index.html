@@ -11270,33 +11270,40 @@
     if (box) box.style.display = box.style.display === 'flex' ? 'none' : 'flex';
   };
 
-  window.saveAdminDonateNumbers = async function(btn) {
+    window.saveAdminDonateNumbers = async function(btn) {
     const payload = {
       airtel_num: document.getElementById('edit-airtel-num')?.value || '',
       airtel_name: document.getElementById('edit-airtel-name')?.value || '',
       mpamba_num: document.getElementById('edit-mpamba-num')?.value || '',
       mpamba_name: document.getElementById('edit-mpamba-name')?.value || ''
     };
+    const csrf = (window.reqState && window.reqState.csrf) || '{{ csrf_token() }}';
     btn.disabled = true;
     btn.innerText = 'Saving...';
     try {
       const res = await fetch('/api/admin/donate-settings', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}' },
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
         body: JSON.stringify(payload)
       });
-      if (res.ok) {
-        document.getElementById('disp-airtel-num').innerText = payload.airtel_num;
-        document.getElementById('disp-airtel-name').innerText = payload.airtel_name;
-        document.getElementById('disp-mpamba-num').innerText = payload.mpamba_num;
-        document.getElementById('disp-mpamba-name').innerText = payload.mpamba_name;
-        window.toggleDonateEdit();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        alert(data.error || 'Could not save giving numbers.');
+        return;
       }
+      document.getElementById('disp-airtel-num').innerText = payload.airtel_num;
+      document.getElementById('disp-airtel-name').innerText = payload.airtel_name;
+      document.getElementById('disp-mpamba-num').innerText = payload.mpamba_num;
+      document.getElementById('disp-mpamba-name').innerText = payload.mpamba_name;
+      window.toggleDonateEdit();
+    } catch (err) {
+      alert('Network error while saving giving numbers.');
     } finally {
       btn.disabled = false;
       btn.innerText = 'Save Giving Numbers';
     }
   };
+
 </script>
 
 </body>
