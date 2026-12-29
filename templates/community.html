@@ -1364,15 +1364,14 @@
       }
     };
 
-    window.openStudyMediaModal = (url, title, isImg) => {
+        window.openStudyMediaModal = (url, title, isImg) => {
       const modal = document.getElementById('study-media-modal');
       const body = document.getElementById('smm-body');
       const saveBtn = document.getElementById('smm-save-btn');
-      const cleanTitle = title || (isImg ? 'SAFeed_Photo.jpg' : 'Study_Document');
+      const cleanTitle = (title || (isImg ? 'SAFeed_Photo.jpg' : 'Study_Document')).trim();
       document.getElementById('smm-title').innerText = cleanTitle;
       zoomed = false;
 
-      // Wire Save button to Blob gallery downloader
       saveBtn.href = '#';
       saveBtn.removeAttribute('download');
       saveBtn.onclick = e => {
@@ -1383,22 +1382,33 @@
       if (isImg) {
         body.innerHTML = `<img id="smm-img" src="${url}" style="max-width:100%;max-height:84dvh;border-radius:12px;transition:transform 0.2s ease;box-shadow:0 10px 30px rgba(0,0,0,0.5);">`;
       } else {
-        const gviewUrl = 'https://google.com' + encodeURIComponent(new URL(url, window.location.origin).href);
         body.innerHTML = `
-          <div style="width:100%;max-width:360px;background:#1e293b;border:1px solid #334155;border-radius:18px;padding:22px 18px;text-align:center;color:#f8fafc;display:flex;flex-direction:column;align-items:center;gap:12px;">
-            <div style="width:58px;height:58px;border-radius:16px;background:rgba(8,102,255,0.2);color:#38bdf8;display:inline-flex;align-items:center;justify-content:center;">
+          <div style="width:100%;max-width:350px;background:#1e293b;border:1px solid #334155;border-radius:18px;padding:22px 18px;text-align:center;color:#f8fafc;display:flex;flex-direction:column;align-items:center;gap:12px;">
+            <div style="width:58px;height:58px;border-radius:16px;background:rgba(8,102,255,0.22);color:#38bdf8;display:inline-flex;align-items:center;justify-content:center;">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
             </div>
             <div style="font-size:14px;font-weight:800;word-break:break-word;">${cleanTitle}</div>
-            <div style="font-size:12px;color:#94a3b8;">Tap below to read this document in your device viewer or save a copy.</div>
+            <div style="font-size:12px;color:#94a3b8;">Open this document with your phone's PDF/Office reader or save a copy.</div>
             <div style="display:flex;gap:8px;width:100%;margin-top:4px;">
-              <a href="${gviewUrl}" target="_blank" rel="noopener" style="flex:1;padding:10px 12px;border-radius:12px;background:#0866ff;color:#fff;text-decoration:none;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:5px;">📖 Read Online</a>
-              <a href="${url}" target="_blank" rel="noopener" style="flex:1;padding:10px 12px;border-radius:12px;background:#334155;color:#fff;text-decoration:none;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:5px;">↗️ Device App</a>
+              <button type="button" id="smm-open-doc-btn" style="flex:1;padding:10px 12px;border-radius:12px;border:none;background:#0866ff;color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;">📖 Open Document</button>
+              <button type="button" id="smm-dl-doc-btn" style="flex:1;padding:10px 12px;border-radius:12px;border:none;background:#334155;color:#fff;font-size:12.5px;font-weight:800;cursor:pointer;">⬇️ Save File</button>
             </div>
           </div>`;
+
+        body.querySelector('#smm-open-doc-btn').onclick = async () => {
+          try {
+            const r = await fetch(url);
+            const b = await r.blob();
+            window.open(URL.createObjectURL(b), '_blank');
+          } catch (e) {
+            window.open(url, '_blank');
+          }
+        };
+        body.querySelector('#smm-dl-doc-btn').onclick = () => window.saveMediaToDevice(url, cleanTitle);
       }
       modal.style.display = 'flex';
     };
+
 
     window.toggleMediaZoom = () => {
       const img = document.getElementById('smm-img');
@@ -1455,15 +1465,21 @@
             img.addEventListener('click', e => { e.stopPropagation(); window.openStudyMediaModal(img.src, 'Bible Study Photo', true); });
           }
         });
-        msg.querySelectorAll('a[href*="/uploads/"], a[href*="/static/"]').forEach(link => {
+        // Replace your existing msg.querySelectorAll('a[href*="/uploads/"]...') block with this:
+        msg.querySelectorAll('a[href]').forEach(link => {
+          const href = link.getAttribute('href') || '';
+          if (!href || href.startsWith('#') || href.startsWith('javascript:')) return;
           if (!link.dataset.modalBound) {
             link.dataset.modalBound = '1';
             link.addEventListener('click', e => {
-              e.preventDefault(); e.stopPropagation();
-              window.openStudyMediaModal(link.href, link.innerText.trim() || 'Study Document', /\.(jpg|jpeg|png|webp)$/i.test(link.href));
+              e.preventDefault();
+              e.stopPropagation();
+              const isImg = /\.(jpg|jpeg|png|webp)(\?|$)/i.test(link.href);
+              window.openStudyMediaModal(link.href, link.innerText.trim() || 'Study Document', isImg);
             });
           }
         });
+
 
         // 3 visible emojis below message + long-press drawer for the rest
         if (!msg.dataset.emojiWired) {
@@ -1807,6 +1823,23 @@
 
     document.addEventListener('DOMContentLoaded', alignChatBubbles);
     new MutationObserver(alignChatBubbles).observe(document.body, { childList: true, subtree: true });
+  
+    // Keep Bible verse drawer & suggestion bar visible right above the fixed mobile composer
+    const compBar = document.getElementById('composer-bar');
+    const bDrawer = document.getElementById('bible-drawer');
+    const vSuggest = document.getElementById('verse-suggest-bar');
+    if (compBar) {
+      if (bDrawer) {
+        bDrawer.style.borderRadius = '12px';
+        bDrawer.style.border = '1px solid #d8b4fe';
+        compBar.prepend(bDrawer);
+      }
+      if (vSuggest) {
+        vSuggest.style.borderRadius = '12px';
+        compBar.prepend(vSuggest);
+      }
+    }
+
   })();
 </script>
 
