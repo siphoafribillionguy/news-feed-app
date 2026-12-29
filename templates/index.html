@@ -1955,6 +1955,40 @@
         </div>
         {% endif %}
 
+        <!-- Spiritual Growth & Habit Tracker Card -->
+        <div class="card" id="spiritual-growth-card" style="padding: 12px; margin-bottom: 14px; border-top: 3px solid #0866ff;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <div style="display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 800; color: #0f172a;">
+              <span style="width: 28px; height: 28px; border-radius: 9px; background: #e7f3ff; color: #0866ff; display: inline-flex; align-items: center; justify-content: center;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
+              </span>
+              <span>Spiritual Growth &amp; Habits</span>
+            </div>
+            <span id="sg-streak-badge" style="font-size: 11px; font-weight: 800; background: #fef3c7; color: #b45309; padding: 3px 8px; border-radius: 10px;">🔥 0/7 Days</span>
+          </div>
+
+          <!-- 3 Interactive Tabs -->
+          <div style="display: flex; gap: 6px; margin-bottom: 10px;">
+            <button type="button" id="sg-tab-plan" onclick="switchSgTab('plan')" style="flex: 1; padding: 7px 6px; border-radius: 10px; border: none; background: #0866ff; color: #fff; font-size: 11.5px; font-weight: 800; cursor: pointer;">📅 Reading Plan</button>
+            <button type="button" id="sg-tab-journal" onclick="switchSgTab('journal')" style="flex: 1; padding: 7px 6px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; font-size: 11.5px; font-weight: 800; cursor: pointer;">🙏 Prayer Notes</button>
+            <button type="button" id="sg-tab-quiz" onclick="switchSgTab('quiz')" style="flex: 1; padding: 7px 6px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; font-size: 11.5px; font-weight: 800; cursor: pointer;">🧠 Verse Quiz</button>
+          </div>
+
+          <!-- Tab 1: 7-Day Guided Reading Plan -->
+          <div id="sg-panel-plan" style="display: flex; flex-direction: column; gap: 6px;"></div>
+
+          <!-- Tab 2: Private Personal Prayer Journal -->
+          <div id="sg-panel-journal" style="display: none; flex-direction: column; gap: 7px;">
+            <div style="display: flex; gap: 6px;">
+              <input type="text" id="sg-prayer-inp" placeholder="Write a private prayer request..." style="flex: 1; min-width: 0; padding: 8px 11px; border: 1px solid #cbd5e1; border-radius: 11px; font-size: 12.5px; outline: none;">
+              <button type="button" onclick="addPrivatePrayer()" style="padding: 8px 13px; border-radius: 11px; border: none; background: #0866ff; color: #fff; font-size: 12px; font-weight: 800; cursor: pointer;">+ Add</button>
+            </div>
+            <div id="sg-prayer-list" style="display: flex; flex-direction: column; gap: 5px; max-height: 190px; overflow-y: auto;"></div>
+          </div>
+
+          <!-- Tab 3: Weekly KJV Memory Verse Quiz -->
+          <div id="sg-panel-quiz" style="display: none; flex-direction: column; gap: 8px;"></div>
+        </div>
 
 
         
@@ -11385,6 +11419,147 @@
     }
   };
 
+</script>
+<script>
+  (function() {
+    const UID = {{ current_user.id if current_user.is_authenticated else 0 }};
+    const PLAN_KEY = `saReadingPlan_${UID}`;
+    const PRAY_KEY = `saPrayerJournal_${UID}`;
+
+    const READING_DAYS = [
+      { day: 'Day 1', ref: 'Psalm 23:1-6', title: 'The Lord is My Shepherd' },
+      { day: 'Day 2', ref: 'John 3:16-21', title: 'God’s Love & Eternal Life' },
+      { day: 'Day 3', ref: 'Philippians 4:4-9', title: 'Peace Beyond Understanding' },
+      { day: 'Day 4', ref: 'Proverbs 3:5-6', title: 'Trusting God’s Direction' },
+      { day: 'Day 5', ref: 'Romans 8:28-39', title: 'More Than Conquerors' },
+      { day: 'Day 6', ref: 'Isaiah 40:28-31', title: 'Renewed Strength' },
+      { day: 'Day 7', ref: 'Matthew 6:9-13', title: 'The Lord’s Prayer' }
+    ];
+
+    const QUIZ_DATA = [
+      { q: 'Complete John 3:16 (KJV): "For God so loved the world, that he gave his only _______ Son..."', opts: ['begotten', 'beloved', 'chosen'], ans: 0 },
+      { q: 'Which Psalm begins with "The Lord is my shepherd; I shall not want"?', opts: ['Psalm 91', 'Psalm 23', 'Psalm 119'], ans: 1 },
+      { q: 'In Philippians 4:13, how can we do all things?', opts: ['By our own wisdom', 'Through Christ which strengtheneth me', 'By waiting'], ans: 1 }
+    ];
+    let qIdx = 0, qScore = 0;
+
+    window.switchSgTab = function(tab) {
+      ['plan', 'journal', 'quiz'].forEach(t => {
+        const btn = document.getElementById('sg-tab-' + t);
+        const panel = document.getElementById('sg-panel-' + t);
+        const active = t === tab;
+        if (panel) panel.style.display = active ? 'flex' : 'none';
+        if (btn) {
+          btn.style.background = active ? '#0866ff' : '#f8fafc';
+          btn.style.color = active ? '#ffffff' : '#334155';
+          btn.style.border = active ? 'none' : '1px solid #cbd5e1';
+        }
+      });
+    };
+
+    function renderReadingPlan() {
+      let doneMap = {};
+      try { doneMap = JSON.parse(localStorage.getItem(PLAN_KEY) || '{}'); } catch (e) {}
+      const count = Object.values(doneMap).filter(Boolean).length;
+      const badge = document.getElementById('sg-streak-badge');
+      if (badge) badge.innerText = `🔥 ${count}/7 Days`;
+
+      const box = document.getElementById('sg-panel-plan');
+      if (!box) return;
+      box.innerHTML = READING_DAYS.map((item, i) => {
+        const checked = !!doneMap[i];
+        return `<div onclick="toggleReadingDay(${i})" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:11px;background:${checked ? '#eff6ff' : '#f8fafc'};border:1px solid ${checked ? '#bfdbfe' : '#e2e8f0'};cursor:pointer;">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+            <span style="width:20px;height:20px;border-radius:6px;background:${checked ? '#0866ff' : '#fff'};border:1.5px solid ${checked ? '#0866ff' : '#94a3b8'};color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;flex-shrink:0;">${checked ? '✓' : ''}</span>
+            <div style="min-width:0;">
+              <div style="font-size:12px;font-weight:800;color:#0f172a;text-decoration:${checked ? 'line-through' : 'none'};">${item.day}: ${item.title}</div>
+              <div style="font-size:10.5px;color:#0866ff;font-weight:700;">📖 ${item.ref}</div>
+            </div>
+          </div>
+          <span style="font-size:10.5px;font-weight:800;color:${checked ? '#16a34a' : '#64748b'};">${checked ? 'Done' : 'Read'}</span>
+        </div>`;
+      }).join('');
+    }
+
+    window.toggleReadingDay = function(idx) {
+      let doneMap = {};
+      try { doneMap = JSON.parse(localStorage.getItem(PLAN_KEY) || '{}'); } catch (e) {}
+      doneMap[idx] = !doneMap[idx];
+      localStorage.setItem(PLAN_KEY, JSON.stringify(doneMap));
+      renderReadingPlan();
+    };
+
+    function renderPrayers() {
+      let list = [];
+      try { list = JSON.parse(localStorage.getItem(PRAY_KEY) || '[]'); } catch (e) {}
+      const box = document.getElementById('sg-prayer-list');
+      if (!box) return;
+      box.innerHTML = list.length ? list.map((p, i) => `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 9px;border-radius:10px;background:${p.answered ? '#f0fdf4' : '#f8fafc'};border:1px solid ${p.answered ? '#bbf7d0' : '#e2e8f0'};">
+          <div style="font-size:12px;color:#0f172a;flex:1;min-width:0;word-break:break-word;">
+            ${p.answered ? '<span style="color:#16a34a;font-weight:900;">✅ Answered: </span>' : '🙏 '}${p.text}
+          </div>
+          <button type="button" onclick="togglePrayerAnswered(${i})" style="padding:3px 7px;border-radius:8px;border:none;background:${p.answered ? '#dcfce7' : '#e7f3ff'};color:${p.answered ? '#15803d' : '#0866ff'};font-size:10px;font-weight:800;cursor:pointer;flex-shrink:0;">${p.answered ? 'Undo' : 'Answered'}</button>
+          <button type="button" onclick="deletePrivatePrayer(${i})" style="border:none;background:none;color:#dc2626;font-weight:900;cursor:pointer;">✕</button>
+        </div>
+      `).join('') : '<div style="font-size:11.5px;color:#64748b;text-align:center;padding:8px;">Your private prayers stay saved offline on this device.</div>';
+    }
+
+    window.addPrivatePrayer = function() {
+      const inp = document.getElementById('sg-prayer-inp');
+      const txt = (inp?.value || '').trim();
+      if (!txt) return;
+      let list = [];
+      try { list = JSON.parse(localStorage.getItem(PRAY_KEY) || '[]'); } catch (e) {}
+      list.unshift({ text: txt, answered: false });
+      localStorage.setItem(PRAY_KEY, JSON.stringify(list));
+      inp.value = '';
+      renderPrayers();
+    };
+
+    window.togglePrayerAnswered = function(i) {
+      let list = JSON.parse(localStorage.getItem(PRAY_KEY) || '[]');
+      if (list[i]) list[i].answered = !list[i].answered;
+      localStorage.setItem(PRAY_KEY, JSON.stringify(list));
+      renderPrayers();
+    };
+
+    window.deletePrivatePrayer = function(i) {
+      let list = JSON.parse(localStorage.getItem(PRAY_KEY) || '[]');
+      list.splice(i, 1);
+      localStorage.setItem(PRAY_KEY, JSON.stringify(list));
+      renderPrayers();
+    };
+
+    function renderQuiz() {
+      const box = document.getElementById('sg-panel-quiz');
+      if (!box) return;
+      if (qIdx >= QUIZ_DATA.length) {
+        box.innerHTML = `<div style="text-align:center;padding:12px;background:#eff6ff;border-radius:12px;">
+          <div style="font-size:15px;font-weight:900;color:#0866ff;">🎉 Score: ${qScore} / ${QUIZ_DATA.length}</div>
+          <div style="font-size:12px;color:#475569;margin:4px 0 8px;">"Thy word have I hid in mine heart..." — Psalm 119:11</div>
+          <button type="button" onclick="restartSgQuiz()" style="padding:6px 14px;border-radius:10px;border:none;background:#0866ff;color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;">Play Again</button>
+        </div>`;
+        return;
+      }
+      const cur = QUIZ_DATA[qIdx];
+      box.innerHTML = `<div style="font-size:12.5px;font-weight:800;color:#0f172a;">Q${qIdx + 1}/${QUIZ_DATA.length}: ${cur.q}</div>` +
+        cur.opts.map((opt, idx) => `<button type="button" onclick="answerSgQuiz(${idx})" style="text-align:left;padding:8px 11px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:12px;font-weight:700;cursor:pointer;">${opt}</button>`).join('');
+    }
+
+    window.answerSgQuiz = function(choice) {
+      if (choice === QUIZ_DATA[qIdx].ans) qScore++;
+      qIdx++;
+      renderQuiz();
+    };
+    window.restartSgQuiz = function() { qIdx = 0; qScore = 0; renderQuiz(); };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderReadingPlan();
+      renderPrayers();
+      renderQuiz();
+    });
+  })();
 </script>
 
 </body>
