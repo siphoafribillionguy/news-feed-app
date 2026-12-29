@@ -12473,6 +12473,179 @@
     document.addEventListener('DOMContentLoaded', window.loadMorningDevotions);
   })();
 </script>
+<!-- Full-Screen Single Post Viewer Modal -->
+<div id="post-fs-modal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.96); z-index: 10099; flex-direction: column; justify-content: space-between; padding: 12px; box-sizing: border-box;">
+  <!-- Top Header -->
+  <div style="width: 100%; max-width: 580px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; color: #ffffff; padding-bottom: 8px;">
+    <span style="display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 800; color: #93c5fd;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+      <span>SA Feed Post</span>
+    </span>
+    <button type="button" onclick="closePostFullScreen()" title="Close" style="width: 34px; height: 34px; border-radius: 50%; border: none; background: #dc2626; color: #fff; font-weight: 900; cursor: pointer;">✕</button>
+  </div>
+
+  <!-- Scrollable Full-Screen Post Stage -->
+  <div id="post-fs-stage" style="flex: 1; width: 100%; max-width: 580px; margin: 0 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; justify-content: center; padding: 4px 0;"></div>
+
+  <!-- Bottom Iconable Copy & Share Bar -->
+  <div style="width: 100%; max-width: 580px; margin: 8px auto 0; display: flex; gap: 8px;">
+    <button type="button" id="post-fs-copy-btn" style="flex: 1; padding: 10px 12px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.22); background: rgba(255,255,255,0.12); color: #fff; font-size: 12.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+      <span>Copy Post Link</span>
+    </button>
+    <button type="button" id="post-fs-share-btn" style="flex: 1; padding: 10px 12px; border-radius: 14px; border: none; background: #0866ff; color: #fff; font-size: 12.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+      <span>Share Post</span>
+    </button>
+  </div>
+</div>
+<script>
+  (function() {
+    const getPostUrl = id => `${window.location.origin}/post/${id}`;
+
+    window.copyPostLink = function(postId, btn) {
+      const url = getPostUrl(postId);
+      navigator.clipboard?.writeText(url);
+      if (btn) {
+        const origHtml = btn.innerHTML;
+        const origBg = btn.style.background;
+        const origColor = btn.style.color;
+        btn.style.background = '#16a34a';
+        btn.style.color = '#ffffff';
+        btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg><span>Copied</span>`;
+        setTimeout(() => {
+          btn.innerHTML = origHtml;
+          btn.style.background = origBg;
+          btn.style.color = origColor;
+        }, 1800);
+      }
+    };
+
+    window.sharePostLink = async function(postId, btn) {
+      const url = getPostUrl(postId);
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: 'SA Feed Post', text: 'Check out this post on SA Feed:', url });
+          return;
+        } catch (e) {}
+      }
+      window.copyPostLink(postId, btn);
+    };
+
+    window.openPostFullScreen = async function(postId) {
+      const modal = document.getElementById('post-fs-modal');
+      const stage = document.getElementById('post-fs-stage');
+      if (!modal || !stage) return;
+
+      document.getElementById('post-fs-copy-btn').onclick = function() { window.copyPostLink(postId, this); };
+      document.getElementById('post-fs-share-btn').onclick = function() { window.sharePostLink(postId, this); };
+
+      // Find the matching post card on the page first
+      const liveCard = document.getElementById(`post-${postId}`) ||
+        Array.from(document.querySelectorAll('[data-sa-post-id]')).find(el => String(el.dataset.saPostId) === String(postId));
+
+      if (liveCard) {
+        const clone = liveCard.cloneNode(true);
+        clone.removeAttribute('id');
+        clone.querySelectorAll('.sa-post-share-bar').forEach(el => el.remove());
+        clone.style.cssText = 'background:#ffffff;color:#0f172a;border-radius:18px;padding:14px;width:100%;box-sizing:border-box;box-shadow:0 12px 32px rgba(0,0,0,0.45);margin:0;';
+        clone.querySelectorAll('img:not(.sa-ver-wrap img)').forEach(im => {
+          if (im.clientWidth > 60 || !im.clientWidth) im.style.maxHeight = '62dvh';
+        });
+        stage.innerHTML = '';
+        stage.appendChild(clone);
+        modal.style.display = 'flex';
+        return;
+      }
+
+      // Fallback: fetch post from /api/post/<id> if not currently visible in feed DOM
+      stage.innerHTML = '<div style="color:#fff;text-align:center;font-weight:800;">Loading post...</div>';
+      modal.style.display = 'flex';
+      try {
+        const res = await fetch(`/api/post/${postId}`);
+        if (!res.ok) throw new Error();
+        const p = await res.json();
+        const isVid = /\.(mp4|webm|mov)(\?|$)/i.test(p.media || '');
+        const mediaHtml = p.media
+          ? (isVid
+              ? `<video src="${p.media}" controls playsinline style="width:100%;max-height:55dvh;border-radius:12px;margin-top:10px;background:#000;"></video>`
+              : `<img src="${p.media}" style="width:100%;max-height:58dvh;object-fit:contain;border-radius:12px;margin-top:10px;">`)
+          : '';
+        stage.innerHTML = `
+          <div style="background:#ffffff;color:#0f172a;border-radius:18px;padding:14px;width:100%;box-sizing:border-box;">
+            <div style="display:flex;align-items:center;gap:9px;margin-bottom:8px;">
+              <img src="${p.avatar}" style="width:38px;height:38px;border-radius:50%;object-fit:cover;">
+              <div>
+                <div style="font-size:13.5px;font-weight:800;">${p.author}</div>
+                <div style="font-size:11px;color:#64748b;font-weight:700;">${p.time}</div>
+              </div>
+            </div>
+            <div style="font-size:14px;line-height:1.5;white-space:pre-line;">${p.content}</div>
+            ${mediaHtml}
+          </div>`;
+      } catch (e) {
+        stage.innerHTML = '<div style="color:#fca5a5;text-align:center;font-weight:800;">This post may have been removed.</div>';
+      }
+    };
+
+    window.closePostFullScreen = function() {
+      const modal = document.getElementById('post-fs-modal');
+      const stage = document.getElementById('post-fs-stage');
+      if (stage) stage.innerHTML = '';
+      if (modal) modal.style.display = 'none';
+    };
+
+    function attachPostIconBar() {
+      document.querySelectorAll('[id^="post-"], .post-card, .post, article, .card').forEach(card => {
+        if (card.querySelector('.sa-post-share-bar')) return;
+        if (card.closest('form, nav, header, .modal, .modal-bg, #post-fs-modal')) return;
+        if (card.querySelector('#create-post-form, #feed-map, #req-list-box, #settings-contact-box, #morning-devotion-card, #testimony-wall-card, #spiritual-growth-card')) return;
+
+        // Extract numeric post ID from element ID or action links/forms
+        let pid = (card.id && (card.id.match(/^post-(\d+)$/) || [])[1]) || card.dataset.postId;
+        if (!pid) {
+          const hit = card.innerHTML.match(/(?:\/post\/|\/edit\/|\/delete\/|\/like\/|\/comment\/|likePost\(|deletePost\()['"]?(\d+)/i);
+          if (hit) pid = hit[1];
+        }
+        if (!pid) return;
+        card.dataset.saPostId = pid;
+
+        const bar = document.createElement('div');
+        bar.className = 'sa-post-share-bar';
+        bar.style.cssText = 'display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:8px;padding-top:7px;border-top:1px solid #f1f5f9;width:100%;';
+
+        const pillCss = 'padding:5px 10px;border-radius:12px;border:1px solid #dbeafe;background:#f8fafc;color:#0866ff;font-size:11px;font-weight:800;display:inline-flex;align-items:center;gap:4px;cursor:pointer;transition:all 0.15s ease;';
+
+        bar.innerHTML = `
+          <button type="button" onclick="copyPostLink(${pid}, this)" title="Copy Post Link" style="${pillCss}">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            <span>Copy</span>
+          </button>
+          <button type="button" onclick="sharePostLink(${pid}, this)" title="Share Post" style="${pillCss}">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            <span>Share</span>
+          </button>
+          <button type="button" onclick="openPostFullScreen(${pid})" title="Full Screen" style="padding:5px 10px;border-radius:12px;border:none;background:#0866ff;color:#ffffff;font-size:11px;font-weight:800;display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+            <span>Full Screen</span>
+          </button>`;
+
+        card.appendChild(bar);
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      attachPostIconBar();
+      const targetPostId = new URLSearchParams(window.location.search).get('post');
+      if (targetPostId) {
+        window.openPostFullScreen(targetPostId);
+        window.history.replaceState({}, '', window.location.pathname);
+      }
+    });
+
+    new MutationObserver(attachPostIconBar).observe(document.body, { childList: true, subtree: true });
+  })();
+</script>
 
 
 

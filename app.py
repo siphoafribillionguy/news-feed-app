@@ -2873,6 +2873,51 @@ def api_devotion_delete(dev_id):
     db.session.commit()
     return jsonify({'status': 'deleted'})
 
+@app.route('/post/<int:post_id>')
+def post_deep_link(post_id):
+    from flask import session
+    if current_user.is_authenticated:
+        return redirect(url_for('feed', post=post_id))
+    session['pending_post'] = post_id
+    flash('Please log in or sign up first to view this post.')
+    return redirect(url_for('login'))
+
+@app.before_request
+def _redirect_pending_post():
+    from flask import session
+    if current_user.is_authenticated and session.get('pending_post'):
+        if request.endpoint == 'feed' and not request.args.get('post'):
+            pid = session.pop('pending_post', None)
+            if pid:
+                return redirect(url_for('feed', post=pid))
+
+@app.route('/api/post/<int:post_id>')
+@login_required
+def api_single_post(post_id):
+    for tbl in ('posts', 'post'):
+        try:
+            row = db.session.execute(db.text(f"SELECT * FROM {tbl} WHERE id = :id"), {'id': post_id}).mappings().first()
+            if row:
+                data = dict(row)
+                uid = data.get('user_id')
+                author = 'Admin'
+                avatar = '/static/icon-192.png'
+                if uid:
+                    u = db.session.execute(db.text("SELECT username, avatar_url FROM users WHERE id = :u"), {'u': uid}).first()
+                    if u:
+                        author = u[0] or author
+                        avatar = u[1] or avatar
+                return jsonify({
+                    'id': post_id,
+                    'author': author,
+                    'avatar': avatar,
+                    'content': data.get('content') or data.get('text') or data.get('body') or '',
+                    'media': data.get('media_url') or data.get('image_url') or data.get('file_url') or data.get('image') or '',
+                    'time': str(data.get('created_at') or '')[:16]
+                })
+        except Exception:
+            db.session.rollback()
+    return jsonify({'error': 'Post not found'}), 404
 
 if __name__ == '__main__':
     from waitress import serve
