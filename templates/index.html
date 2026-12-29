@@ -49,6 +49,13 @@
         .new-posts-banner { display: none; position: fixed; top: 68px; left: 50%; transform: translateX(-50%); background: var(--primary); color: white; padding: 8px 18px; border-radius: 20px; font-size: 14px; font-weight: 600; box-shadow: 0 4px 12px rgba(8,102,255,0.35); cursor: pointer; z-index: 150; border: none; }
         .container { width: 100%; max-width: 580px; margin: 20px auto; padding: 0 12px; }
         .card { width: 100%; background: var(--card); border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.1); margin-bottom: 16px; overflow: hidden; }
+        
+        .card {
+          margin: 14px auto !important;
+          width: calc(100% - 20px) !important;
+          max-width: 600px !important;
+          box-sizing: border-box !important;
+        }
         .card-body { padding: 14px 16px; }
         .avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #0866ff, #00c6ff); color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; flex-shrink: 0; text-transform: uppercase; }
         .avatar-sm { width: 32px; height: 32px; font-size: 13px; background: #65676b; }
