@@ -57,120 +57,144 @@
 
   </style>
   <style>
-  /* Full-Screen App Viewport (Pinned Header & Composer, Scrollable Chat) */
   html, body {
     height: 100dvh !important;
+    max-height: 100dvh !important;
     margin: 0 !important;
     padding: 0 !important;
     overflow: hidden !important;
     display: flex !important;
     flex-direction: column !important;
-    background: #efeae2 !important;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+    background: #eef2f7 !important;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
   }
 
-  /* WhatsApp Emerald Top Bar */
+  /* App-Logo Blue Header (WhatsApp Structure) */
   .fb-header {
-    background: #008069 !important;
+    background: #0866ff !important;
     color: #ffffff !important;
     padding: 8px 12px !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18) !important;
+    box-shadow: 0 2px 6px rgba(8, 102, 255, 0.22) !important;
     flex-shrink: 0 !important;
     z-index: 50 !important;
   }
-  .fb-header div, .fb-header span {
-    color: #ffffff !important;
-  }
-  .fb-header img {
-    border-color: #25d366 !important;
-  }
-  .fb-header .fb-icon {
-    background: rgba(255, 255, 255, 0.14) !important;
-    color: #ffffff !important;
-    border: none !important;
-  }
+  .fb-header div, .fb-header span { color: #ffffff !important; }
+  .fb-header img { border-color: #ffffff !important; }
+  .fb-header .fb-icon { background: rgba(255, 255, 255, 0.18) !important; color: #ffffff !important; border: none !important; }
 
-  /* Study Topic Strip Below Header */
   .topic-strip {
     background: #ffffff !important;
-    border-bottom: 1px solid #d1d7db !important;
-    padding: 7px 12px !important;
+    border-bottom: 1px solid #dbeafe !important;
+    padding: 6px 12px !important;
     flex-shrink: 0 !important;
-    box-shadow: 0 1px 2px rgba(11, 20, 26, 0.06) !important;
   }
-  #study-status-pill, #topic-ref-badge, .topic-strip > span {
-    color: #008069 !important;
-  }
+  #study-status-pill, #topic-ref-badge, .topic-strip > span { color: #0866ff !important; }
 
-  /* WhatsApp Warm Wallpaper & Scrollable Message Feed */
+  /* Scrollable Chat Area (min-height: 0 guarantees bottom composer is ALWAYS visible on mobile) */
   #chat-feed, .chat-area {
     flex: 1 1 auto !important;
+    min-height: 0 !important;
     overflow-y: auto !important;
-    padding: 12px 10px 16px !important;
-    background-color: #efeae2 !important;
-    background-image: radial-gradient(#d5cec2 0.85px, transparent 0.85px), radial-gradient(#d5cec2 0.85px, #efeae2 0.85px) !important;
-    background-size: 34px 34px !important;
-    background-position: 0 0, 17px 17px !important;
+    overflow-x: hidden !important;
+    padding: 12px 10px 14px !important;
+    background-color: #eef2f7 !important;
+    background-image: radial-gradient(#cbd5e1 0.85px, transparent 0.85px), radial-gradient(#cbd5e1 0.85px, #eef2f7 0.85px) !important;
+    background-size: 32px 32px !important;
+    background-position: 0 0, 16px 16px !important;
     display: flex !important;
     flex-direction: column !important;
-    gap: 7px !important;
+    gap: 8px !important;
   }
 
-  /* WhatsApp Message Bubbles */
+  /* Incoming (Left) vs Outgoing (Right) WhatsApp-Style Bubbles in App Blue */
   #chat-feed > div {
-    max-width: 84% !important;
-    padding: 7px 10px 6px !important;
-    border-radius: 12px !important;
+    max-width: 82% !important;
+    width: fit-content !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+    padding: 8px 11px 6px !important;
+    border-radius: 14px !important;
     background: #ffffff !important;
-    color: #111b21 !important;
-    box-shadow: 0 1px 1px rgba(11, 20, 26, 0.13) !important;
+    color: #0f172a !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1) !important;
     align-self: flex-start !important;
+    margin-right: auto !important;
     border-top-left-radius: 3px !important;
   }
   #chat-feed > div.wa-out {
-    background: #d9fdd3 !important;
+    background: #dbeafe !important;
+    border: 1px solid #bfdbfe !important;
     align-self: flex-end !important;
-    border-top-left-radius: 12px !important;
+    margin-left: auto !important;
+    margin-right: 0 !important;
+    border-top-left-radius: 14px !important;
     border-top-right-radius: 3px !important;
   }
 
-  /* WhatsApp Blue Double Ticks & Audio Player Accent */
-  .sa-read-ticks {
-    font-size: 11px !important;
-    letter-spacing: -1px !important;
-  }
+  /* Audio Player Strictly Contained Inside Bubble Width on Mobile */
   .sa-audio-box {
-    background: rgba(0, 128, 105, 0.08) !important;
-    border-color: rgba(0, 128, 105, 0.22) !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    background: rgba(8, 102, 255, 0.1) !important;
+    border: 1px solid rgba(8, 102, 255, 0.25) !important;
+    border-radius: 14px !important;
+    padding: 6px 8px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
   }
   .sa-audio-play {
-    background: #00a884 !important;
+    width: 28px !important; height: 28px !important; border-radius: 50% !important;
+    border: none !important; background: #0866ff !important; color: #fff !important;
+    display: inline-flex !important; align-items: center !important; justify-content: center !important;
+    flex-shrink: 0 !important; cursor: pointer !important; font-size: 11px !important;
   }
   .sa-audio-seek {
-    accent-color: #00a884 !important;
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    min-width: 45px !important;
+    accent-color: #0866ff !important;
+    height: 4px !important;
+    margin: 0 !important;
+    cursor: pointer !important;
+  }
+  .sa-audio-time {
+    font-size: 9.5px !important; font-weight: 800 !important; color: #1e3a8a !important;
+    white-space: nowrap !important; flex-shrink: 0 !important;
+  }
+  .sa-audio-speed {
+    border: none !important; background: #0866ff !important; color: #fff !important;
+    font-size: 9.5px !important; font-weight: 800 !important; border-radius: 7px !important;
+    padding: 2px 5px !important; flex-shrink: 0 !important; cursor: pointer !important;
   }
 
-  /* WhatsApp Bottom Composer Bar */
+  /* Pinned Bottom Composer Bar (Always Visible on Mobile Refresh) */
   #composer-bar {
-    background: #f0f2f5 !important;
-    border-top: 1px solid #d1d7db !important;
-    padding: 6px 8px 9px !important;
+    background: #ffffff !important;
+    border-top: 1px solid #cbd5e1 !important;
+    padding: 6px 8px calc(8px + env(safe-area-inset-bottom)) !important;
     flex-shrink: 0 !important;
+    z-index: 60 !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
   }
   #msg-input {
-    background: #ffffff !important;
-    border: 1px solid #e2e8f0 !important;
-    border-radius: 22px !important;
-    padding: 9px 15px !important;
-    color: #111b21 !important;
-    box-shadow: 0 1px 1px rgba(11, 20, 26, 0.05) !important;
+    background: #f0f2f5 !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 20px !important;
+    padding: 8px 13px !important;
+    color: #0f172a !important;
   }
   #composer-bar button[onclick*="sendCommunityMessage"] {
-    background: #00a884 !important;
+    background: #0866ff !important;
     color: #ffffff !important;
-    box-shadow: 0 2px 5px rgba(0, 168, 132, 0.35) !important;
+    flex-shrink: 0 !important;
   }
 </style>
+
 
 </head>
 <body>
@@ -1206,35 +1230,35 @@
     };
 
     // 2. Render & Refresh #live-send-preview cleanly before sending
-    window.renderLiveSendPreview = function(autoPlayAudio) {
-      const prevWrap = document.getElementById('live-send-preview');
-      const bubble = document.getElementById('preview-bubble-box');
-      const txt = (document.getElementById('msg-input')?.value || '').trim();
-      if (!prevWrap || !bubble) return;
+    // window.renderLiveSendPreview = function(autoPlayAudio) {
+    //   const prevWrap = document.getElementById('live-send-preview');
+    //   const bubble = document.getElementById('preview-bubble-box');
+    //   const txt = (document.getElementById('msg-input')?.value || '').trim();
+    //   if (!prevWrap || !bubble) return;
 
-      if (!window._saPendingImg && !window._saPendingAudio && !txt) {
-        bubble.innerHTML = '';
-        prevWrap.style.display = 'none';
-        return;
-      }
+    //   if (!window._saPendingImg && !window._saPendingAudio && !txt) {
+    //     bubble.innerHTML = '';
+    //     prevWrap.style.display = 'none';
+    //     return;
+    //   }
 
-      prevWrap.style.display = 'flex';
-      bubble.innerHTML = '';
-      if (window._saPendingImg) {
-        const img = document.createElement('img');
-        img.src = window._saPendingImg;
-        img.style.cssText = 'max-width:100%;max-height:170px;border-radius:12px;display:block;margin-bottom:5px;';
-        bubble.appendChild(img);
-      }
-      if (window._saPendingAudio) {
-        bubble.appendChild(window.buildSaAudioPlayer(window._saPendingAudio, autoPlayAudio));
-      }
-      if (txt) {
-        const p = document.createElement('div');
-        p.innerText = txt;
-        bubble.appendChild(p);
-      }
-    };
+    //   prevWrap.style.display = 'flex';
+    //   bubble.innerHTML = '';
+    //   if (window._saPendingImg) {
+    //     const img = document.createElement('img');
+    //     img.src = window._saPendingImg;
+    //     img.style.cssText = 'max-width:100%;max-height:170px;border-radius:12px;display:block;margin-bottom:5px;';
+    //     bubble.appendChild(img);
+    //   }
+    //   if (window._saPendingAudio) {
+    //     bubble.appendChild(window.buildSaAudioPlayer(window._saPendingAudio, autoPlayAudio));
+    //   }
+    //   if (txt) {
+    //     const p = document.createElement('div');
+    //     p.innerText = txt;
+    //     bubble.appendChild(p);
+    //   }
+    // };
 
     // Intercept recorded voice-note Blobs automatically so they preview & auto-play
     const origCreateObjUrl = URL.createObjectURL.bind(URL);
@@ -1416,19 +1440,90 @@
 </script>
 <script>
   (function() {
-    const ME = {{ (current_user.username if current_user.is_authenticated else '') | tojson }}.toLowerCase();
-    const markOutBubbles = () => {
-      const feed = document.getElementById('chat-feed');
-      if (!feed || !ME) return;
-      Array.from(feed.children).forEach(msg => {
-        const sender = (msg.querySelector('b, strong, .sender, .username')?.innerText || '').trim().toLowerCase();
-        if (sender === ME || sender === 'you') msg.classList.add('wa-out');
-      });
+    const ME_ID = {{ current_user.id if current_user.is_authenticated else 0 }};
+    const ME_NAME = {{ (current_user.username if current_user.is_authenticated else '') | tojson }}.toLowerCase();
+
+    // 1. Full-Screen WhatsApp-Style Preview for Photos & Audio Before Sending
+    window.renderLiveSendPreview = function(autoPlayAudio) {
+      const prevWrap = document.getElementById('live-send-preview');
+      const bubble = document.getElementById('preview-bubble-box');
+      const mainInp = document.getElementById('msg-input');
+      const txt = (mainInp?.value || '').trim();
+      if (!prevWrap || !bubble) return;
+
+      // Only open full-screen preview when an image or voice recording is ready to send
+      if (!window._saPendingImg && !window._saPendingAudio) {
+        bubble.innerHTML = '';
+        prevWrap.style.display = 'none';
+        return;
+      }
+
+      prevWrap.style.cssText = 'display:flex;position:fixed;inset:0;background:#0f172a;z-index:10085;flex-direction:column;justify-content:space-between;padding:14px;box-sizing:border-box;';
+      bubble.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;max-width:420px;margin:auto;background:transparent;padding:0;gap:12px;';
+      bubble.innerHTML = '';
+
+      // Top Close / Cancel Bar
+      const topBar = document.createElement('div');
+      topBar.style.cssText = 'width:100%;display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:13px;font-weight:800;';
+      topBar.innerHTML = `<span>👁️ Preview Before Sending</span>
+        <button type="button" onclick="clearPendingAttachment()" style="background:#dc2626;color:#fff;border:none;width:32px;height:32px;border-radius:50%;font-weight:900;cursor:pointer;">✕</button>`;
+      bubble.appendChild(topBar);
+
+      if (window._saPendingImg) {
+        const img = document.createElement('img');
+        img.src = window._saPendingImg;
+        img.style.cssText = 'max-width:100%;max-height:58dvh;border-radius:14px;object-fit:contain;border:2px solid #0866ff;box-shadow:0 10px 30px rgba(0,0,0,0.45);';
+        bubble.appendChild(img);
+      }
+
+      if (window._saPendingAudio) {
+        const player = window.buildSaAudioPlayer(window._saPendingAudio, autoPlayAudio);
+        player.style.background = '#ffffff';
+        player.style.maxWidth = '340px';
+        bubble.appendChild(player);
+      }
+
+      // Bottom Caption Input + Send Button inside Full-Screen Preview
+      const bottomRow = document.createElement('div');
+      bottomRow.style.cssText = 'width:100%;display:flex;gap:8px;align-items:center;margin-top:8px;';
+      const capInp = document.createElement('input');
+      capInp.type = 'text';
+      capInp.value = txt;
+      capInp.placeholder = 'Add a message or verse caption...';
+      capInp.style.cssText = 'flex:1;min-width:0;padding:11px 14px;border-radius:22px;border:none;background:#ffffff;color:#0f172a;font-size:14px;outline:none;';
+      capInp.addEventListener('input', () => { if (mainInp) mainInp.value = capInp.value; });
+
+      const sendBtn = document.createElement('button');
+      sendBtn.type = 'button';
+      sendBtn.innerHTML = '➤ Send';
+      sendBtn.style.cssText = 'padding:11px 18px;border-radius:22px;border:none;background:#0866ff;color:#fff;font-size:13.5px;font-weight:800;cursor:pointer;flex-shrink:0;';
+      sendBtn.addEventListener('click', () => window.sendCommunityMessage());
+
+      bottomRow.append(capInp, sendBtn);
+      bubble.appendChild(bottomRow);
     };
-    document.addEventListener('DOMContentLoaded', markOutBubbles);
-    new MutationObserver(markOutBubbles).observe(document.body, { childList: true, subtree: true });
+
+    // 2. Align Outgoing Messages Right (.wa-out) & Keep Incoming Messages Left
+    function alignChatBubbles() {
+      const feed = document.getElementById('chat-feed');
+      if (!feed) return;
+      Array.from(feed.children).forEach(msg => {
+        const uid = Number(msg.dataset.userId || msg.dataset.uid || 0);
+        const headerTxt = (msg.querySelector('b, strong, .sender, .username, span')?.innerText || '').trim().toLowerCase();
+        const isMine = (ME_ID && uid === ME_ID) ||
+                       msg.classList.contains('mine') ||
+                       msg.classList.contains('self') ||
+                       msg.innerHTML.includes('deleteMessage') ||
+                       (ME_NAME && (headerTxt === ME_NAME || headerTxt.startsWith(ME_NAME + ' ')));
+        if (isMine) msg.classList.add('wa-out');
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', alignChatBubbles);
+    new MutationObserver(alignChatBubbles).observe(document.body, { childList: true, subtree: true });
   })();
 </script>
+
 
 
 </body>
