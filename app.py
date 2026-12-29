@@ -2584,6 +2584,11 @@ def api_save_donate_settings():
         db.session.rollback()
         return jsonify({'error': str(e)}), 500
 
+@app.route('/bible')
+@login_required
+def bible_reader():
+    return render_template('bible.html')
+
 
 if __name__ == '__main__':
     from waitress import serve

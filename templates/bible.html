@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>SA Feed • Offline Bible</title>
+  <link rel="manifest" href="/static/manifest.json">
+  <meta name="theme-color" content="#0866ff">
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; height: 100dvh; display: flex; flex-direction: column; background: #f8fafc; color: #0f172a; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+    .bible-header { background: #0866ff; color: #fff; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0; }
+    .icon-btn { width: 34px; height: 34px; border-radius: 50%; border: none; background: rgba(255,255,255,0.18); color: #fff; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; font-weight: 800; cursor: pointer; }
+    .controls-bar { background: #fff; border-bottom: 1px solid #e2e8f0; padding: 8px 10px; display: flex; flex-direction: column; gap: 7px; flex-shrink: 0; }
+    .row { display: flex; gap: 6px; align-items: center; }
+    select { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 12px; font-size: 13px; font-weight: 700; background: #f8fafc; color: #0f172a; outline: none; }
+    .lang-pill { flex: 1; padding: 6px 8px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f1f5f9; color: #334155; font-size: 11.5px; font-weight: 800; cursor: pointer; }
+    .lang-pill.active { background: #0866ff; color: #fff; border-color: #0866ff; }
+    .reader-area { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 14px 85px; line-height: 1.65; }
+    .verse-row { padding: 8px 10px; border-radius: 12px; margin-bottom: 6px; cursor: pointer; }
+    .verse-row.hl { background: #fef08a; border-left: 3px solid #eab308; }
+    .verse-row.selected { background: #dbeafe; border-left: 3px solid #0866ff; }
+    .v-num { font-size: 11px; font-weight: 900; color: #0866ff; margin-right: 5px; }
+    .v-ny { display: block; color: #1e3a8a; font-weight: 600; margin-top: 3px; }
+    .verse-actions { position: fixed; bottom: 0; left: 0; right: 0; background: #0f172a; color: #fff; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); display: none; align-items: center; justify-content: space-between; gap: 8px; z-index: 100; }
+    .act-btn { padding: 7px 12px; border-radius: 12px; border: none; font-size: 12px; font-weight: 800; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="bible-header">
+    <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+      <a href="{{ url_for('feed') }}" class="icon-btn" title="Back">←</a>
+      <div style="min-width:0;">
+        <div style="font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">📖 Buku Lopatulika &amp; Bible</div>
+        <div id="offline-status-lbl" style="font-size:10.5px;opacity:0.9;font-weight:700;">● Offline Ready</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:6px;">
+      <button type="button" onclick="changeFontSize(-1)" class="icon-btn">A-</button>
+      <button type="button" onclick="changeFontSize(1)" class="icon-btn">A+</button>
+    </div>
+  </div>
+
+  <div class="controls-bar">
+    <div class="row">
+      <select id="book-select" onchange="onBookChange()" style="flex:2;min-width:0;"></select>
+      <select id="chap-select" onchange="loadChapter()" style="flex:1;min-width:75px;"></select>
+      <button type="button" onclick="stepChapter(-1)" style="padding:8px 11px;border-radius:12px;border:1px solid #cbd5e1;background:#fff;font-weight:900;">‹</button>
+      <button type="button" onclick="stepChapter(1)" style="padding:8px 11px;border-radius:12px;border:1px solid #cbd5e1;background:#fff;font-weight:900;">›</button>
+    </div>
+    <div class="row">
+      <button type="button" id="mode-both" class="lang-pill active" onclick="setLangMode('both')">🇲🇼 Chichewa + English</button>
+      <button type="button" id="mode-ny" class="lang-pill" onclick="setLangMode('ny')">Buku Lopatulika</button>
+      <button type="button" id="mode-en" class="lang-pill" onclick="setLangMode('en')">English</button>
+    </div>
+  </div>
+
+  <div id="reader-area" class="reader-area" style="font-size:15.5px;"></div>
+
+  <div id="verse-actions" class="verse-actions">
+    <span id="sel-verse-ref" style="font-size:12px;font-weight:800;color:#38bdf8;"></span>
+    <div style="display:flex;gap:6px;">
+      <button type="button" onclick="toggleHighlightVerse()" class="act-btn" style="background:#eab308;color:#0f172a;">🖍️ Highlight</button>
+      <button type="button" onclick="copySelectedVerse()" class="act-btn" style="background:#0866ff;color:#fff;">📋 Copy</button>
+      <button type="button" onclick="closeVerseBar()" class="act-btn" style="background:#334155;color:#fff;">✕</button>
+    </div>
+  </div>
+    <script>
+    const BOOKS = [
+      ["Genesis","Genesis",50],["Exodus","Eksodo",40],["Leviticus","Levitiko",27],["Numbers","Numeri",36],["Deuteronomy","Deuteronomo",34],
+      ["Joshua","Yoswa",24],["Judges","Oweruza",21],["Ruth","Rute",4],["1 Samuel","1 Samueli",31],["2 Samuel","2 Samueli",24],
+      ["1 Kings","1 Mafumu",22],["2 Kings","2 Mafumu",25],["1 Chronicles","1 Mbiri",29],["2 Chronicles","2 Mbiri",36],["Ezra","Ezara",10],
+      ["Nehemiah","Nehemiya",13],["Esther","Esitere",10],["Job","Yobu",42],["Psalms","Masalimo",150],["Proverbs","Miyambo",31],
+      ["Ecclesiastes","Mlaliki",12],["Song of Solomon","Nyimbo ya Solomo",8],["Isaiah","Yesaya",66],["Jeremiah","Yeremiya",52],
+      ["Lamentations","Maliro",5],["Ezekiel","Ezekieli",48],["Daniel","Danieli",12],["Hosea","Hoseya",14],["Joel","Yoweli",3],
+      ["Amos","Amosi",9],["Obadiah","Obadiya",1],["Jonah","Yona",4],["Micah","Mika",7],["Nahum","Nahumu",3],["Habakkuk","Habakuku",3],
+      ["Zephaniah","Zefaniya",3],["Haggai","Hagai",2],["Zechariah","Zekariya",14],["Malachi","Malaki",4],
+      ["Matthew","Mateyu",28],["Mark","Marko",16],["Luke","Luka",24],["John","Yohane",21],["Acts","Machitidwe",28],
+      ["Romans","Aroma",16],["1 Corinthians","1 Akorinto",16],["2 Corinthians","2 Akorinto",13],["Galatians","Agalatiya",6],
+      ["Ephesians","Aefeso",6],["Philippians","Afilipi",4],["Colossians","Akolose",4],["1 Thessalonians","1 Atesalonika",5],
+      ["2 Thessalonians","2 Atesalonika",3],["1 Timothy","1 Timoteo",6],["2 Timothy","2 Timoteo",4],["Titus","Tito",3],
+      ["Philemon","Filemoni",1],["Hebrews","Ahebri",13],["James","Yakobo",5],["1 Peter","1 Petro",5],["2 Peter","2 Petro",3],
+      ["1 John","1 Yohane",5],["2 John","2 Yohane",1],["3 John","3 Yohane",1],["Jude","Yuda",1],["Revelation","Chivumbulutso",22]
+    ];
+
+    const OFFLINE_SEED = {
+      "Psalms_23": [
+        { v: 1, en: "The Lord is my shepherd; I shall not want.", ny: "Yehova ndiye mbusa wanga; sindidzasowa kanthu." },
+        { v: 2, en: "He maketh me to lie down in green pastures: he leadeth me beside the still waters.", ny: "Andigonetsa m'mabusa a msipu wobiriwira: anditsogolera ku madzi odikha." },
+        { v: 3, en: "He restoreth my soul: he leadeth me in the paths of righteousness for his name's sake.", ny: "Atsitsimutsa moyo wanga: anditsogolera m'mabande a chilungamo chifukwa cha dzina lake." },
+        { v: 4, en: "Yea, though I walk through the valley of the shadow of death, I will fear no evil: for thou art with me; thy rod and thy staff they comfort me.", ny: "Inde, ndingakhale ndiyenda m'chigwa cha mthunzi wa imfa, sindidzaopa choipa: pakuti Inu muli ndi ine; chibonga chanu ndi ndodo yanu zindisangalatsa." },
+        { v: 5, en: "Thou preparest a table before me in the presence of mine enemies: thou anointest my head with oil; my cup runneth over.", ny: "Mundikonzera gome pamaso pa adani anga: mwadzoza mutu wanga ndi mafuta; chikho changa chisefukira." },
+        { v: 6, en: "Surely goodness and mercy shall follow me all the days of my life: and I will dwell in the house of the Lord for ever.", ny: "Zoonadi ubwino ndi chifundo zidzanditsata masiku onse a moyo wanga: ndipo ndidzakhala m'nyumba ya Yehova ku nthawi zonse." }
+      ],
+      "John_3": [
+        { v: 16, en: "For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.", ny: "Pakuti Mulungu anakonda dziko lapansi kotero, kuti anapatsa Mwana wake wobadwa yekha, kuti yense wakukhulupirira Iye asatayike, koma akhale nawo moyo wosatha." },
+        { v: 17, en: "For God sent not his Son into the world to condemn the world; but that the world through him might be saved.", ny: "Pakuti Mulungu sanatuma Mwana wake kudza ku dziko lapansi kudzaweruza dziko lapansi; koma kuti dziko lapansi lipulumutsidwe mwa Iye." }
+      ],
+      "Philippians_4": [
+        { v: 4, en: "Rejoice in the Lord alway: and again I say, Rejoice.", ny: "Kondwerani mwa Ambuye nthawi zonse: ndinenanso, Kondwerani." },
+        { v: 6, en: "Be careful for nothing; but in every thing by prayer and supplication with thanksgiving let your requests be made known unto God.", ny: "Musadere nkhawa za kanthu; koma m'zinthu zonse ndi pemphero ndi pembedzero pamodzi ndi chiyamiko zopempha zanu zidziwike kwa Mulungu." },
+        { v: 7, en: "And the peace of God, which passeth all understanding, shall keep your hearts and minds through Christ Jesus.", ny: "Ndipo mtendere wa Mulungu wakupambana chidziwitso chonse udzasunga mitima yanu ndi maganizo anu mwa Khristu Yesu." },
+        { v: 13, en: "I can do all things through Christ which strengtheneth me.", ny: "Ndikhoza kuchita zinthu zonse mwa Iye amene andipatsa mphamvu." }
+      ],
+      "Genesis_1": [
+        { v: 1, en: "In the beginning God created the heaven and the earth.", ny: "Pachiyambi Mulungu analenga kumwamba ndi dziko lapansi." },
+        { v: 2, en: "And the earth was without form, and void; and darkness was upon the face of the deep.", ny: "Ndipo dziko lapansi linali lopanda maonekedwe ndi lopanda kanthu; ndipo mdima unali pamwamba pa chizama." },
+        { v: 3, en: "And God said, Let there be light: and there was light.", ny: "Ndipo Mulungu anati, Kukhale kuunika: ndipo kunakhala kuunika." }
+      ]
+    };
+        const CACHE_KEY = 'saOfflineBibleCache_v1';
+    const HL_KEY = 'saBibleHighlights_v1';
+    let langMode = 'both', fontSize = 15.5, selectedVerseObj = null;
+
+    const getCache = () => { try { return Object.assign({}, OFFLINE_SEED, JSON.parse(localStorage.getItem(CACHE_KEY) || '{}')); } catch (e) { return Object.assign({}, OFFLINE_SEED); } };
+    const saveCache = (k, v) => { try { const c = JSON.parse(localStorage.getItem(CACHE_KEY) || '{}'); c[k] = v; localStorage.setItem(CACHE_KEY, JSON.stringify(c)); } catch (e) {} };
+    const getHighlights = () => { try { return JSON.parse(localStorage.getItem(HL_KEY) || '{}'); } catch (e) { return {}; } };
+
+    const bookSel = document.getElementById('book-select');
+    const chapSel = document.getElementById('chap-select');
+    BOOKS.forEach((b, i) => {
+      const o = document.createElement('option');
+      o.value = i; o.textContent = `${b[0]} (${b[1]})`;
+      bookSel.appendChild(o);
+    });
+    bookSel.value = 18; // Psalms
+
+    window.onBookChange = function(keepChap) {
+      const b = BOOKS[Number(bookSel.value) || 0];
+      chapSel.innerHTML = '';
+      for (let c = 1; c <= b[2]; c++) {
+        const o = document.createElement('option');
+        o.value = c; o.textContent = `Ch ${c}`;
+        chapSel.appendChild(o);
+      }
+      if (!keepChap) chapSel.value = (Number(bookSel.value) === 18) ? 23 : 1;
+      loadChapter();
+    };
+
+    window.stepChapter = function(d) {
+      const idx = Number(bookSel.value), maxC = BOOKS[idx][2];
+      let c = Number(chapSel.value) + d;
+      if (c >= 1 && c <= maxC) { chapSel.value = c; loadChapter(); }
+      else if (d > 0 && idx + 1 < BOOKS.length) { bookSel.value = idx + 1; onBookChange(false); }
+      else if (d < 0 && idx - 1 >= 0) { bookSel.value = idx - 1; onBookChange(true); chapSel.value = BOOKS[idx - 1][2]; loadChapter(); }
+    };
+
+    window.setLangMode = function(m) {
+      langMode = m;
+      ['both', 'ny', 'en'].forEach(k => document.getElementById('mode-' + k)?.classList.toggle('active', k === m));
+      loadChapter();
+    };
+
+    window.changeFontSize = function(d) {
+      fontSize = Math.min(24, Math.max(13, fontSize + d));
+      document.getElementById('reader-area').style.fontSize = fontSize + 'px';
+    };
+
+    function renderVerses(bEn, bNy, chap, verses, fromCache) {
+      const area = document.getElementById('reader-area');
+      document.getElementById('offline-status-lbl').innerText = fromCache ? '● Saved Offline • Works Without Data' : '● Downloaded & Saved Offline';
+      const hls = getHighlights();
+
+      area.innerHTML = `<div style="font-size:17px;font-weight:900;color:#0866ff;margin-bottom:10px;">${bEn} / ${bNy} — Chapter ${chap}</div>` +
+        verses.map(item => {
+          const refKey = `${bEn}_${chap}_${item.v}`;
+          const nyTxt = item.ny || `<span style="color:#64748b;font-style:italic;font-size:12px;">(Chichewa offline text included for core chapters)</span>`;
+          const body = langMode === 'ny' ? `<span>${nyTxt}</span>` : (langMode === 'en' ? `<span>${item.en}</span>` : `<span>${item.en}</span><span class="v-ny">${nyTxt}</span>`);
+          return `<div class="verse-row ${hls[refKey] ? 'hl' : ''}" onclick="selectVerse(this,'${bEn}','${bNy}',${chap},${item.v})"><span class="v-num">${item.v}</span>${body}</div>`;
+        }).join('');
+      area.scrollTop = 0;
+    }
+
+    window.loadChapter = async function() {
+      closeVerseBar();
+      const b = BOOKS[Number(bookSel.value) || 0], chap = Number(chapSel.value) || 1;
+      const key = `${b[0]}_${chap}`, cache = getCache();
+      if (cache[key]) return renderVerses(b[0], b[1], chap, cache[key], true);
+
+      const area = document.getElementById('reader-area');
+      area.innerHTML = `<div style="text-align:center;padding:30px;color:#64748b;font-weight:700;">Loading ${b[0]} ${chap}...</div>`;
+      try {
+        const res = await fetch('https://bible-api.com' + encodeURIComponent(`${b[0]} ${chap}`));
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        const verses = (data.verses || []).map(v => ({ v: v.verse, en: (v.text || '').trim().replace(/\s+/g, ' '), ny: '' }));
+        if (!verses.length) throw new Error();
+        saveCache(key, verses);
+        renderVerses(b[0], b[1], chap, verses, false);
+      } catch (e) {
+        area.innerHTML = `<div style="text-align:center;padding:30px;color:#475569;font-size:13px;"><b>📴 Offline</b><br>Open Psalms 23, John 3, Philippians 4, or Genesis 1 while offline, or connect once to cache more chapters.</div>`;
+      }
+    };
+
+    window.selectVerse = function(el, bEn, bNy, chap, vNum) {
+      document.querySelectorAll('.verse-row.selected').forEach(r => r.classList.remove('selected'));
+      el.classList.add('selected');
+      selectedVerseObj = { el, refKey: `${bEn}_${chap}_${vNum}`, label: `${bEn} (${bNy}) ${chap}:${vNum}`, text: el.innerText.replace(/^\d+\s*/, '').trim() };
+      document.getElementById('sel-verse-ref').innerText = selectedVerseObj.label;
+      document.getElementById('verse-actions').style.display = 'flex';
+    };
+
+    window.closeVerseBar = function() {
+      document.querySelectorAll('.verse-row.selected').forEach(r => r.classList.remove('selected'));
+      document.getElementById('verse-actions').style.display = 'none';
+      selectedVerseObj = null;
+    };
+
+    window.toggleHighlightVerse = function() {
+      if (!selectedVerseObj) return;
+      const hls = getHighlights();
+      if (hls[selectedVerseObj.refKey]) delete hls[selectedVerseObj.refKey]; else hls[selectedVerseObj.refKey] = 1;
+      localStorage.setItem(HL_KEY, JSON.stringify(hls));
+      selectedVerseObj.el.classList.toggle('hl');
+    };
+
+    window.copySelectedVerse = function() {
+      if (!selectedVerseObj) return;
+      navigator.clipboard?.writeText(`📖 ${selectedVerseObj.label}\n"${selectedVerseObj.text}"\n— SA Feed Bible`);
+      closeVerseBar();
+    };
+
+    onBookChange(false);
+  </script>
+</body>
+</html>
