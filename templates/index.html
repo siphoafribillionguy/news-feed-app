@@ -11231,6 +11231,53 @@
       ctx.arcTo(x, y, x + w, y, r);
       ctx.closePath();
     }
+     function drawTwitterVerifiedBadge(ctx, cx, cy, r) {
+      ctx.save();
+
+      // 1. Twitter-style 8-scallop rosette in App Logo Blue (#0866ff)
+      ctx.beginPath();
+      const lobes = 8;
+      const steps = 120;
+      for (let i = 0; i <= steps; i++) {
+        const theta = (i / steps) * Math.PI * 2;
+        const rad = r * (0.89 + 0.11 * Math.cos(lobes * theta));
+        const x = cx + Math.cos(theta) * rad;
+        const y = cy + Math.sin(theta) * rad;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = '#0866ff';
+      ctx.fill();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+
+      // 2. Crisp White Checkmark inside the badge
+      ctx.beginPath();
+      ctx.moveTo(cx - r * 0.36, cy + r * 0.02);
+      ctx.lineTo(cx - r * 0.10, cy + r * 0.28);
+      ctx.lineTo(cx + r * 0.38, cy - r * 0.24);
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+
+      // 3. White dot at the top-right of the badge itself
+      const dotX = cx + r * 0.68;
+      const dotY = cy - r * 0.68;
+      ctx.beginPath();
+      ctx.arc(dotX, dotY, r * 0.26, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = '#0866ff';
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
 
     async function drawVerseCard() {
       const canvas = document.getElementById('sa-verse-canvas');
@@ -11272,7 +11319,13 @@
       ctx.stroke();
 
       // 4. App Logo Badge + Header Title at Top
-      drawCircleImg(ctx, logoImg, 540, 155, 44, isLight ? 'rgba(236,72,153,0.35)' : 'rgba(255,255,255,0.45)');
+      //drawCircleImg(ctx, logoImg, 540, 155, 44, isLight ? 'rgba(236,72,153,0.35)' : 'rgba(255,255,255,0.45)');
+
+      drawCircleImg(ctx, avatarImg, 322, 927, 28, isLight ? '#ec4899' : '#38bdf8');
+      if (IS_VERIFIED) {
+        drawTwitterVerifiedBadge(ctx, 302, 907, 13);
+      }
+
       ctx.fillStyle = isLight ? '#9d174d' : 'rgba(255, 255, 255, 0.9)';
       ctx.font = '800 26px sans-serif';
       ctx.textAlign = 'center';
@@ -11736,6 +11789,7 @@
     const VERIFY_AMOUNT = '{{ verify_price_usd }}';
     const CURRENT_USER_VERIFIED = {{ 'true' if current_user_verified else 'false' }};
     const CURRENT_USER_NAME = {{ (current_user.username if current_user.is_authenticated else '') | tojson }}.trim().toLowerCase();
+    const IS_VERIFIED = {{ 'true' if current_user_verified else 'false' }};
 
     window.switchVerifyPayTab = function(tab) {
       const isPp = tab === 'paypal';
