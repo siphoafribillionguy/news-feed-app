@@ -928,6 +928,66 @@
             animation: crownShineSweep 3.4s linear infinite, crownGlowPulse 2.4s ease-in-out infinite;
           }
         </style>
+        <!-- Airtel Money & TNM Mpamba Donate Card -->
+        <div class="card" style="padding: 12px; margin-bottom: 14px; border-top: 3px solid #0866ff;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <div style="display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 800; color: #050505;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0866ff" stroke-width="2.3"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              <span>Support &amp; Ministry Giving</span>
+            </div>
+            {% if current_user.is_admin %}
+            <button type="button" onclick="toggleDonateEdit()" style="padding: 4px 10px; border-radius: 10px; border: none; background: #e7f3ff; color: #0866ff; font-size: 11px; font-weight: 800; cursor: pointer;">✏️ Edit Numbers</button>
+            {% endif %}
+          </div>
+
+          <!-- Airtel Money Row -->
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 10px; border-radius: 12px; background: #fef2f2; border: 1px solid #fecaca; margin-bottom: 8px;">
+            <div style="min-width: 0; flex: 1;">
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <span style="background: #e40000; color: #fff; font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 6px;">airtel money</span>
+                <span id="disp-airtel-name" style="font-size: 11px; font-weight: 700; color: #7f1d1d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ donate_info.airtel_name }}</span>
+              </div>
+              <div id="disp-airtel-num" style="font-size: 14.5px; font-weight: 900; color: #0f172a; margin-top: 3px; letter-spacing: 0.4px;">{{ donate_info.airtel_num }}</div>
+            </div>
+            <div style="display: flex; gap: 5px; flex-shrink: 0;">
+              <button type="button" onclick="copyDonateNumber('disp-airtel-num', this)" style="padding: 6px 10px; border-radius: 10px; border: none; background: #e40000; color: #fff; font-size: 11px; font-weight: 800; cursor: pointer;">📋 Copy</button>
+              <a href="tel:*211%23" style="padding: 6px 9px; border-radius: 10px; background: #fff; border: 1px solid #fca5a5; color: #b91c1c; text-decoration: none; font-size: 11px; font-weight: 800;">*211#</a>
+            </div>
+          </div>
+
+          <!-- TNM Mpamba Row -->
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 10px; border-radius: 12px; background: #f0fdf4; border: 1px solid #bbf7d0; margin-bottom: 8px;">
+            <div style="min-width: 0; flex: 1;">
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <span style="background: #009639; color: #fff; font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 6px;">TNM Mpamba</span>
+                <span id="disp-mpamba-name" style="font-size: 11px; font-weight: 700; color: #14532d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ donate_info.mpamba_name }}</span>
+              </div>
+              <div id="disp-mpamba-num" style="font-size: 14.5px; font-weight: 900; color: #0f172a; margin-top: 3px; letter-spacing: 0.4px;">{{ donate_info.mpamba_num }}</div>
+            </div>
+            <div style="display: flex; gap: 5px; flex-shrink: 0;">
+              <button type="button" onclick="copyDonateNumber('disp-mpamba-num', this)" style="padding: 6px 10px; border-radius: 10px; border: none; background: #009639; color: #fff; font-size: 11px; font-weight: 800; cursor: pointer;">📋 Copy</button>
+              <a href="tel:*444%23" style="padding: 6px 9px; border-radius: 10px; background: #fff; border: 1px solid #86efac; color: #15803d; text-decoration: none; font-size: 11px; font-weight: 800;">*444#</a>
+            </div>
+          </div>
+
+          {% if not current_user.is_admin %}
+          <!-- Quick Confirm Giving Button (Links to Donate Request Queue) -->
+          <button type="button" onclick="prefillDonateConfirmation()" style="width: 100%; padding: 8px 12px; border-radius: 12px; border: 1px solid #bfdbfe; background: #eff6ff; color: #0866ff; font-size: 12px; font-weight: 800; cursor: pointer;">
+            ✅ Sent a Donation? Confirm Reference with Admin
+          </button>
+          {% endif %}
+
+          {% if current_user.is_admin %}
+          <!-- Admin Inline Edit Box -->
+          <div id="admin-donate-edit-box" style="display: none; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #cbd5e1; flex-direction: column; gap: 6px;">
+            <input type="text" id="edit-airtel-num" value="{{ donate_info.airtel_num }}" placeholder="Airtel Money Number / Merchant Code" style="width: 100%; box-sizing: border-box; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12.5px;">
+            <input type="text" id="edit-airtel-name" value="{{ donate_info.airtel_name }}" placeholder="Airtel Account Name" style="width: 100%; box-sizing: border-box; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12.5px;">
+            <input type="text" id="edit-mpamba-num" value="{{ donate_info.mpamba_num }}" placeholder="TNM Mpamba Number / Agent Code" style="width: 100%; box-sizing: border-box; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12.5px;">
+            <input type="text" id="edit-mpamba-name" value="{{ donate_info.mpamba_name }}" placeholder="Mpamba Account Name" style="width: 100%; box-sizing: border-box; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12.5px;">
+            <button type="button" onclick="saveAdminDonateNumbers(this)" style="padding: 8px; border-radius: 10px; border: none; background: #0866ff; color: #fff; font-size: 12px; font-weight: 800; cursor: pointer;">Save Giving Numbers</button>
+          </div>
+          {% endif %}
+        </div>
 
         {% if current_user.is_authenticated %}
         {% set user_email_val = current_user.contact_email or current_user.email %}
@@ -11112,6 +11172,65 @@
       targetCard.appendChild(btn);
     });
   })();
+</script>
+<script>
+  window.copyDonateNumber = function(elId, btn) {
+    const raw = (document.getElementById(elId)?.innerText || '').replace(/\s+/g, '');
+    if (!raw) return;
+    navigator.clipboard?.writeText(raw);
+    const orig = btn.innerText;
+    btn.innerText = '✓ Copied';
+    setTimeout(() => { btn.innerText = orig; }, 1600);
+  };
+
+  window.prefillDonateConfirmation = function() {
+    const form = document.getElementById('req-submit-form');
+    if (!form) return;
+    form.style.display = 'block';
+    const catSel = form.querySelector('select');
+    if (catSel) {
+      Array.from(catSel.options).forEach(o => { if (/donate/i.test(o.value + o.text)) catSel.value = o.value; });
+    }
+    const msgBox = form.querySelector('textarea, input[type="text"]');
+    if (msgBox) {
+      msgBox.value = 'Blessings! I have sent a donation via Airtel Money / TNM Mpamba. Trans ID: ';
+      msgBox.focus();
+    }
+    form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  window.toggleDonateEdit = function() {
+    const box = document.getElementById('admin-donate-edit-box');
+    if (box) box.style.display = box.style.display === 'flex' ? 'none' : 'flex';
+  };
+
+  window.saveAdminDonateNumbers = async function(btn) {
+    const payload = {
+      airtel_num: document.getElementById('edit-airtel-num')?.value || '',
+      airtel_name: document.getElementById('edit-airtel-name')?.value || '',
+      mpamba_num: document.getElementById('edit-mpamba-num')?.value || '',
+      mpamba_name: document.getElementById('edit-mpamba-name')?.value || ''
+    };
+    btn.disabled = true;
+    btn.innerText = 'Saving...';
+    try {
+      const res = await fetch('/api/admin/donate-settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}' },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        document.getElementById('disp-airtel-num').innerText = payload.airtel_num;
+        document.getElementById('disp-airtel-name').innerText = payload.airtel_name;
+        document.getElementById('disp-mpamba-num').innerText = payload.mpamba_num;
+        document.getElementById('disp-mpamba-name').innerText = payload.mpamba_name;
+        window.toggleDonateEdit();
+      }
+    } finally {
+      btn.disabled = false;
+      btn.innerText = 'Save Giving Numbers';
+    }
+  };
 </script>
 
 </body>

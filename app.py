@@ -2502,6 +2502,62 @@ def api_study_avatars():
     by_name = {(r[1] or '').strip().lower(): (r[2] or '/static/icon-192.png') for r in rows if r[1]}
     return jsonify({'by_id': by_id, 'by_name': by_name, 'default': '/static/icon-192.png'})
 
+def _ensure_donate_columns():
+    cols = [
+        ("airtel_money_number", "VARCHAR(40) DEFAULT ''"),
+        ("airtel_money_name", "VARCHAR(100) DEFAULT ''"),
+        ("tnm_mpamba_number", "VARCHAR(40) DEFAULT ''"),
+        ("tnm_mpamba_name", "VARCHAR(100) DEFAULT ''"),
+    ]
+    for col, typedef in cols:
+        try:
+            db.session.execute(db.text(f"ALTER TABLE admin_settings ADD COLUMN {col} {typedef}"))
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+
+@app.context_processor
+def inject_donate_accounts():
+    _ensure_donate_columns()
+    row = None
+    try:
+        row = db.session.execute(db.text(
+            "SELECT airtel_money_number, airtel_money_name, tnm_mpamba_number, tnm_mpamba_name FROM admin_settings LIMIT 1"
+        )).first()
+    except Exception:
+        db.session.rollback()
+
+    return {
+        'donate_info': {
+            'airtel_num': (row[0] if row and row[0] else os.environ.get('AIRTEL_MONEY_NUMBER', '0997 154 894')).strip(),
+            'airtel_name': (row[1] if row and row[1] else os.environ.get('AIRTEL_MONEY_NAME', 'SA Feed Ministry')).strip(),
+            'mpamba_num': (row[2] if row and row[2] else os.environ.get('TNM_MPAMBA_NUMBER', '0888 000 000')).strip(),
+            'mpamba_name': (row[3] if row and row[3] else os.environ.get('TNM_MPAMBA_NAME', 'SA Feed Ministry')).strip(),
+        }
+    }
+
+@app.route('/api/admin/donate-settings', methods=['POST'])
+@login_required
+def api_save_donate_settings():
+    if not current_user.is_admin:
+        return jsonify({'error': 'Admin only'}), 403
+    _ensure_donate_columns()
+    d = request.get_json(silent=True) or {}
+    db.session.execute(db.text("""
+        UPDATE admin_settings SET
+            airtel_money_number = :an,
+            airtel_money_name = :am,
+            tnm_mpamba_number = :tn,
+            tnm_mpamba_name = :tm
+    """), {
+        'an': (d.get('airtel_num') or '').strip(),
+        'am': (d.get('airtel_name') or '').strip(),
+        'tn': (d.get('mpamba_num') or '').strip(),
+        'tm': (d.get('mpamba_name') or '').strip(),
+    })
+    db.session.commit()
+    return jsonify({'status': 'ok'})
+
 
 if __name__ == '__main__':
     from waitress import serve
@@ -2509,4 +2565,33 @@ if __name__ == '__main__':
     print(f"Production server running on port {port}")
     serve(app, host='0.0.0.0', port=port, threads=8)
 
+
+# Daily Scripture & Worship Tools
+
+# • Offline Bilingual Bible (Buku Lopatulika + English): Cache chapters locally in the browser so members can read, highlight verses, and copy passages into Bible Study with zero mobile data.
+# • Hymnbook & Praise Lyrics (Nyimbo za Mulungu): Add a searchable offline lyrics tab so the congregation can follow songs during Sunday services or fellowships.
+# • Shareable Verse Cards: Let users tap any verse to generate a clean, app-branded image card ready to share straight to WhatsApp Status.
+
+# 2. Spiritual Growth & Habit Tracking
+
+# • Guided Reading Plans: Offer 7-day or 30-day reading tracks (such as Psalms for Peace, Gospel of John, or Prayer & Fasting) with simple daily checkboxes.
+# • Personal Prayer Journal: Give each member a private notes tab to track answered prayers alongside the public prayer requests they send to Admin.
+# • Memory Verse Quizzes: Add a quick weekly 5-question scripture challenge tied to your active Bible Study topic.
+
+# 3. Local Church & Ministry Operations (Malawi-Ready)
+
+# • Airtel Money & TNM Mpamba Giving Details: Upgrade the Donate tab to display copyable Airtel Money, TNM Mpamba, and local bank details with a button to attach a payment screenshot.
+# • Service & Fellowship Calendar: Add a dedicated events schedule for Sunday services, youth meetings, and overnight prayers (kesha) with one-tap reminders.
+# • Audio Sermons & Devotionals: Let Admin upload compressed MP3 sermon clips that members can stream or download for offline listening.
+# Pick which feature you would like to add next, or choose to package your app for Google Play:
+
+# Which addition would bring the most value to your members right now?
+
+# Offline Chichewa & English Bible Reader
+# Hymnbook & Praise Lyrics Tab
+# Airtel Money & TNM Mpamba Donate Card
+# Shareable Verse Image Cards
+# Skip features & build Google Play .aab
+# Build my chosen feature
+# Try without personalization
 
