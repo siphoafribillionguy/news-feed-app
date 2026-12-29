@@ -1452,40 +1452,80 @@
     const ME_NAME = {{ (current_user.username if current_user.is_authenticated else '') | tojson }}.toLowerCase();
 
     // 1. Full-Screen WhatsApp-Style Preview for Photos & Audio Before Sending
-        window._saPendingMedia = null; // { kind: 'image'|'audio'|'doc', url, name, isPdf }
+            window._saPendingMedia = null; // { kind: 'image'|'audio'|'doc', url, name, isPdf }
+    const nativeObjUrl = URL.createObjectURL.bind(URL);
 
-    // 1. Capture Photos & Documents directly from handleMediaPick
+    // 1. Intercept Voice Recordings directly from MediaRecorder
+    if (window.MediaRecorder) {
+      const OrigMR = window.MediaRecorder;
+      window.MediaRecorder = function(stream, opts) {
+        const rec = new OrigMR(stream, opts);
+        const chunks = [];
+        rec.addEventListener('dataavailable', e => { if (e.data && e.data.size > 0) chunks.push(e.data); });
+        rec.addEventListener('stop', () => {
+          if (!chunks.length) return;
+          const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+          window._saPendingMedia = { kind: 'audio', url: nativeObjUrl(blob), name: 'Voice Note' };
+          setTimeout(() => window.renderLiveSendPreview(true), 80);
+        });
+        return rec;
+      };
+      window.MediaRecorder.prototype = OrigMR.prototype;
+      if (OrigMR.isTypeSupported) window.MediaRecorder.isTypeSupported = OrigMR.isTypeSupported.bind(OrigMR);
+    }
+
+    // 2. Capture Picked Photos & Documents before anything clears them
+    function captureFileForPreview(file) {
+      if (!file) return false;
+      if (file.type === 'image/gif' || file.type.startsWith('video/') || /\.(gif|mp4|mov|webm|avi)$/i.test(file.name)) {
+        alert('Only static photos (JPG, PNG, WEBP) and documents are allowed.');
+        return false;
+      }
+      const url = nativeObjUrl(file);
+      if (file.type.startsWith('image/')) {
+        window._saPendingMedia = { kind: 'image', url, name: file.name };
+      } else {
+        window._saPendingMedia = {
+          kind: 'doc', url, name: file.name,
+          isPdf: file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')
+        };
+      }
+      setTimeout(() => window.renderLiveSendPreview(false), 50);
+      return true;
+    }
+
+    ['inp-admin-file', 'inp-doc-file'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('change', () => { if (!captureFileForPreview(el.files?.[0])) el.value = ''; }, true);
+    });
+
     const origHandlePick = window.handleMediaPick;
     window.handleMediaPick = function(inp, kind) {
-      const f = inp && inp.files && inp.files[0];
-      if (!f) return;
-      if (f.type === 'image/gif' || f.type.startsWith('video/') || /\.(gif|mp4|mov|webm|avi)$/i.test(f.name)) {
-        alert('Only static photos (JPG, PNG, WEBP) and documents are allowed.');
-        inp.value = '';
-        return;
-      }
+      const f = inp?.files?.[0];
+      if (f && !captureFileForPreview(f)) { inp.value = ''; return; }
       if (typeof origHandlePick === 'function') origHandlePick(inp, kind);
-      const blobUrl = URL.createObjectURL(f);
-      if (f.type.startsWith('image/')) {
-        window._saPendingMedia = { kind: 'image', url: blobUrl, name: f.name };
-      } else {
-        window._saPendingMedia = { kind: 'doc', url: blobUrl, name: f.name, isPdf: f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf') };
-      }
-      setTimeout(() => window.renderLiveSendPreview(false), 30);
+      if (f) setTimeout(() => window.renderLiveSendPreview(false), 60);
     };
 
-    // 2. Capture Voice Note Blobs directly from MediaRecorder / URL.createObjectURL
-    const origObjUrl = URL.createObjectURL.bind(URL);
-    URL.createObjectURL = function(obj) {
-      const u = origObjUrl(obj);
-      if (obj && obj.type && obj.type.startsWith('audio/')) {
-        window._saPendingMedia = { kind: 'audio', url: u, name: 'Voice Note' };
-        setTimeout(() => window.renderLiveSendPreview(true), 50);
-      }
-      return u;
+    // 3. Clean Close / Reset Helper (Fixes top-right X button)
+    const origClear = window.clearPendingAttachment;
+    window.closeSaFullscreenPreview = function() {
+      window._saPendingMedia = null;
+      if (typeof origClear === 'function') origClear();
+      ['inp-admin-file', 'inp-doc-file'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+      const msgInp = document.getElementById('msg-input');
+      if (msgInp) { msgInp.value = ''; msgInp.style.height = 'auto'; }
+      const vBar = document.getElementById('verse-suggest-bar');
+      if (vBar) vBar.style.display = 'none';
+      const prevWrap = document.getElementById('live-send-preview');
+      const bubble = document.getElementById('preview-bubble-box');
+      if (bubble) bubble.innerHTML = '';
+      if (prevWrap) prevWrap.style.display = 'none';
     };
+
 
     // 3. Full-Screen Preview with Real Image, Auto-Play Audio, Doc Viewer, Bible Verse Picker & Send
+        // 4. Iconable Full-Screen Preview
     window.renderLiveSendPreview = function(autoPlayAudio) {
       const prevWrap = document.getElementById('live-send-preview');
       const bubble = document.getElementById('preview-bubble-box');
@@ -1499,63 +1539,83 @@
         return;
       }
 
-      prevWrap.style.cssText = 'display:flex;position:fixed;inset:0;background:#0f172a;z-index:10085;flex-direction:column;justify-content:space-between;padding:12px;box-sizing:border-box;overflow-y:auto;';
-      bubble.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:space-between;width:100%;max-width:440px;height:100%;margin:0 auto;background:transparent;padding:0;gap:10px;';
+      // Hide old duplicate bottom-left X button and redundant inner label
+      Array.from(prevWrap.children).forEach(ch => {
+        if (ch.tagName === 'BUTTON') ch.style.display = 'none';
+        else ch.style.cssText = 'width:100%;height:100%;display:flex;flex-direction:column;';
+      });
+      if (bubble.previousElementSibling) bubble.previousElementSibling.style.display = 'none';
+
+      prevWrap.style.cssText = 'display:flex;position:fixed;inset:0;background:#0f172a;z-index:10085;flex-direction:column;padding:12px;box-sizing:border-box;';
+      bubble.style.cssText = 'display:flex;flex-direction:column;justify-content:space-between;width:100%;max-width:440px;height:100%;margin:0 auto;background:transparent;padding:0;gap:10px;';
       bubble.innerHTML = '';
 
-      // Top Header Bar
+      // Top Bar: Icon + "Preview" + Working Red X Button
       const topBar = document.createElement('div');
-      topBar.style.cssText = 'width:100%;display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:13.5px;font-weight:800;flex-shrink:0;';
-      topBar.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px;"><span style="color:#38bdf8;">👁️</span> Preview Before Sending</span>
-        <button type="button" onclick="clearPendingAttachment()" style="background:#dc2626;color:#fff;border:none;width:32px;height:32px;border-radius:50%;font-weight:900;cursor:pointer;">✕</button>`;
+      topBar.style.cssText = 'width:100%;display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:14px;font-weight:800;flex-shrink:0;';
+      topBar.innerHTML = `
+        <span style="display:inline-flex;align-items:center;gap:7px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.3"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span>Preview</span>
+        </span>
+        <button type="button" id="fs-close-btn" title="Close Preview" style="width:34px;height:34px;border-radius:50%;border:none;background:#dc2626;color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>`;
       bubble.appendChild(topBar);
+      topBar.querySelector('#fs-close-btn').addEventListener('click', e => {
+        e.preventDefault(); e.stopPropagation();
+        window.closeSaFullscreenPreview();
+      });
 
-      // Center Media Display (Real Image, Auto-Playing Audio, or Document Preview)
-      const mediaStage = document.createElement('div');
-      mediaStage.style.cssText = 'flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;overflow:auto;';
+      // Center Media Display (Photo, Auto-Playing Voice Note, or Openable Document)
+      const stage = document.createElement('div');
+      stage.style.cssText = 'flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;overflow:auto;';
 
       if (m.kind === 'image') {
         const img = document.createElement('img');
         img.src = m.url;
-        img.style.cssText = 'max-width:100%;max-height:52dvh;border-radius:14px;object-fit:contain;border:2px solid #0866ff;box-shadow:0 10px 28px rgba(0,0,0,0.45);';
-        mediaStage.appendChild(img);
+        img.style.cssText = 'max-width:100%;max-height:54dvh;border-radius:14px;object-fit:contain;border:2px solid #0866ff;';
+        stage.appendChild(img);
       } else if (m.kind === 'audio') {
         const card = document.createElement('div');
-        card.style.cssText = 'width:100%;max-width:340px;background:#ffffff;border-radius:18px;padding:16px;text-align:center;box-shadow:0 10px 28px rgba(0,0,0,0.35);';
-        card.innerHTML = '<div style="font-size:13px;font-weight:800;color:#0866ff;margin-bottom:10px;">🎙️ Voice Note Preview</div>';
-        const player = window.buildSaAudioPlayer(m.url, autoPlayAudio);
-        player.style.maxWidth = '100%';
-        card.appendChild(player);
-        mediaStage.appendChild(card);
+        card.style.cssText = 'width:100%;max-width:340px;background:#ffffff;border-radius:18px;padding:16px;text-align:center;';
+        card.innerHTML = `<div style="display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:#0866ff;margin-bottom:10px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+          <span>Voice Note</span>
+        </div>`;
+        card.appendChild(window.buildSaAudioPlayer(m.url, autoPlayAudio));
+        stage.appendChild(card);
       } else if (m.kind === 'doc') {
-        if (m.isPdf) {
-          const pdfFrame = document.createElement('iframe');
-          pdfFrame.src = m.url;
-          pdfFrame.style.cssText = 'width:100%;height:48dvh;border:none;border-radius:12px;background:#ffffff;';
-          mediaStage.appendChild(pdfFrame);
-        }
-        const docBadge = document.createElement('div');
-        docBadge.style.cssText = 'margin-top:8px;background:#1e293b;border:1px solid #334155;color:#f8fafc;padding:10px 14px;border-radius:12px;font-size:12.5px;font-weight:800;display:flex;align-items:center;gap:8px;max-width:100%;';
-        docBadge.innerHTML = `<span style="font-size:20px;">📄</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${m.name}</span>`;
-        mediaStage.appendChild(docBadge);
+        const docCard = document.createElement('div');
+        docCard.style.cssText = 'width:100%;max-width:340px;background:#1e293b;border:1px solid #334155;border-radius:18px;padding:18px;text-align:center;color:#f8fafc;display:flex;flex-direction:column;align-items:center;gap:10px;';
+        docCard.innerHTML = `
+          <div style="width:52px;height:52px;border-radius:14px;background:rgba(8,102,255,0.2);color:#38bdf8;display:inline-flex;align-items:center;justify-content:center;">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          </div>
+          <div style="font-size:13.5px;font-weight:800;word-break:break-word;">${m.name}</div>
+          <a href="${m.url}" target="_blank" rel="noopener" style="padding:8px 16px;border-radius:14px;background:#0866ff;color:#fff;text-decoration:none;font-size:12px;font-weight:800;display:inline-flex;align-items:center;gap:6px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            <span>Open Document</span>
+          </a>`;
+        stage.appendChild(docCard);
       }
-      bubble.appendChild(mediaStage);
+      bubble.appendChild(stage);
 
-      // Bottom Controls: Bible Verse Selector + Text Input + Send Button
+      // Bottom Controls: Iconable Bible Verse Picker + Text Input + Send Button
       const controls = document.createElement('div');
       controls.style.cssText = 'width:100%;display:flex;flex-direction:column;gap:7px;flex-shrink:0;background:#1e293b;padding:10px;border-radius:16px;border:1px solid #334155;';
 
-      // Bible Verse Search & Attach Row inside Full-Screen Preview
       const verseRow = document.createElement('div');
       verseRow.style.cssText = 'display:flex;gap:6px;align-items:center;';
       verseRow.innerHTML = `
-        <span style="font-size:15px;">📖</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2.2" style="flex-shrink:0;"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
         <input type="text" id="fs-verse-inp" placeholder="Add Bible verse (e.g. John 3:16)..." style="flex:1;min-width:0;padding:7px 11px;border-radius:14px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:12.5px;outline:none;">
-        <button type="button" id="fs-verse-btn" style="padding:7px 11px;border-radius:14px;border:none;background:#7c3aed;color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;flex-shrink:0;">+ Verse</button>
-      `;
+        <button type="button" id="fs-verse-btn" title="Attach Verse" style="padding:7px 12px;border-radius:14px;border:none;background:#7c3aed;color:#fff;font-size:11.5px;font-weight:800;display:inline-flex;align-items:center;gap:4px;cursor:pointer;flex-shrink:0;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>Verse</span>
+        </button>`;
       controls.appendChild(verseRow);
 
-      // Text Caption Input + Send Button Row
       const sendRow = document.createElement('div');
       sendRow.style.cssText = 'display:flex;gap:7px;align-items:center;';
       const capInp = document.createElement('input');
@@ -1568,26 +1628,41 @@
 
       const sendBtn = document.createElement('button');
       sendBtn.type = 'button';
-      sendBtn.innerHTML = '➤ Send';
-      sendBtn.style.cssText = 'padding:10px 16px;border-radius:20px;border:none;background:#0866ff;color:#fff;font-size:13.5px;font-weight:800;cursor:pointer;flex-shrink:0;';
+      sendBtn.title = 'Send';
+      sendBtn.style.cssText = 'width:40px;height:40px;border-radius:50%;border:none;background:#0866ff;color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;';
+      sendBtn.innerHTML = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>`;
       sendBtn.addEventListener('click', () => window.sendCommunityMessage());
 
       sendRow.append(capInp, sendBtn);
       controls.appendChild(sendRow);
       bubble.appendChild(controls);
 
-      // Wire + Verse button inside full-screen preview
-      document.getElementById('fs-verse-btn')?.addEventListener('click', async () => {
-        const ref = (document.getElementById('fs-verse-inp')?.value || '').trim();
+      // Attach Bible verse WITHOUT wiping out the full-screen preview
+      verseRow.querySelector('#fs-verse-btn').addEventListener('click', async e => {
+        e.preventDefault(); e.stopPropagation();
+        const ref = (verseRow.querySelector('#fs-verse-inp')?.value || '').trim();
         if (!ref) return;
-        if (typeof window.searchAndAttachVerse === 'function') {
-          await window.searchAndAttachVerse(ref);
-        }
         const cur = capInp.value.trim();
         capInp.value = cur ? `${cur} (${ref})` : `📖 ${ref}`;
         if (mainInp) mainInp.value = capInp.value;
+        if (typeof window.searchAndAttachVerse === 'function') {
+          await window.searchAndAttachVerse(ref);
+        }
+        // Re-assert preview visibility in case searchAndAttachVerse touched #live-send-preview
+        prevWrap.style.display = 'flex';
       });
     };
+
+    const origSend = window.sendCommunityMessage;
+    window.sendCommunityMessage = async function() {
+      if (typeof origSend === 'function') await origSend();
+      window._saPendingMedia = null;
+      const bubble = document.getElementById('preview-bubble-box');
+      const prevWrap = document.getElementById('live-send-preview');
+      if (bubble) bubble.innerHTML = '';
+      if (prevWrap) prevWrap.style.display = 'none';
+    };
+
 
 
     // 2. Align Outgoing Messages Right (.wa-out) & Keep Incoming Messages Left
