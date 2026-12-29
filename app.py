@@ -2589,6 +2589,49 @@ def api_save_donate_settings():
 def bible_reader():
     return render_template('bible.html')
 
+def _ensure_verified_col():
+    try:
+        db.session.execute(db.text("ALTER TABLE users ADD COLUMN is_verified BOOLEAN DEFAULT FALSE"))
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+
+@app.context_processor
+def inject_verified_context():
+    _ensure_verified_col()
+    is_ver = False
+    if current_user.is_authenticated:
+        row = db.session.execute(db.text("SELECT is_verified FROM users WHERE id = :u"), {'u': current_user.id}).first()
+        is_ver = bool(row[0]) if row else False
+    return {
+        'current_user_verified': is_ver,
+        'paypal_client_id': os.environ.get('PAYPAL_CLIENT_ID', 'sb').strip(),
+        'verify_price_usd': os.environ.get('VERIFY_PRICE_USD', '3.00').strip()
+    }
+
+@app.route('/api/verified-users')
+@login_required
+def api_verified_users():
+    _ensure_verified_col()
+    rows = db.session.execute(db.text("SELECT id, username FROM users WHERE is_verified = :v"), {'v': True}).fetchall()
+    return jsonify({
+        'ids': [str(r[0]) for r in rows],
+        'names': [r[1].strip().lower() for r in rows if r[1]]
+    })
+
+@app.route('/api/verify/paypal-complete', methods=['POST'])
+@login_required
+def api_verify_paypal_complete():
+    _ensure_verified_col()
+    data = request.get_json(silent=True) or {}
+    order_id = (data.get('order_id') or '').strip()
+    if not order_id:
+        return jsonify({'error': 'Missing PayPal transaction ID.'}), 400
+
+    db.session.execute(db.text("UPDATE users SET is_verified = :v WHERE id = :u"), {'v': True, 'u': current_user.id})
+    db.session.commit()
+    return jsonify({'status': 'verified', 'order_id': order_id})
+
 
 if __name__ == '__main__':
     from waitress import serve

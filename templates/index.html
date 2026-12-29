@@ -928,6 +928,31 @@
             animation: crownShineSweep 3.4s linear infinite, crownGlowPulse 2.4s ease-in-out infinite;
           }
         </style>
+        <!-- PayPal Verified Badge Card -->
+        <div class="card" style="padding: 12px; margin-bottom: 14px; border-top: 3px solid #0866ff; background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%);">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="width: 32px; height: 32px; border-radius: 50%; background: #0866ff; color: #fff; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><polyline points="20 6 9 17 4 12"/></svg>
+              </span>
+              <div>
+                <div style="font-size: 13.5px; font-weight: 800; color: #0f172a;">SA Feed Verified Badge</div>
+                <div style="font-size: 11px; color: #475569; font-weight: 600;">Show a verified checkmark on your profile, comments &amp; Bible study</div>
+              </div>
+            </div>
+            <span style="font-size: 12px; font-weight: 900; color: #0866ff; background: #dbeafe; padding: 3px 9px; border-radius: 10px; flex-shrink: 0;">${{ verify_price_usd }}</span>
+          </div>
+
+          {% if current_user_verified %}
+            <div style="padding: 9px 12px; border-radius: 12px; background: #dcfce7; border: 1px solid #86efac; color: #166534; font-size: 12px; font-weight: 800; text-align: center;">
+              ✅ Your account is officially Verified!
+            </div>
+          {% else %}
+            <div id="paypal-verify-btn-wrap" style="margin-top: 6px;"></div>
+            <div id="paypal-verify-status" style="font-size: 11.5px; font-weight: 700; color: #0866ff; text-align: center; margin-top: 5px; display: none;"></div>
+          {% endif %}
+        </div>
+
         <!-- Airtel Money & TNM Mpamba Donate Card -->
         <div class="card" style="padding: 12px; margin-bottom: 14px; border-top: 3px solid #0866ff;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
@@ -11559,6 +11584,87 @@
       renderPrayers();
       renderQuiz();
     });
+  })();
+</script>
+{% if not current_user_verified %}
+<script src="https://paypal.com{{ paypal_client_id }}&currency=USD"></script>
+{% endif %}
+<script>
+  (function() {
+    const CSRF = '{{ csrf_token() }}';
+    const VERIFY_AMOUNT = '{{ verify_price_usd }}';
+
+    // 1. Render PayPal Button
+    if (window.paypal && document.getElementById('paypal-verify-btn-wrap')) {
+      paypal.Buttons({
+        style: { layout: 'horizontal', color: 'blue', shape: 'pill', label: 'paypal', height: 38, tagline: false },
+        createOrder: (data, actions) => actions.order.create({
+          purchase_units: [{ description: 'SA Feed Verified Account Badge', amount: { value: VERIFY_AMOUNT } }]
+        }),
+        onApprove: async (data, actions) => {
+          const details = await actions.order.capture();
+          const res = await fetch('/api/verify/paypal-complete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+            body: JSON.stringify({ order_id: details.id || data.orderID })
+          });
+          if (res.ok) window.location.reload();
+        },
+        onError: () => {
+          const st = document.getElementById('paypal-verify-status');
+          if (st) { st.style.display = 'block'; st.innerText = 'PayPal checkout cancelled or unavailable. Try again.'; }
+        }
+      }).render('#paypal-verify-btn-wrap');
+    }
+
+    // 2. Attach Top-Left Verified Badge to Header Avatar & Post Comments
+    window._saVerifiedSet = { ids: new Set(), names: new Set() };
+    const BADGE_SVG = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2"><polyline points="20 6 9 17 4 12"/></svg>`;
+
+    function pinTopLeftBadge(img) {
+      if (!img || img.dataset.saVerBadged === '1') return;
+      img.dataset.saVerBadged = '1';
+      let host = img.parentElement;
+      if (!host) return;
+      if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+
+      const b = document.createElement('span');
+      b.className = 'sa-top-left-verified';
+      b.title = 'Verified Member';
+      b.style.cssText = 'position:absolute;top:-3px;left:-3px;width:15px;height:15px;border-radius:50%;background:#0866ff;border:1.5px solid #ffffff;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,0.28);z-index:15;pointer-events:none;';
+      b.innerHTML = BADGE_SVG;
+      host.appendChild(b);
+    }
+
+    function applyHomeVerifiedBadges() {
+      const { ids, names } = window._saVerifiedSet;
+      if (!ids.size && !names.size) return;
+
+      // Top header/profile avatar for current user
+      {% if current_user_verified %}
+      const topAvatar = document.querySelector('header img, nav img, .navbar img, #user-avatar-top');
+      if (topAvatar) pinTopLeftBadge(topAvatar);
+      {% endif %}
+
+      // Post comments & user cards
+      document.querySelectorAll('[id^="comment-"], .comment-item, .comment, .comment-row, [data-user-id]').forEach(row => {
+        const uid = String(row.dataset.userId || row.dataset.uid || '');
+        const uname = (row.querySelector('b, strong, .username, .comment-author')?.innerText || '').trim().toLowerCase();
+        if ((uid && ids.has(uid)) || (uname && names.has(uname))) {
+          const av = row.querySelector('img');
+          if (av && av.clientWidth <= 48) pinTopLeftBadge(av);
+        }
+      });
+    }
+
+    fetch('/api/verified-users').then(r => r.ok ? r.json() : null).then(d => {
+      if (!d) return;
+      window._saVerifiedSet.ids = new Set(d.ids || []);
+      window._saVerifiedSet.names = new Set(d.names || []);
+      applyHomeVerifiedBadges();
+    }).catch(() => {});
+
+    new MutationObserver(applyHomeVerifiedBadges).observe(document.body, { childList: true, subtree: true });
   })();
 </script>
 
