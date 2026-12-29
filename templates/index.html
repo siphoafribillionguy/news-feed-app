@@ -11279,7 +11279,107 @@
     }
 
 
-    async function drawVerseCard() {
+    // async function drawVerseCard() {
+    //   const canvas = document.getElementById('sa-verse-canvas');
+    //   if (!canvas) return;
+    //   if (!logoImg) logoImg = await loadCanvasImage(APP_LOGO_URL);
+    //   if (!avatarImg) avatarImg = (await loadCanvasImage(USER_AVATAR_URL)) || logoImg;
+
+    //   const ctx = canvas.getContext('2d');
+    //   const theme = THEMES[curTheme] || THEMES[0];
+    //   const isLight = theme.light;
+
+    //   // 1. Multi-Stop Diagonal Gradient Background
+    //   const grad = ctx.createLinearGradient(0, 0, 1080, 1080);
+    //   grad.addColorStop(0, theme.stops[0]);
+    //   grad.addColorStop(0.55, theme.stops[1]);
+    //   grad.addColorStop(1, theme.stops[2]);
+    //   ctx.fillStyle = grad;
+    //   ctx.fillRect(0, 0, 1080, 1080);
+
+    //   // 2. Soft Radial Light Orbs for Depth
+    //   const orb1 = ctx.createRadialGradient(920, 140, 20, 920, 140, 360);
+    //   orb1.addColorStop(0, isLight ? 'rgba(236, 72, 153, 0.22)' : 'rgba(255, 255, 255, 0.16)');
+    //   orb1.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    //   ctx.fillStyle = orb1;
+    //   ctx.fillRect(0, 0, 1080, 1080);
+
+    //   const orb2 = ctx.createRadialGradient(140, 940, 20, 140, 940, 340);
+    //   orb2.addColorStop(0, isLight ? 'rgba(244, 114, 182, 0.20)' : 'rgba(56, 189, 248, 0.16)');
+    //   orb2.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    //   ctx.fillStyle = orb2;
+    //   ctx.fillRect(0, 0, 1080, 1080);
+
+    //   // 3. Frosted Transparent Glass Card Container
+    //   drawRoundRect(ctx, 64, 64, 952, 952, 44);
+    //   ctx.fillStyle = isLight ? 'rgba(255, 255, 255, 0.72)' : 'rgba(255, 255, 255, 0.12)';
+    //   ctx.fill();
+    //   ctx.lineWidth = 3;
+    //   ctx.strokeStyle = isLight ? 'rgba(236, 72, 153, 0.35)' : 'rgba(255, 255, 255, 0.28)';
+    //   ctx.stroke();
+
+    //   // 4. App Logo Badge + Header Title at Top
+    //   //drawCircleImg(ctx, logoImg, 540, 155, 44, isLight ? 'rgba(236,72,153,0.35)' : 'rgba(255,255,255,0.45)');
+
+    //   drawCircleImg(ctx, avatarImg, 322, 927, 28, isLight ? '#ec4899' : '#38bdf8');
+    //   if (IS_VERIFIED) {
+    //     drawTwitterVerifiedBadge(ctx, 302, 907, 13);
+    //   }
+
+    //   ctx.fillStyle = isLight ? '#9d174d' : 'rgba(255, 255, 255, 0.9)';
+    //   ctx.font = '800 26px sans-serif';
+    //   ctx.textAlign = 'center';
+    //   ctx.fillText('SA FEED  •  DAILY SCRIPTURE', 540, 242);
+
+    //   // 5. Word-Wrapped Scripture Text Centered Inside Glass Panel
+    //   const words = (`“${curVerse.replace(/^["“]|["”]$/g, '')}”`).split(/\s+/);
+    //   const fontSize = words.length > 36 ? 40 : (words.length > 22 ? 48 : 56);
+    //   ctx.font = `700 ${fontSize}px Georgia, serif`;
+    //   ctx.fillStyle = isLight ? '#500724' : '#ffffff';
+
+    //   const lines = [];
+    //   let line = '';
+    //   words.forEach(w => {
+    //     const test = line ? `${line} ${w}` : w;
+    //     if (ctx.measureText(test).width > 820 && line) {
+    //       lines.push(line);
+    //       line = w;
+    //     } else {
+    //       line = test;
+    //     }
+    //   });
+    //   if (line) lines.push(line);
+
+    //   const lineH = Math.round(fontSize * 1.38);
+    //   const blockH = lines.length * lineH;
+    //   const startY = Math.max(320, Math.round((1020 - blockH) / 2));
+
+    //   lines.forEach((ln, i) => {
+    //     ctx.fillText(ln, 540, startY + i * lineH);
+    //   });
+
+    //   // 6. Scripture Reference Accent
+    //   const refY = Math.min(820, startY + blockH + 68);
+    //   ctx.fillStyle = isLight ? '#db2777' : '#fde047';
+    //   ctx.font = '800 38px sans-serif';
+    //   ctx.fillText(`— ${curRef} —`, 540, refY);
+
+    //   // 7. Styled Bottom User Avatar Pill + App Attribution
+    //   drawRoundRect(ctx, 270, 885, 540, 84, 42);
+    //   ctx.fillStyle = isLight ? 'rgba(236, 72, 153, 0.12)' : 'rgba(15, 23, 42, 0.34)';
+    //   ctx.fill();
+
+    //   drawCircleImg(ctx, avatarImg, 322, 927, 28, isLight ? '#ec4899' : '#38bdf8');
+    //   ctx.textAlign = 'left';
+    //   ctx.fillStyle = isLight ? '#831843' : '#ffffff';
+    //   ctx.font = '800 24px sans-serif';
+    //   ctx.fillText(`Shared by ${USER_NAME}`, 366, 923);
+    //   ctx.fillStyle = isLight ? '#be185d' : 'rgba(255, 255, 255, 0.75)';
+    //   ctx.font = '600 20px sans-serif';
+    //   ctx.fillText('SA Feed Community App', 366, 950);
+    // }
+
+        async function drawVerseCard() {
       const canvas = document.getElementById('sa-verse-canvas');
       if (!canvas) return;
       if (!logoImg) logoImg = await loadCanvasImage(APP_LOGO_URL);
@@ -11287,9 +11387,15 @@
 
       const ctx = canvas.getContext('2d');
       const theme = THEMES[curTheme] || THEMES[0];
-      const isLight = theme.light;
+      const isLight = !!theme.light;
+      const verified = typeof IS_VERIFIED !== 'undefined' ? IS_VERIFIED : {{ 'true' if current_user_verified else 'false' }};
+      const authorName = (typeof USER_NAME !== 'undefined' && USER_NAME) ? USER_NAME : 'SA Feed Member';
+      const verseStr = (curVerse || 'The Lord is my shepherd; I shall not want.').replace(/^["“]|["”]$/g, '').trim();
+      const refStr = (curRef || 'Psalm 23:1 (KJV)').trim();
 
-      // 1. Multi-Stop Diagonal Gradient Background
+      ctx.clearRect(0, 0, 1080, 1080);
+
+      // 1. Gradient Background
       const grad = ctx.createLinearGradient(0, 0, 1080, 1080);
       grad.addColorStop(0, theme.stops[0]);
       grad.addColorStop(0.55, theme.stops[1]);
@@ -11297,45 +11403,32 @@
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, 1080, 1080);
 
-      // 2. Soft Radial Light Orbs for Depth
-      const orb1 = ctx.createRadialGradient(920, 140, 20, 920, 140, 360);
-      orb1.addColorStop(0, isLight ? 'rgba(236, 72, 153, 0.22)' : 'rgba(255, 255, 255, 0.16)');
-      orb1.addColorStop(1, 'rgba(255, 255, 255, 0)');
-      ctx.fillStyle = orb1;
-      ctx.fillRect(0, 0, 1080, 1080);
-
-      const orb2 = ctx.createRadialGradient(140, 940, 20, 140, 940, 340);
-      orb2.addColorStop(0, isLight ? 'rgba(244, 114, 182, 0.20)' : 'rgba(56, 189, 248, 0.16)');
-      orb2.addColorStop(1, 'rgba(255, 255, 255, 0)');
-      ctx.fillStyle = orb2;
-      ctx.fillRect(0, 0, 1080, 1080);
-
-      // 3. Frosted Transparent Glass Card Container
+      // 2. Frosted Transparent Glass Card Container
       drawRoundRect(ctx, 64, 64, 952, 952, 44);
-      ctx.fillStyle = isLight ? 'rgba(255, 255, 255, 0.72)' : 'rgba(255, 255, 255, 0.12)';
+      ctx.fillStyle = isLight ? 'rgba(255, 255, 255, 0.78)' : 'rgba(15, 23, 42, 0.28)';
       ctx.fill();
       ctx.lineWidth = 3;
-      ctx.strokeStyle = isLight ? 'rgba(236, 72, 153, 0.35)' : 'rgba(255, 255, 255, 0.28)';
+      ctx.strokeStyle = isLight ? 'rgba(236, 72, 153, 0.4)' : 'rgba(255, 255, 255, 0.32)';
       ctx.stroke();
 
-      // 4. App Logo Badge + Header Title at Top
-      //drawCircleImg(ctx, logoImg, 540, 155, 44, isLight ? 'rgba(236,72,153,0.35)' : 'rgba(255,255,255,0.45)');
-
-      drawCircleImg(ctx, avatarImg, 322, 927, 28, isLight ? '#ec4899' : '#38bdf8');
-      if (IS_VERIFIED) {
-        drawTwitterVerifiedBadge(ctx, 302, 907, 13);
-      }
-
-      ctx.fillStyle = isLight ? '#9d174d' : 'rgba(255, 255, 255, 0.9)';
-      ctx.font = '800 26px sans-serif';
+      // 3. Top App Logo & Title
+      drawCircleImg(ctx, logoImg, 540, 152, 42, isLight ? 'rgba(236,72,153,0.4)' : 'rgba(255,255,255,0.5)');
+      ctx.save();
+      ctx.fillStyle = isLight ? '#9d174d' : '#ffffff';
+      ctx.font = 'bold 26px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('SA FEED  •  DAILY SCRIPTURE', 540, 242);
+      ctx.textBaseline = 'middle';
+      ctx.fillText('SA FEED  •  DAILY SCRIPTURE', 540, 235);
+      ctx.restore();
 
-      // 5. Word-Wrapped Scripture Text Centered Inside Glass Panel
-      const words = (`“${curVerse.replace(/^["“]|["”]$/g, '')}”`).split(/\s+/);
-      const fontSize = words.length > 36 ? 40 : (words.length > 22 ? 48 : 56);
-      ctx.font = `700 ${fontSize}px Georgia, serif`;
+      // 4. Word-Wrapped Scripture Text
+      const words = (`“${verseStr}”`).split(/\s+/);
+      const fontSize = words.length > 38 ? 38 : (words.length > 24 ? 46 : 54);
+      ctx.save();
+      ctx.font = `bold ${fontSize}px Georgia, serif`;
       ctx.fillStyle = isLight ? '#500724' : '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
 
       const lines = [];
       let line = '';
@@ -11350,34 +11443,43 @@
       });
       if (line) lines.push(line);
 
-      const lineH = Math.round(fontSize * 1.38);
+      const lineH = Math.round(fontSize * 1.36);
       const blockH = lines.length * lineH;
-      const startY = Math.max(320, Math.round((1020 - blockH) / 2));
+      const startY = Math.max(315, Math.round((980 - blockH) / 2));
 
       lines.forEach((ln, i) => {
         ctx.fillText(ln, 540, startY + i * lineH);
       });
 
-      // 6. Scripture Reference Accent
-      const refY = Math.min(820, startY + blockH + 68);
+      // 5. Scripture Reference
+      const refY = Math.min(815, startY + blockH + 62);
       ctx.fillStyle = isLight ? '#db2777' : '#fde047';
-      ctx.font = '800 38px sans-serif';
-      ctx.fillText(`— ${curRef} —`, 540, refY);
+      ctx.font = 'bold 36px sans-serif';
+      ctx.fillText(`— ${refStr} —`, 540, refY);
+      ctx.restore();
 
-      // 7. Styled Bottom User Avatar Pill + App Attribution
-      drawRoundRect(ctx, 270, 885, 540, 84, 42);
-      ctx.fillStyle = isLight ? 'rgba(236, 72, 153, 0.12)' : 'rgba(15, 23, 42, 0.34)';
+      // 6. Bottom User Avatar Pill + Verified Badge + Attribution
+      drawRoundRect(ctx, 250, 882, 580, 86, 43);
+      ctx.fillStyle = isLight ? 'rgba(236, 72, 153, 0.14)' : 'rgba(15, 23, 42, 0.42)';
       ctx.fill();
 
-      drawCircleImg(ctx, avatarImg, 322, 927, 28, isLight ? '#ec4899' : '#38bdf8');
+      drawCircleImg(ctx, avatarImg, 305, 925, 28, isLight ? '#ec4899' : '#38bdf8');
+      if (verified && typeof drawTwitterVerifiedBadge === 'function') {
+        drawTwitterVerifiedBadge(ctx, 285, 905, 13);
+      }
+
+      ctx.save();
       ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = isLight ? '#831843' : '#ffffff';
-      ctx.font = '800 24px sans-serif';
-      ctx.fillText(`Shared by ${USER_NAME}`, 366, 923);
-      ctx.fillStyle = isLight ? '#be185d' : 'rgba(255, 255, 255, 0.75)';
-      ctx.font = '600 20px sans-serif';
-      ctx.fillText('SA Feed Community App', 366, 950);
+      ctx.font = 'bold 24px sans-serif';
+      ctx.fillText(`Shared by ${authorName}`, 350, 921);
+      ctx.fillStyle = isLight ? '#be185d' : 'rgba(255, 255, 255, 0.8)';
+      ctx.font = '20px sans-serif';
+      ctx.fillText('SA Feed Community App', 350, 949);
+      ctx.restore();
     }
+
 
     window.openVerseCardMaker = function(verseText, refText) {
       if (verseText) curVerse = verseText.trim();
