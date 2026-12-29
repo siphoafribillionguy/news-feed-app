@@ -944,6 +944,7 @@
             <span style="font-size: 12px; font-weight: 900; color: #0866ff; background: #dbeafe; padding: 3px 9px; border-radius: 10px; flex-shrink: 0;">${{ verify_price_usd }}</span>
           </div>
         {% endif %}
+
           {% if current_user_verified %}
             <div style="padding: 9px 12px; border-radius: 12px; background: #dcfce7; border: 1px solid #86efac; color: #166534; font-size: 12px; font-weight: 800; text-align: center;">
               ✅ Your account is officially Verified!
@@ -11628,6 +11629,7 @@
     const CSRF = '{{ csrf_token() }}';
     const VERIFY_AMOUNT = '{{ verify_price_usd }}';
     const CURRENT_USER_VERIFIED = {{ 'true' if current_user_verified else 'false' }};
+    const CURRENT_USER_NAME = {{ (current_user.username if current_user.is_authenticated else '') | tojson }}.trim().toLowerCase();
 
     window.switchVerifyPayTab = function(tab) {
       const isPp = tab === 'paypal';
@@ -11673,55 +11675,90 @@
       }).render('#paypal-verify-btn-wrap');
     }
 
-    // Pin Verified Checkmark at Top-Left of Photos & Avatars
+    // Wrap avatar in an overflow-visible container so the top-left badge is never clipped
     window._saVerifiedSet = { ids: new Set(), names: new Set() };
-    const BADGE_SVG = `<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4"><polyline points="20 6 9 17 4 12"/></svg>`;
+    if (CURRENT_USER_VERIFIED && CURRENT_USER_NAME) window._saVerifiedSet.names.add(CURRENT_USER_NAME);
+
+    const BADGE_SVG = `<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5"><polyline points="20 6 9 17 4 12"/></svg>`;
 
     function pinTopLeftBadge(img) {
       if (!img || img.dataset.saVerBadged === '1') return;
+      if (img.closest('.sa-ver-wrap')) return;
       img.dataset.saVerBadged = '1';
-      const host = img.parentElement;
-      if (!host) return;
-      if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+
+      const wrap = document.createElement('span');
+      wrap.className = 'sa-ver-wrap';
+      wrap.style.cssText = 'position:relative;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;overflow:visible;';
+      img.parentNode.insertBefore(wrap, img);
+      wrap.appendChild(img);
 
       const b = document.createElement('span');
       b.className = 'sa-top-left-verified';
       b.title = 'Verified Account';
-      b.style.cssText = 'position:absolute;top:-2px;left:-2px;width:15px;height:15px;border-radius:50%;background:#0866ff;border:1.5px solid #ffffff;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,0.3);z-index:20;pointer-events:none;';
+      b.style.cssText = 'position:absolute;top:-2px;left:-2px;width:15px;height:15px;border-radius:50%;background:#0866ff;border:1.5px solid #ffffff;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,0.32);z-index:25;pointer-events:none;';
       b.innerHTML = BADGE_SVG;
-      host.appendChild(b);
+      wrap.appendChild(b);
+    }
+
+    function matchesVerifiedName(text) {
+      const clean = (text || '').toLowerCase();
+      if (!clean) return false;
+      for (const name of window._saVerifiedSet.names) {
+        if (name && clean.includes(name)) return true;
+      }
+      return false;
     }
 
     function applyAllVerifiedBadges() {
-      const { ids, names } = window._saVerifiedSet;
+      // Remove any accidental badge on the navbar app logo
+      document.querySelectorAll('nav a[href="/"] .sa-top-left-verified, header a[href="/"] .sa-top-left-verified, .navbar-brand .sa-top-left-verified, img[alt*="logo" i] ~ .sa-top-left-verified').forEach(el => el.remove());
 
-      // 1. Current user's top navbar avatar & post-upload composer avatar
+      // 1. Current user's Account Settings / Profile photo upload avatar & Post Composer avatar
       if (CURRENT_USER_VERIFIED) {
-        const topAv = document.querySelector('header img, nav img, .navbar img, #user-avatar-top');
-        if (topAv) pinTopLeftBadge(topAv);
-        const composerAv = document.querySelector('#create-post-form img, .composer img');
-        if (composerAv && composerAv.clientWidth <= 52) pinTopLeftBadge(composerAv);
+        const settingsCard = document.getElementById('settings-contact-box')?.closest('.card');
+        if (settingsCard) {
+          settingsCard.querySelectorAll('img').forEach(im => {
+            if (im.clientWidth >= 32 && im.clientWidth <= 120) pinTopLeftBadge(im);
+          });
+        }
+        document.querySelectorAll('#create-post-form img, form[action*="avatar"] img, form[action*="profile"] img').forEach(im => {
+          if (im.clientWidth >= 26 && im.clientWidth <= 110) pinTopLeftBadge(im);
+        });
       }
 
-      if (!ids.size && !names.size) return;
-
-      // 2. Story upload photo / story circles
-      document.querySelectorAll('.stories-bar > div, .stories-row > div, .stories-container > div, #stories-strip > div, .story-item, .story-card').forEach((st, idx) => {
-        const stName = (st.innerText || '').trim().toLowerCase();
-        const isMatched = (idx === 0 && CURRENT_USER_VERIFIED) || Array.from(names).some(n => n && stName.includes(n));
-        if (isMatched) {
-          const stImg = st.querySelector('img');
-          if (stImg) pinTopLeftBadge(stImg);
+      // 2. Add Story button photo & Story circles
+      document.querySelectorAll('[onclick*="story" i], [class*="story" i], [id*="story" i]').forEach(el => {
+        if (el.closest('.modal, .modal-bg, nav, header')) return;
+        const im = el.querySelector('img');
+        if (!im || im.clientWidth < 26 || im.clientWidth > 120) return;
+        const txt = (el.innerText || '').trim();
+        const isAddStory = /add story|your story|\+/i.test(txt);
+        if ((isAddStory && CURRENT_USER_VERIFIED) || matchesVerifiedName(txt)) {
+          pinTopLeftBadge(im);
         }
       });
 
-      // 3. Feed posts, post comments, and user requests (#req-list-box)
-      document.querySelectorAll('[id^="post-"], .post-card, [id^="comment-"], .comment-item, .comment, #req-list-box > div, [data-user-id]').forEach(row => {
-        const uid = String(row.dataset.userId || row.dataset.uid || '');
-        const uname = (row.querySelector('b, strong, .username, .comment-author, span')?.innerText || '').trim().toLowerCase();
-        if ((uid && ids.has(uid)) || (uname && names.has(uname))) {
-          const av = row.querySelector('img');
-          if (av && av.clientWidth <= 52) pinTopLeftBadge(av);
+      // 3. Feed post author avatars, post comments, and user requests (excluding navbar app logo)
+      document.querySelectorAll('img').forEach(im => {
+        if (im.dataset.saVerBadged === '1') return;
+        if (im.closest('nav, header, .navbar, .modal, .modal-bg, #verse-card-modal, #sa-verse-canvas')) return;
+        if (/logo/i.test(im.alt || '')) return;
+
+        // Only target avatar-sized images (22px to 56px), not full-width post photos
+        const w = im.clientWidth || im.offsetWidth;
+        if (w < 22 || w > 56) return;
+
+        // Walk up to the immediate post header or comment row containing the sender's name
+        let box = im.parentElement;
+        while (box && box !== document.body && (box.innerText || '').trim().length === 0) {
+          box = box.parentElement;
+        }
+        if (!box || box === document.body) return;
+
+        const rowText = (box.innerText || '').trim();
+        const uid = String(box.dataset.userId || box.dataset.uid || '');
+        if ((uid && window._saVerifiedSet.ids.has(uid)) || (rowText.length < 240 && matchesVerifiedName(rowText))) {
+          pinTopLeftBadge(im);
         }
       });
     }
@@ -11730,12 +11767,15 @@
       if (!d) return;
       window._saVerifiedSet.ids = new Set(d.ids || []);
       window._saVerifiedSet.names = new Set(d.names || []);
+      if (CURRENT_USER_VERIFIED && CURRENT_USER_NAME) window._saVerifiedSet.names.add(CURRENT_USER_NAME);
       applyAllVerifiedBadges();
     }).catch(() => {});
 
+    document.addEventListener('DOMContentLoaded', applyAllVerifiedBadges);
     new MutationObserver(applyAllVerifiedBadges).observe(document.body, { childList: true, subtree: true });
   })();
 </script>
+
 
 
 </body>
