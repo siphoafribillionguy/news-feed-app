@@ -11216,17 +11216,17 @@
       drawVerseCard();
     };
 
-    window.loadCustomVerseCard = async function() {
+        window.loadCustomVerseCard = async function() {
       const ref = (document.getElementById('vc-ref-input')?.value || '').trim();
       if (!ref) return;
-      const apiUrl = ['https:/', 'bible-api.com', encodeURIComponent(ref)].join('/');
+      const apiUrl = ['https:/', 'bible-api.com', encodeURIComponent(ref) + '?translation=kjv'].join('/');
       try {
         const res = await fetch(apiUrl);
         if (res.ok) {
           const d = await res.json();
           if (d && d.text) {
             curVerse = d.text.trim().replace(/\s+/g, ' ');
-            curRef = d.reference || ref;
+            curRef = `${d.reference || ref} (KJV)`;
             drawVerseCard();
             return;
           }
@@ -11234,6 +11234,7 @@
       } catch (e) {}
       alert('Verse not found. Check spelling (e.g., John 3:16 or Romans 8:28).');
     };
+
 
     window.openVerseCardFromCard = function(btnEl) {
       const box = btnEl?.closest('.card') || btnEl?.parentElement;
