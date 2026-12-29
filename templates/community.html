@@ -1752,7 +1752,7 @@
       bubble.appendChild(controls);
 
       // Attach Bible verse WITHOUT wiping out the full-screen preview
-        verseRow.querySelector('#fs-verse-btn').addEventListener('click', async e => {
+      verseRow.querySelector('#fs-verse-btn').addEventListener('click', async e => {
         e.preventDefault();
         e.stopPropagation();
         const vInp = verseRow.querySelector('#fs-verse-inp');
@@ -1768,11 +1768,12 @@
           }
         } catch (err) {}
 
-        const cur = capInp.value.trim();
-        capInp.value = cur ? `${cur}\n${appended}` : appended;
+        // Inserts the verse with smart cursor spacing and syncs the main input
+        window.insertVerseSmartly(capInp, appended);
         if (mainInp) mainInp.value = capInp.value;
         if (vInp) vInp.value = '';
       });
+
 
     };
 
