@@ -2449,34 +2449,43 @@ def api_study_download():
     import mimetypes
 
     raw_url = (request.args.get('url') or '').strip()
-    filename = os.path.basename((request.args.get('name') or '').strip()) or 'SAFeed_File'
+    filename = os.path.basename((request.args.get('name') or '').strip()) or 'SAFeed_Document'
     inline = request.args.get('inline') == '1'
     if not raw_url:
         return 'Missing file URL', 400
 
-    disp = 'inline' if inline else 'attachment'
-
-    # 1. Local /uploads/ or /static/ file
     parsed_path = urllib.parse.urlparse(raw_url).path
-    if parsed_path.startswith('/uploads/'):
-        fname = os.path.basename(parsed_path)
-        upload_dir = os.path.join(app.root_path, 'uploads')
-        return send_from_directory(upload_dir, fname, as_attachment=not inline, download_name=filename)
+    fname = os.path.basename(parsed_path)
 
-    # 2. Remote cloud file (e.g., Cloudinary) proxied cleanly as same-origin
-    if raw_url.startswith('http://') or raw_url.startswith('https://'):
+    # 1. Check local upload directories (/uploads/ or /static/uploads/)
+    if '/uploads/' in parsed_path and fname:
+        candidates = [
+            app.config.get('UPLOAD_FOLDER', ''),
+            os.path.join(app.root_path, 'static', 'uploads'),
+            os.path.join(app.root_path, 'uploads'),
+        ]
+        for folder in candidates:
+            if folder and os.path.isfile(os.path.join(folder, fname)):
+                return send_from_directory(folder, fname, as_attachment=not inline, download_name=filename)
+
+    # 2. Proxy remote cloud file (e.g., Cloudinary) with clean error handling
+    if raw_url.startswith(('http://', 'https://')):
         try:
             req = urllib.request.Request(raw_url, headers={'User-Agent': 'Mozilla/5.0'})
             with urllib.request.urlopen(req, timeout=15) as resp:
                 data = resp.read()
                 ctype = resp.headers.get('Content-Type') or mimetypes.guess_type(filename)[0] or 'application/octet-stream'
-            headers = {'Content-Disposition': f'{disp}; filename="{filename}"'}
-            return Response(data, content_type=ctype, headers=headers)
+            disp = 'inline' if inline else 'attachment'
+            return Response(data, content_type=ctype, headers={'Content-Disposition': f'{disp}; filename="{filename}"'})
         except Exception as e:
-            return redirect(raw_url)
+            err_hint = "Enable 'Allow delivery of PDF and ZIP files' in Cloudinary Settings > Security." if '401' in str(e) else "File was cleared after a server restart."
+            return Response(
+                f"<div style='font-family:sans-serif;padding:28px;text-align:center;color:#0f172a;'>"
+                f"<h3>📄 Document Unavailable</h3><p style='color:#475569;font-size:14px;'>{err_hint}</p></div>",
+                content_type='text/html', status=200
+            )
 
-    return redirect(raw_url)
-
+    return Response("<div style='font-family:sans-serif;padding:28px;text-align:center;'><h3>📄 File not found</h3></div>", content_type='text/html', status=200)
 
 if __name__ == '__main__':
     from waitress import serve

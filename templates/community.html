@@ -1157,11 +1157,16 @@
       window.location.href = dlUrl;
     };
 
-    window.openStudyMediaModal = (url, title, isImg) => {
+        window.openStudyMediaModal = (url, title, isImg) => {
       const modal = document.getElementById('study-media-modal');
       const body = document.getElementById('smm-body');
       const saveBtn = document.getElementById('smm-save-btn');
-      const cleanTitle = (title || (isImg ? 'SAFeed_Photo.jpg' : 'Study_Document.pdf')).trim();
+
+      // Strip leading emojis/spaces from link text so filename stays clean
+      const urlName = decodeURIComponent((url.split('/').pop() || '').split('?')[0]);
+      const rawTitle = (title || '').replace(/^[^\w.-]+/, '').trim();
+      const cleanTitle = rawTitle || urlName || (isImg ? 'SAFeed_Photo.jpg' : 'Study_Document.pdf');
+
       document.getElementById('smm-title').innerText = cleanTitle;
       zoomed = false;
 
@@ -1186,7 +1191,7 @@
         body.innerHTML = `
           <div style="width:100%;max-width:680px;height:84dvh;display:flex;flex-direction:column;gap:8px;">
             <iframe src="${inlineUrl}" style="flex:1;width:100%;border:none;border-radius:12px;background:#ffffff;"></iframe>
-            <a href="${dlUrl}" style="padding:11px;border-radius:12px;background:#0866ff;color:#fff;text-decoration:none;font-size:13px;font-weight:800;text-align:center;">⬇️ Save &amp; Open on Device</a>
+            <a href="${dlUrl}" download="${cleanTitle}" style="padding:11px;border-radius:12px;background:#0866ff;color:#fff;text-decoration:none;font-size:13px;font-weight:800;text-align:center;">⬇️ Save &amp; Open on Device</a>
           </div>`;
       }
       modal.style.display = 'flex';
