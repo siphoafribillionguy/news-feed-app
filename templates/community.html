@@ -91,12 +91,14 @@
   #study-status-pill, #topic-ref-badge, .topic-strip > span { color: #0866ff !important; }
 
   /* Scrollable Chat Area (min-height: 0 guarantees bottom composer is ALWAYS visible on mobile) */
+    /* Smooth Mobile Scrolling */
   #chat-feed, .chat-area {
     flex: 1 1 auto !important;
     min-height: 0 !important;
     overflow-y: auto !important;
     overflow-x: hidden !important;
-    padding: 12px 10px 14px !important;
+    -webkit-overflow-scrolling: touch !important;
+    padding: 12px 10px 24px !important;
     background-color: #eef2f7 !important;
     background-image: radial-gradient(#cbd5e1 0.85px, transparent 0.85px), radial-gradient(#cbd5e1 0.85px, #eef2f7 0.85px) !important;
     background-size: 32px 32px !important;
@@ -106,13 +108,18 @@
     gap: 8px !important;
   }
 
-  /* Incoming (Left) vs Outgoing (Right) WhatsApp-Style Bubbles in App Blue */
+  /* Prevent Flexbox from Shrinking or Clipping the Bottom of Messages */
   #chat-feed > div {
-    max-width: 82% !important;
+    flex: 0 0 auto !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    max-width: 84% !important;
     width: fit-content !important;
     box-sizing: border-box !important;
-    overflow: hidden !important;
-    padding: 8px 11px 6px !important;
+    word-break: break-word !important;
+    overflow-wrap: anywhere !important;
+    padding: 8px 11px 7px !important;
     border-radius: 14px !important;
     background: #ffffff !important;
     color: #0f172a !important;
@@ -130,6 +137,7 @@
     border-top-left-radius: 14px !important;
     border-top-right-radius: 3px !important;
   }
+
 
   /* Audio Player Strictly Contained Inside Bubble Width on Mobile */
   .sa-audio-box {
@@ -1444,64 +1452,143 @@
     const ME_NAME = {{ (current_user.username if current_user.is_authenticated else '') | tojson }}.toLowerCase();
 
     // 1. Full-Screen WhatsApp-Style Preview for Photos & Audio Before Sending
+        window._saPendingMedia = null; // { kind: 'image'|'audio'|'doc', url, name, isPdf }
+
+    // 1. Capture Photos & Documents directly from handleMediaPick
+    const origHandlePick = window.handleMediaPick;
+    window.handleMediaPick = function(inp, kind) {
+      const f = inp && inp.files && inp.files[0];
+      if (!f) return;
+      if (f.type === 'image/gif' || f.type.startsWith('video/') || /\.(gif|mp4|mov|webm|avi)$/i.test(f.name)) {
+        alert('Only static photos (JPG, PNG, WEBP) and documents are allowed.');
+        inp.value = '';
+        return;
+      }
+      if (typeof origHandlePick === 'function') origHandlePick(inp, kind);
+      const blobUrl = URL.createObjectURL(f);
+      if (f.type.startsWith('image/')) {
+        window._saPendingMedia = { kind: 'image', url: blobUrl, name: f.name };
+      } else {
+        window._saPendingMedia = { kind: 'doc', url: blobUrl, name: f.name, isPdf: f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf') };
+      }
+      setTimeout(() => window.renderLiveSendPreview(false), 30);
+    };
+
+    // 2. Capture Voice Note Blobs directly from MediaRecorder / URL.createObjectURL
+    const origObjUrl = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = function(obj) {
+      const u = origObjUrl(obj);
+      if (obj && obj.type && obj.type.startsWith('audio/')) {
+        window._saPendingMedia = { kind: 'audio', url: u, name: 'Voice Note' };
+        setTimeout(() => window.renderLiveSendPreview(true), 50);
+      }
+      return u;
+    };
+
+    // 3. Full-Screen Preview with Real Image, Auto-Play Audio, Doc Viewer, Bible Verse Picker & Send
     window.renderLiveSendPreview = function(autoPlayAudio) {
       const prevWrap = document.getElementById('live-send-preview');
       const bubble = document.getElementById('preview-bubble-box');
       const mainInp = document.getElementById('msg-input');
-      const txt = (mainInp?.value || '').trim();
+      const m = window._saPendingMedia;
       if (!prevWrap || !bubble) return;
 
-      // Only open full-screen preview when an image or voice recording is ready to send
-      if (!window._saPendingImg && !window._saPendingAudio) {
+      if (!m) {
         bubble.innerHTML = '';
         prevWrap.style.display = 'none';
         return;
       }
 
-      prevWrap.style.cssText = 'display:flex;position:fixed;inset:0;background:#0f172a;z-index:10085;flex-direction:column;justify-content:space-between;padding:14px;box-sizing:border-box;';
-      bubble.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;max-width:420px;margin:auto;background:transparent;padding:0;gap:12px;';
+      prevWrap.style.cssText = 'display:flex;position:fixed;inset:0;background:#0f172a;z-index:10085;flex-direction:column;justify-content:space-between;padding:12px;box-sizing:border-box;overflow-y:auto;';
+      bubble.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:space-between;width:100%;max-width:440px;height:100%;margin:0 auto;background:transparent;padding:0;gap:10px;';
       bubble.innerHTML = '';
 
-      // Top Close / Cancel Bar
+      // Top Header Bar
       const topBar = document.createElement('div');
-      topBar.style.cssText = 'width:100%;display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:13px;font-weight:800;';
-      topBar.innerHTML = `<span>👁️ Preview Before Sending</span>
+      topBar.style.cssText = 'width:100%;display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:13.5px;font-weight:800;flex-shrink:0;';
+      topBar.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px;"><span style="color:#38bdf8;">👁️</span> Preview Before Sending</span>
         <button type="button" onclick="clearPendingAttachment()" style="background:#dc2626;color:#fff;border:none;width:32px;height:32px;border-radius:50%;font-weight:900;cursor:pointer;">✕</button>`;
       bubble.appendChild(topBar);
 
-      if (window._saPendingImg) {
+      // Center Media Display (Real Image, Auto-Playing Audio, or Document Preview)
+      const mediaStage = document.createElement('div');
+      mediaStage.style.cssText = 'flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;overflow:auto;';
+
+      if (m.kind === 'image') {
         const img = document.createElement('img');
-        img.src = window._saPendingImg;
-        img.style.cssText = 'max-width:100%;max-height:58dvh;border-radius:14px;object-fit:contain;border:2px solid #0866ff;box-shadow:0 10px 30px rgba(0,0,0,0.45);';
-        bubble.appendChild(img);
+        img.src = m.url;
+        img.style.cssText = 'max-width:100%;max-height:52dvh;border-radius:14px;object-fit:contain;border:2px solid #0866ff;box-shadow:0 10px 28px rgba(0,0,0,0.45);';
+        mediaStage.appendChild(img);
+      } else if (m.kind === 'audio') {
+        const card = document.createElement('div');
+        card.style.cssText = 'width:100%;max-width:340px;background:#ffffff;border-radius:18px;padding:16px;text-align:center;box-shadow:0 10px 28px rgba(0,0,0,0.35);';
+        card.innerHTML = '<div style="font-size:13px;font-weight:800;color:#0866ff;margin-bottom:10px;">🎙️ Voice Note Preview</div>';
+        const player = window.buildSaAudioPlayer(m.url, autoPlayAudio);
+        player.style.maxWidth = '100%';
+        card.appendChild(player);
+        mediaStage.appendChild(card);
+      } else if (m.kind === 'doc') {
+        if (m.isPdf) {
+          const pdfFrame = document.createElement('iframe');
+          pdfFrame.src = m.url;
+          pdfFrame.style.cssText = 'width:100%;height:48dvh;border:none;border-radius:12px;background:#ffffff;';
+          mediaStage.appendChild(pdfFrame);
+        }
+        const docBadge = document.createElement('div');
+        docBadge.style.cssText = 'margin-top:8px;background:#1e293b;border:1px solid #334155;color:#f8fafc;padding:10px 14px;border-radius:12px;font-size:12.5px;font-weight:800;display:flex;align-items:center;gap:8px;max-width:100%;';
+        docBadge.innerHTML = `<span style="font-size:20px;">📄</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${m.name}</span>`;
+        mediaStage.appendChild(docBadge);
       }
+      bubble.appendChild(mediaStage);
 
-      if (window._saPendingAudio) {
-        const player = window.buildSaAudioPlayer(window._saPendingAudio, autoPlayAudio);
-        player.style.background = '#ffffff';
-        player.style.maxWidth = '340px';
-        bubble.appendChild(player);
-      }
+      // Bottom Controls: Bible Verse Selector + Text Input + Send Button
+      const controls = document.createElement('div');
+      controls.style.cssText = 'width:100%;display:flex;flex-direction:column;gap:7px;flex-shrink:0;background:#1e293b;padding:10px;border-radius:16px;border:1px solid #334155;';
 
-      // Bottom Caption Input + Send Button inside Full-Screen Preview
-      const bottomRow = document.createElement('div');
-      bottomRow.style.cssText = 'width:100%;display:flex;gap:8px;align-items:center;margin-top:8px;';
+      // Bible Verse Search & Attach Row inside Full-Screen Preview
+      const verseRow = document.createElement('div');
+      verseRow.style.cssText = 'display:flex;gap:6px;align-items:center;';
+      verseRow.innerHTML = `
+        <span style="font-size:15px;">📖</span>
+        <input type="text" id="fs-verse-inp" placeholder="Add Bible verse (e.g. John 3:16)..." style="flex:1;min-width:0;padding:7px 11px;border-radius:14px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:12.5px;outline:none;">
+        <button type="button" id="fs-verse-btn" style="padding:7px 11px;border-radius:14px;border:none;background:#7c3aed;color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;flex-shrink:0;">+ Verse</button>
+      `;
+      controls.appendChild(verseRow);
+
+      // Text Caption Input + Send Button Row
+      const sendRow = document.createElement('div');
+      sendRow.style.cssText = 'display:flex;gap:7px;align-items:center;';
       const capInp = document.createElement('input');
       capInp.type = 'text';
-      capInp.value = txt;
-      capInp.placeholder = 'Add a message or verse caption...';
-      capInp.style.cssText = 'flex:1;min-width:0;padding:11px 14px;border-radius:22px;border:none;background:#ffffff;color:#0f172a;font-size:14px;outline:none;';
+      capInp.value = mainInp ? mainInp.value : '';
+      capInp.placeholder = 'Write a message or caption...';
+      capInp.style.cssText = 'flex:1;min-width:0;padding:10px 14px;border-radius:20px;border:none;background:#ffffff;color:#0f172a;font-size:14px;outline:none;';
       capInp.addEventListener('input', () => { if (mainInp) mainInp.value = capInp.value; });
+      capInp.addEventListener('keydown', e => { if (e.key === 'Enter') window.sendCommunityMessage(); });
 
       const sendBtn = document.createElement('button');
       sendBtn.type = 'button';
       sendBtn.innerHTML = '➤ Send';
-      sendBtn.style.cssText = 'padding:11px 18px;border-radius:22px;border:none;background:#0866ff;color:#fff;font-size:13.5px;font-weight:800;cursor:pointer;flex-shrink:0;';
+      sendBtn.style.cssText = 'padding:10px 16px;border-radius:20px;border:none;background:#0866ff;color:#fff;font-size:13.5px;font-weight:800;cursor:pointer;flex-shrink:0;';
       sendBtn.addEventListener('click', () => window.sendCommunityMessage());
 
-      bottomRow.append(capInp, sendBtn);
-      bubble.appendChild(bottomRow);
+      sendRow.append(capInp, sendBtn);
+      controls.appendChild(sendRow);
+      bubble.appendChild(controls);
+
+      // Wire + Verse button inside full-screen preview
+      document.getElementById('fs-verse-btn')?.addEventListener('click', async () => {
+        const ref = (document.getElementById('fs-verse-inp')?.value || '').trim();
+        if (!ref) return;
+        if (typeof window.searchAndAttachVerse === 'function') {
+          await window.searchAndAttachVerse(ref);
+        }
+        const cur = capInp.value.trim();
+        capInp.value = cur ? `${cur} (${ref})` : `📖 ${ref}`;
+        if (mainInp) mainInp.value = capInp.value;
+      });
     };
+
 
     // 2. Align Outgoing Messages Right (.wa-out) & Keep Incoming Messages Left
     function alignChatBubbles() {
