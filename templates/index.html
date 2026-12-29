@@ -11183,21 +11183,60 @@
     setTimeout(() => { btn.innerText = orig; }, 1600);
   };
 
-  window.prefillDonateConfirmation = function() {
+    window.prefillDonateConfirmation = function() {
+    const gate = document.getElementById('req-register-gate');
     const form = document.getElementById('req-submit-form');
+
+    // If user hasn't verified contact details yet, scroll to the registration gate first
+    if (gate && gate.style.display !== 'none' && (!form || form.style.display === 'none')) {
+      gate.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      gate.style.boxShadow = '0 0 0 3px rgba(8, 102, 255, 0.35)';
+      setTimeout(() => { gate.style.boxShadow = ''; }, 2500);
+      return;
+    }
+
     if (!form) return;
     form.style.display = 'block';
-    const catSel = form.querySelector('select');
+
+    // 1. Select and highlight Donate in a <select> dropdown
+    const catSel = Array.from(form.querySelectorAll('select')).find(sel =>
+      Array.from(sel.options).some(o => /donate/i.test(o.value + o.text))
+    );
     if (catSel) {
-      Array.from(catSel.options).forEach(o => { if (/donate/i.test(o.value + o.text)) catSel.value = o.value; });
+      const opt = Array.from(catSel.options).find(o => /donate/i.test(o.value + o.text));
+      if (opt) {
+        catSel.value = opt.value;
+        catSel.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      catSel.style.border = '2px solid #0866ff';
+      catSel.style.background = '#eff6ff';
+      catSel.style.color = '#0866ff';
+      catSel.style.fontWeight = '800';
+      catSel.style.boxShadow = '0 0 0 3px rgba(8, 102, 255, 0.22)';
     }
+
+    // 2. Also click and highlight if Donate is rendered as a button/pill/radio
+    form.querySelectorAll('button, label, input[type="radio"]').forEach(el => {
+      const txt = (el.innerText || el.value || '').trim();
+      if (/^donate$/i.test(txt)) {
+        if (el.tagName !== 'BUTTON' || el.type !== 'submit') el.click();
+        el.style.border = '2px solid #0866ff';
+        el.style.background = '#eff6ff';
+        el.style.color = '#0866ff';
+        el.style.boxShadow = '0 0 0 3px rgba(8, 102, 255, 0.22)';
+      }
+    });
+
+    // 3. Prefill transaction confirmation text and scroll smoothly into view
     const msgBox = form.querySelector('textarea, input[type="text"]');
     if (msgBox) {
       msgBox.value = 'Blessings! I have sent a donation via Airtel Money / TNM Mpamba. Trans ID: ';
       msgBox.focus();
+      msgBox.setSelectionRange(msgBox.value.length, msgBox.value.length);
     }
     form.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
+
 
   window.toggleDonateEdit = function() {
     const box = document.getElementById('admin-donate-edit-box');
