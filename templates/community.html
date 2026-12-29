@@ -1334,19 +1334,72 @@
       if (prevWrap) prevWrap.style.display = 'none';
     };
         // 3. Full-Screen Image & Document Viewer
+        // Save image/file as a real local Blob so Android adds photos straight to Gallery
+    window.saveMediaToDevice = async function(url, filename) {
+      const saveBtn = document.getElementById('smm-save-btn');
+      const origLabel = saveBtn ? saveBtn.innerHTML : '⬇️ Save';
+      if (saveBtn) saveBtn.innerHTML = '⏳ Saving...';
+      try {
+        const res = await fetch(url);
+        const blob = await res.blob();
+        const ext = blob.type.includes('png') ? '.png' : (blob.type.includes('webp') ? '.webp' : (blob.type.includes('pdf') ? '.pdf' : '.jpg'));
+        const safeName = (filename && filename.includes('.')) ? filename : `SAFeed_${Date.now()}${ext}`;
+
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = safeName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
+
+        if (saveBtn) {
+          saveBtn.innerHTML = '✅ Saved to Gallery';
+          setTimeout(() => { saveBtn.innerHTML = origLabel; }, 2200);
+        }
+      } catch (err) {
+        window.open(url, '_blank');
+        if (saveBtn) saveBtn.innerHTML = origLabel;
+      }
+    };
+
     window.openStudyMediaModal = (url, title, isImg) => {
       const modal = document.getElementById('study-media-modal');
       const body = document.getElementById('smm-body');
       const saveBtn = document.getElementById('smm-save-btn');
-      document.getElementById('smm-title').innerText = title || 'Attachment';
-      saveBtn.href = url;
-      saveBtn.setAttribute('download', title || 'sa-feed-file');
+      const cleanTitle = title || (isImg ? 'SAFeed_Photo.jpg' : 'Study_Document');
+      document.getElementById('smm-title').innerText = cleanTitle;
       zoomed = false;
-      body.innerHTML = isImg
-        ? `<img id="smm-img" src="${url}" style="max-width:100%;max-height:84dvh;border-radius:10px;transition:transform 0.2s ease;">`
-        : `<iframe src="${url}" style="width:100%;height:82dvh;border:none;border-radius:10px;background:#fff;"></iframe>`;
+
+      // Wire Save button to Blob gallery downloader
+      saveBtn.href = '#';
+      saveBtn.removeAttribute('download');
+      saveBtn.onclick = e => {
+        e.preventDefault();
+        window.saveMediaToDevice(url, cleanTitle);
+      };
+
+      if (isImg) {
+        body.innerHTML = `<img id="smm-img" src="${url}" style="max-width:100%;max-height:84dvh;border-radius:12px;transition:transform 0.2s ease;box-shadow:0 10px 30px rgba(0,0,0,0.5);">`;
+      } else {
+        const gviewUrl = 'https://google.com' + encodeURIComponent(new URL(url, window.location.origin).href);
+        body.innerHTML = `
+          <div style="width:100%;max-width:360px;background:#1e293b;border:1px solid #334155;border-radius:18px;padding:22px 18px;text-align:center;color:#f8fafc;display:flex;flex-direction:column;align-items:center;gap:12px;">
+            <div style="width:58px;height:58px;border-radius:16px;background:rgba(8,102,255,0.2);color:#38bdf8;display:inline-flex;align-items:center;justify-content:center;">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            </div>
+            <div style="font-size:14px;font-weight:800;word-break:break-word;">${cleanTitle}</div>
+            <div style="font-size:12px;color:#94a3b8;">Tap below to read this document in your device viewer or save a copy.</div>
+            <div style="display:flex;gap:8px;width:100%;margin-top:4px;">
+              <a href="${gviewUrl}" target="_blank" rel="noopener" style="flex:1;padding:10px 12px;border-radius:12px;background:#0866ff;color:#fff;text-decoration:none;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:5px;">📖 Read Online</a>
+              <a href="${url}" target="_blank" rel="noopener" style="flex:1;padding:10px 12px;border-radius:12px;background:#334155;color:#fff;text-decoration:none;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:5px;">↗️ Device App</a>
+            </div>
+          </div>`;
+      }
       modal.style.display = 'flex';
     };
+
     window.toggleMediaZoom = () => {
       const img = document.getElementById('smm-img');
       if (img) { zoomed = !zoomed; img.style.transform = zoomed ? 'scale(1.85)' : 'scale(1)'; }
@@ -1532,6 +1585,58 @@
       if (prevWrap) prevWrap.style.display = 'none';
     };
 
+        // Smart cursor-aware verse insertion (checks if input is empty or cursor already has a space)
+    window.insertVerseSmartly = function(inp, verseText) {
+      if (!inp || !verseText) return;
+      const val = inp.value || '';
+      const start = typeof inp.selectionStart === 'number' ? inp.selectionStart : val.length;
+      const end = typeof inp.selectionEnd === 'number' ? inp.selectionEnd : val.length;
+      const before = val.slice(0, start);
+      const after = val.slice(end);
+
+      const needsLeadingSpace = before.length > 0 && !/\s$/.test(before);
+      const needsTrailingSpace = after.length > 0 && !/^\s/.test(after);
+      const piece = (needsLeadingSpace ? ' ' : '') + verseText + (needsTrailingSpace ? ' ' : '');
+
+      inp.value = before + piece + after;
+      const newPos = before.length + piece.length;
+      inp.focus();
+      if (typeof inp.setSelectionRange === 'function') inp.setSelectionRange(newPos, newPos);
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+
+    // Also apply smart spacing when attaching verses outside the preview (main composer)
+    const origSearchVerse = window.searchAndAttachVerse;
+    window.searchAndAttachVerse = async function(ref) {
+      const cleanRef = (ref || '').trim();
+      if (!cleanRef) return;
+      let formatted = `📖 ${cleanRef}`;
+      try {
+        const res = await fetch('https://bible-api.com' + encodeURIComponent(cleanRef));
+        if (res.ok) {
+          const d = await res.json();
+          if (d && d.text) formatted = `📖 ${d.reference || cleanRef}: "${d.text.trim().replace(/\s+/g, ' ')}"`;
+        }
+      } catch (e) {}
+
+      const mainInp = document.getElementById('msg-input');
+      if (mainInp) window.insertVerseSmartly(mainInp, formatted);
+      const drawerInp = document.getElementById('bible-drawer-input');
+      if (drawerInp) drawerInp.value = '';
+    };
+
+    const origAttachDetected = window.attachDetectedVerse;
+    window.attachDetectedVerse = async function() {
+      const lbl = document.getElementById('verse-suggest-label')?.innerText || '';
+      const refMatch = lbl.match(/([1-3]?\s*[A-Za-z]+\s+\d+:\d+(?:-\d+)?)/);
+      if (refMatch) {
+        await window.searchAndAttachVerse(refMatch[1]);
+        const vBar = document.getElementById('verse-suggest-bar');
+        if (vBar) vBar.style.display = 'none';
+      } else if (typeof origAttachDetected === 'function') {
+        origAttachDetected();
+      }
+    };
 
     // 3. Full-Screen Preview with Real Image, Auto-Play Audio, Doc Viewer, Bible Verse Picker & Send
         // 4. Iconable Full-Screen Preview
