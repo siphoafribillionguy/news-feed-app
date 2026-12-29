@@ -2445,47 +2445,54 @@ def api_study_mark_read():
 @app.route('/api/study/download')
 @login_required
 def api_study_download():
-    from flask import Response, send_from_directory
+    import re
     import mimetypes
+    import urllib.parse
+    import urllib.request
+    from flask import Response, send_file
 
     raw_url = (request.args.get('url') or '').strip()
-    filename = os.path.basename((request.args.get('name') or '').strip()) or 'SAFeed_Document'
-    inline = request.args.get('inline') == '1'
     if not raw_url:
         return 'Missing file URL', 400
 
-    parsed_path = urllib.parse.urlparse(raw_url).path
-    fname = os.path.basename(parsed_path)
+    raw_name = os.path.basename((request.args.get('name') or '').strip()) or 'SAFeed_Document.pdf'
+    safe_name = re.sub(r'[^a-zA-Z0-9._-]', '_', raw_name) or 'SAFeed_Document.pdf'
+    inline = request.args.get('inline') == '1'
 
-    # 1. Check local upload directories (/uploads/ or /static/uploads/)
-    if '/uploads/' in parsed_path and fname:
-        candidates = [
-            app.config.get('UPLOAD_FOLDER', ''),
-            os.path.join(app.root_path, 'static', 'uploads'),
-            os.path.join(app.root_path, 'uploads'),
-        ]
-        for folder in candidates:
-            if folder and os.path.isfile(os.path.join(folder, fname)):
-                return send_from_directory(folder, fname, as_attachment=not inline, download_name=filename)
+    try:
+        parsed_path = urllib.parse.urlparse(raw_url).path
+        fname = os.path.basename(parsed_path)
 
-    # 2. Proxy remote cloud file (e.g., Cloudinary) with clean error handling
-    if raw_url.startswith(('http://', 'https://')):
-        try:
+        # 1. Check local upload directories
+        if '/uploads/' in parsed_path and fname:
+            candidates = [
+                app.config.get('UPLOAD_FOLDER', ''),
+                os.path.join(app.root_path, 'static', 'uploads'),
+                os.path.join(app.root_path, 'uploads'),
+            ]
+            for folder in candidates:
+                full_path = os.path.join(folder, fname) if folder else ''
+                if full_path and os.path.isfile(full_path):
+                    return send_file(full_path, as_attachment=not inline, download_name=safe_name)
+
+        # 2. Fetch remote Cloudinary / HTTP file cleanly
+        if raw_url.startswith(('http://', 'https://')):
             req = urllib.request.Request(raw_url, headers={'User-Agent': 'Mozilla/5.0'})
             with urllib.request.urlopen(req, timeout=15) as resp:
                 data = resp.read()
-                ctype = resp.headers.get('Content-Type') or mimetypes.guess_type(filename)[0] or 'application/octet-stream'
-            disp = 'inline' if inline else 'attachment'
-            return Response(data, content_type=ctype, headers={'Content-Disposition': f'{disp}; filename="{filename}"'})
-        except Exception as e:
-            err_hint = "Enable 'Allow delivery of PDF and ZIP files' in Cloudinary Settings > Security." if '401' in str(e) else "File was cleared after a server restart."
-            return Response(
-                f"<div style='font-family:sans-serif;padding:28px;text-align:center;color:#0f172a;'>"
-                f"<h3>📄 Document Unavailable</h3><p style='color:#475569;font-size:14px;'>{err_hint}</p></div>",
-                content_type='text/html', status=200
-            )
+                ctype = resp.headers.get('Content-Type') or mimetypes.guess_type(safe_name)[0] or 'application/octet-stream'
 
-    return Response("<div style='font-family:sans-serif;padding:28px;text-align:center;'><h3>📄 File not found</h3></div>", content_type='text/html', status=200)
+            disp = 'inline' if inline else 'attachment'
+            return Response(
+                data,
+                content_type=ctype,
+                headers={'Content-Disposition': f'{disp}; filename="{safe_name}"'}
+            )
+    except Exception:
+        pass
+
+    # Safe fallback: redirect directly to the file URL instead of crashing Waitress
+    return redirect(raw_url)
 
 if __name__ == '__main__':
     from waitress import serve
