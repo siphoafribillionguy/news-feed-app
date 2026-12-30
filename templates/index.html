@@ -13228,7 +13228,9 @@
 </script>
 <script>
   (function() {
-    let startY = null;
+    const pointers = new Map();
+    let startAvgY = null;
+    let maxUpMoved = 0;
     let triggered = false;
     let pill = null;
 
@@ -13243,53 +13245,63 @@
       pill.style.display = 'inline-flex';
     }
 
-    function hidePill() {
-      if (pill && !triggered) pill.style.display = 'none';
-      startY = null;
+    function triggerRefresh() {
+      if (triggered) return;
+      triggered = true;
+      showPill('🔄 Refreshing SA Feed...', '#16a34a');
+      setTimeout(() => window.location.reload(), 150);
     }
 
-    window.addEventListener('touchstart', e => {
-      if (triggered) return;
-      if (e.target.closest('#post-fs-modal, #devotion-fs-modal, #verse-card-modal, .modal-bg')) {
-        startY = null;
-        return;
+    function resetGesture() {
+      pointers.clear();
+      startAvgY = null;
+      maxUpMoved = 0;
+      if (pill && !triggered) pill.style.display = 'none';
+    }
+
+    function avgY() {
+      let sum = 0;
+      pointers.forEach(y => { sum += y; });
+      return sum / pointers.size;
+    }
+
+    // Track via PointerEvents (works even when Android throttles touchmove)
+    window.addEventListener('pointerdown', e => {
+      if (triggered || e.pointerType !== 'touch') return;
+      if (e.target.closest('#post-fs-modal, #devotion-fs-modal, #verse-card-modal, .modal-bg')) return;
+      pointers.set(e.pointerId, e.clientY);
+      if (pointers.size >= 3 && startAvgY === null) {
+        startAvgY = avgY();
+        maxUpMoved = 0;
       }
-      // Capture startY the moment the 3rd finger touches the screen
-      if (e.touches && e.touches.length >= 3 && startY === null) {
-        startY = (e.touches[0].clientY + e.touches[1].clientY + e.touches[2].clientY) / 3;
+    }, true);
+
+    window.addEventListener('pointermove', e => {
+      if (triggered || e.pointerType !== 'touch' || !pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, e.clientY);
+      if (pointers.size >= 3 && startAvgY !== null) {
+        const up = startAvgY - avgY();
+        if (up > maxUpMoved) maxUpMoved = up;
+        if (up > 12) showPill('⬆️ Keep swiping up...', '#0866ff');
+        if (up >= 40) triggerRefresh();
       }
-    }, { capture: true, passive: true });
+    }, true);
 
-    window.addEventListener('touchmove', e => {
-      if (triggered || !e.touches || e.touches.length < 3) return;
-      if (startY === null) {
-        startY = (e.touches[0].clientY + e.touches[1].clientY + e.touches[2].clientY) / 3;
-        return;
-      }
+    // If Android OS intercepts the 3-finger upward swipe with pointercancel/touchcancel, refresh immediately!
+    window.addEventListener('pointercancel', () => {
+      if (pointers.size >= 3 && maxUpMoved >= 12) triggerRefresh();
+      else resetGesture();
+    }, true);
 
-      // Stop normal page scroll while 3 fingers are down so the swipe registers cleanly
-      if (e.cancelable) e.preventDefault();
+    window.addEventListener('touchcancel', () => {
+      if (maxUpMoved >= 12) triggerRefresh();
+      else resetGesture();
+    }, true);
 
-      const curY = (e.touches[0].clientY + e.touches[1].clientY + e.touches[2].clientY) / 3;
-      const deltaUp = startY - curY;
-
-      if (deltaUp > 18) {
-        showPill('⬆️ Keep swiping up with 3 fingers...', '#0866ff');
-      }
-
-      // Trigger immediately at 65px so Android touchcancel never blocks the release
-      if (deltaUp >= 65) {
-        triggered = true;
-        showPill('🔄 Refreshing SA Feed...', '#16a34a');
-        setTimeout(() => window.location.reload(), 180);
-      }
-    }, { capture: true, passive: false });
-
-    window.addEventListener('touchend', e => {
-      if (!e.touches || e.touches.length < 3) hidePill();
-    }, { capture: true, passive: true });
-
-    window.addEventListener('touchcancel', hidePill, { capture: true, passive: true });
+    window.addEventListener('pointerup', e => {
+      pointers.delete(e.pointerId);
+      if (pointers.size < 3) resetGesture();
+    }, true);
   })();
 </script>
 
