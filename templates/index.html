@@ -1244,6 +1244,13 @@
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
                 <span>Share Devotion</span>
               </button>
+              {% if current_user.is_admin %}
+              <button type="button" id="dev-fs-story-btn" style="flex: 1; padding: 9px 10px; border-radius: 12px; border: none; background: #7c3aed; color: #fff; font-size: 12px; font-weight: 800; display: none; align-items: center; justify-content: center; gap: 5px; cursor: pointer; transition: background 0.2s ease;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                <span>To Story</span>
+              </button>
+              {% endif %}
+
             </div>
           </div>
         </div>
@@ -12421,8 +12428,79 @@
         }
       }
     };
+       window.shareDevotionToStory = async function(id, btn) {
+   const item = allDevotions.find(x => Number(x.id) === Number(id));
+   if (!item || item.media_type === 'audio' || !btn || btn.disabled) return;
 
-        window.openDevotionFullScreen = function(id) {
+   const srcForm = document.querySelector('form[action*="story"]:not([action*="delete"])');
+   if (!srcForm) return;
+
+   const origHtml = btn.innerHTML;
+   const origBg = btn.style.background;
+   btn.disabled = true;
+   btn.innerHTML = '<span>Posting...</span>';
+
+   try {
+     // Fetch photo or video (using same-origin proxy fallback if hosted on Cloudinary)
+     let res = await fetch(item.media_url).catch(() => null);
+     if (!res || !res.ok) {
+       res = await fetch(`/api/study/download?url=${encodeURIComponent(item.media_url)}&inline=1`);
+     }
+     if (!res || !res.ok) throw new Error('Could not load devotion media');
+
+     const blob = await res.blob();
+     const isVid = item.media_type === 'video' || blob.type.startsWith('video/');
+     const ext = isVid ? 'mp4' : (blob.type.includes('png') ? 'png' : 'jpg');
+     const mime = blob.type || (isVid ? 'video/mp4' : 'image/jpeg');
+
+     const fd = new FormData();
+     const csrfInp = srcForm.querySelector('input[name="csrf_token"]');
+     fd.append('csrf_token', csrfInp ? csrfInp.value : CSRF);
+
+     const fileInp = srcForm.querySelector('input[type="file"]');
+     const fileField = (fileInp && fileInp.name) ? fileInp.name : 'file';
+     fd.append(fileField, new File([blob], `SAFeed_Devotion_${item.id}.${ext}`, { type: mime }));
+
+     const upRes = await fetch(srcForm.action || window.location.pathname, {
+       method: 'POST',
+       headers: { 'X-Requested-With': 'XMLHttpRequest' },
+       body: fd
+     });
+     if (!upRes.ok) throw new Error('Story upload failed');
+
+     // Silently update the homepage Stories strip without reloading
+     const html = await (await fetch(window.location.href)).text();
+     const doc = new DOMParser().parseFromString(html, 'text/html');
+     const oldSt = document.querySelector('.stories-bar, .stories-row, .stories-container, #stories-strip');
+     const newSt = doc.querySelector('.stories-bar, .stories-row, .stories-container, #stories-strip');
+     if (oldSt && newSt) oldSt.innerHTML = newSt.innerHTML;
+
+     btn.style.background = '#16a34a';
+     btn.innerHTML = '<span>✅ In Story</span>';
+   } catch (e) {
+     btn.style.background = '#dc2626';
+     btn.innerHTML = '<span>Failed</span>';
+   } finally {
+     setTimeout(() => {
+       btn.style.background = origBg;
+       btn.innerHTML = origHtml;
+       btn.disabled = false;
+     }, 2000);
+   }
+ };
+
+    window.openDevotionFullScreen = function(id) {
+
+      const fsStoryBtn = document.getElementById('dev-fs-story-btn');
+      if (fsStoryBtn) {
+        if (item.media_type === 'image' || item.media_type === 'video') {
+          fsStoryBtn.style.display = 'inline-flex';
+          fsStoryBtn.onclick = function() { window.shareDevotionToStory(item.id, this); };
+        } else {
+          fsStoryBtn.style.display = 'none';
+        }
+      }
+
       const item = allDevotions.find(x => Number(x.id) === Number(id));
       if (!item) return;
       activeDev = item;
@@ -12487,6 +12565,11 @@
           <div style="display:flex;gap:5px;align-items:center;flex-shrink:0;" onclick="event.stopPropagation()">
             <button type="button" onclick="copyDevotionLink('${esc(d.share_url)}', this)" title="Copy Link" style="padding:5px 8px;border-radius:9px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-size:10.5px;font-weight:800;cursor:pointer;">🔗</button>
             <button type="button" onclick="shareDevotionLink({id:${d.id},title:'${esc(d.title)}',share_url:'${esc(d.share_url)}'})" title="Share" style="padding:5px 8px;border-radius:9px;border:none;background:#e7f3ff;color:#0866ff;font-size:10.5px;font-weight:800;cursor:pointer;">↗️</button>
+            {% if current_user.is_admin %}
+            ${(isImg || isVid) ? `<button type="button" onclick="shareDevotionToStory(${d.id}, this)" title="Share to Story" style="padding:5px 8px;border-radius:9px;border:none;background:#f3e8ff;color:#7c3aed;font-size:10.5px;font-weight:800;cursor:pointer;">+ Story</button>` : ''}
+            <button type="button" onclick="deleteMorningDevotion(${d.id})" title="Delete" style="width:22px;height:22px;border-radius:50%;border:none;background:#fee2e2;color:#dc2626;font-size:10px;font-weight:900;cursor:pointer;">✕</button>
+            {% endif %}
+
             {% if current_user.is_admin %}
             <button type="button" onclick="deleteMorningDevotion(${d.id})" title="Delete" style="width:22px;height:22px;border-radius:50%;border:none;background:#fee2e2;color:#dc2626;font-size:10px;font-weight:900;cursor:pointer;">✕</button>
             {% endif %}
