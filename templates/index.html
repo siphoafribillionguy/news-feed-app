@@ -12488,30 +12488,36 @@
   <div id="post-fs-stage" style="flex: 1; width: 100%; max-width: 580px; margin: 0 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; justify-content: center; padding: 4px 0;"></div>
 
   <!-- Bottom Iconable Copy & Share Bar -->
-    <!-- Bottom Iconable Copy, Share, Save & Admin Reshare Bar -->
+    <!-- Bottom Iconable Copy, Share, Save, Admin Reshare & Admin To Story Bar -->
   <div style="width: 100%; max-width: 580px; margin: 8px auto 0; display: flex; gap: 6px; flex-wrap: wrap;">
-    <button type="button" id="post-fs-copy-btn" style="flex: 1; min-width: 72px; padding: 10px 8px; border-radius: 13px; border: 1px solid rgba(255,255,255,0.22); background: rgba(255,255,255,0.12); color: #fff; font-size: 11.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 5px; cursor: pointer;">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+    <button type="button" id="post-fs-copy-btn" style="flex: 1; min-width: 68px; padding: 9px 7px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.22); background: rgba(255,255,255,0.12); color: #fff; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer;">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
       <span>Copy</span>
     </button>
 
-    <button type="button" id="post-fs-share-btn" style="flex: 1; min-width: 72px; padding: 10px 8px; border-radius: 13px; border: none; background: #0866ff; color: #fff; font-size: 11.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 5px; cursor: pointer;">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+    <button type="button" id="post-fs-share-btn" style="flex: 1; min-width: 68px; padding: 9px 7px; border-radius: 12px; border: none; background: #0866ff; color: #fff; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer;">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
       <span>Share</span>
     </button>
 
-    <button type="button" id="post-fs-save-btn" onclick="saveFullScreenPicturePost(this)" title="Save Picture Post" style="flex: 1; min-width: 72px; padding: 10px 8px; border-radius: 13px; border: none; background: #16a34a; color: #fff; font-size: 11.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 5px; cursor: pointer;">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    <button type="button" id="post-fs-save-btn" onclick="saveFullScreenPicturePost(this)" title="Save Picture Post" style="flex: 1; min-width: 68px; padding: 9px 7px; border-radius: 12px; border: none; background: #16a34a; color: #fff; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer;">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
       <span>Save</span>
     </button>
 
     {% if current_user.is_admin %}
-    <button type="button" id="post-fs-reshare-btn" onclick="adminResharePost(this)" title="Reshare Post" style="flex: 1; min-width: 82px; padding: 10px 8px; border-radius: 13px; border: none; background: #7c3aed; color: #fff; font-size: 11.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 5px; cursor: pointer;">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+    <button type="button" id="post-fs-reshare-btn" onclick="publishPostScreenshot('feed', this)" title="Reshare Screenshot to Feed" style="flex: 1; min-width: 78px; padding: 9px 7px; border-radius: 12px; border: none; background: #0f172a; border: 1px solid #475569; color: #fff; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer;">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
       <span>Reshare</span>
+    </button>
+
+    <button type="button" id="post-fs-story-btn" onclick="publishPostScreenshot('story', this)" title="Post Screenshot to Story" style="flex: 1; min-width: 78px; padding: 9px 7px; border-radius: 12px; border: none; background: #7c3aed; color: #fff; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer;">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      <span>To Story</span>
     </button>
     {% endif %}
   </div>
+
 
 </div>
 <script>
@@ -12685,8 +12691,6 @@
 <script src="https://cloudflare.com"></script>
 <script>
   (function() {
-    const RESHARE_TAG = '\u200B\u200C\u200B'; // Invisible marker to strip Edit/Delete/Like/Comment on reposts
-
     function stripFourButtons(container) {
       if (!container) return;
       container.querySelectorAll('button, a, form, input, textarea').forEach(el => {
@@ -12706,20 +12710,55 @@
       });
     }
 
-    // Automatically strip Edit, Delete, Like & Comment from any Reshared post card in the feed
-    function cleanResharedPosts() {
-      document.querySelectorAll('[id^="post-"], .post-card, .post, article, .card').forEach(card => {
-        if (card.dataset.reshareCleaned === '1') return;
-        if ((card.innerHTML || '').includes(RESHARE_TAG)) {
-          card.dataset.reshareCleaned = '1';
-          stripFourButtons(card);
-        }
-      });
+    // Convert images to inline data URLs so Cloudinary images never taint html2canvas
+    async function inlineCloneImages(root) {
+      const imgs = Array.from(root.querySelectorAll('img'));
+      await Promise.all(imgs.map(async img => {
+        const src = img.src;
+        if (!src || src.startsWith('data:')) return;
+        try {
+          let res = await fetch(src, { mode: 'cors' }).catch(() => null);
+          if (!res || !res.ok) {
+            res = await fetch(`/api/study/download?url=${encodeURIComponent(src)}&inline=1`);
+          }
+          if (res && res.ok) {
+            const blob = await res.blob();
+            const dataUrl = await new Promise(resolve => {
+              const reader = new FileReader();
+              reader.onloadend = () => resolve(reader.result);
+              reader.readAsDataURL(blob);
+            });
+            img.src = dataUrl;
+          }
+        } catch (e) {}
+      }));
     }
-    document.addEventListener('DOMContentLoaded', cleanResharedPosts);
-    new MutationObserver(cleanResharedPosts).observe(document.body, { childList: true, subtree: true });
 
-    // Enable Save button ONLY for picture posts (disable for video posts or text-only posts)
+    // Capture a clean screenshot PNG Blob of the post (excluding Edit, Delete, Like, Comment)
+    async function captureCleanPostBlob() {
+      const stage = document.getElementById('post-fs-stage');
+      const card = stage?.firstElementChild;
+      if (!card || !window.html2canvas) return null;
+
+      const cleanClone = card.cloneNode(true);
+      stripFourButtons(cleanClone);
+      cleanClone.querySelectorAll('.sa-post-share-bar').forEach(el => el.remove());
+
+      // Restore opacity on any disabled controls that remained
+      cleanClone.querySelectorAll('*').forEach(el => { el.style.opacity = '1'; });
+      cleanClone.style.cssText = 'position:fixed;left:-9999px;top:0;width:420px;background:#ffffff;color:#0f172a;padding:14px;border-radius:18px;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
+
+      document.body.appendChild(cleanClone);
+      try {
+        await inlineCloneImages(cleanClone);
+        const canvas = await html2canvas(cleanClone, { scale: 2, backgroundColor: '#ffffff', logging: false });
+        return await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      } finally {
+        cleanClone.remove();
+      }
+    }
+
+    // Enable Save, Reshare & To Story screenshot actions for picture/text posts; disable Save on video posts
     const origOpenFs = window.openPostFullScreen;
     window.openPostFullScreen = async function(postId) {
       if (typeof origOpenFs === 'function') await origOpenFs(postId);
@@ -12745,40 +12784,27 @@
       }, 120);
     };
 
-    // Save clean picture post (without Edit, Delete, Like, Comment) to device Gallery
+    // 1. Save Picture Post Screenshot Directly to Device Gallery (Does not open Cloudinary tab)
     window.saveFullScreenPicturePost = async function(btn) {
       const stage = document.getElementById('post-fs-stage');
-      if (!stage || btn.disabled) return;
-      if (stage.querySelector('video')) return;
-
-      const card = stage.firstElementChild;
-      if (!card) return;
+      if (!stage || btn.disabled || stage.querySelector('video')) return;
 
       const origHtml = btn.innerHTML;
       btn.disabled = true;
       btn.innerHTML = '<span>Saving...</span>';
 
       try {
-        const cleanClone = card.cloneNode(true);
-        stripFourButtons(cleanClone);
-        cleanClone.querySelectorAll('.sa-post-share-bar').forEach(el => el.remove());
-        cleanClone.style.cssText = 'position:fixed;left:-9999px;top:0;width:440px;background:#ffffff;color:#0f172a;padding:14px;border-radius:16px;box-sizing:border-box;';
-        document.body.appendChild(cleanClone);
+        const blob = await captureCleanPostBlob();
+        if (!blob) throw new Error('Capture failed');
 
-        if (window.html2canvas) {
-          const canvas = await html2canvas(cleanClone, { useCORS: true, scale: 2, backgroundColor: '#ffffff' });
-          cleanClone.remove();
-          const a = document.createElement('a');
-          a.href = canvas.toDataURL('image/png');
-          a.download = `SAFeed_Post_${Date.now()}.png`;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-        } else {
-          cleanClone.remove();
-          const pic = Array.from(card.querySelectorAll('img')).find(im => !im.closest('.sa-ver-wrap') && im.clientWidth > 60);
-          if (pic) window.open(pic.src, '_blank');
-        }
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = `SAFeed_Post_${Date.now()}.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
 
         btn.innerHTML = '<span>✅ Saved</span>';
       } catch (e) {
@@ -12791,51 +12817,41 @@
       }
     };
 
-    // Admin Reshare: reposts content + media without Edit, Delete, Like & Comment buttons
-    window.adminResharePost = async function(btn) {
+    // 2. Admin Reshare (to Feed) & Post to Story as a Clean Screenshot Image (Zero Page Refresh)
+    window.publishPostScreenshot = async function(target, btn) {
       const stage = document.getElementById('post-fs-stage');
-      const card = stage?.firstElementChild;
-      if (!card || btn.disabled) return;
+      if (!stage || btn.disabled) return;
+      if (stage.querySelector('video')) {
+        alert('Screenshot reshare works on picture and text posts.');
+        return;
+      }
 
-      const srcForm = document.getElementById('create-post-form') || document.querySelector('form[enctype="multipart/form-data"]');
+      const srcForm = target === 'story'
+        ? document.querySelector('form[action*="story"]:not([action*="delete"])')
+        : (document.getElementById('create-post-form') || document.querySelector('form[enctype="multipart/form-data"]'));
       if (!srcForm) return;
 
       const origHtml = btn.innerHTML;
       const origBg = btn.style.background;
       btn.disabled = true;
-      btn.innerHTML = '<span>Sharing...</span>';
+      btn.innerHTML = '<span>Posting...</span>';
 
       try {
-        const clone = card.cloneNode(true);
-        stripFourButtons(clone);
-        clone.querySelectorAll('.sa-post-share-bar, .sa-top-left-verified').forEach(el => el.remove());
-
-        // Extract clean post body text (excluding author header & timestamp)
-        const paragraphs = Array.from(clone.querySelectorAll('p, .post-content, [id^="post-body-"]'))
-          .map(el => el.innerText.trim()).filter(Boolean);
-        let bodyText = paragraphs.join('\n').trim();
-        if (!bodyText) {
-          const lines = (clone.innerText || '').split('\n').map(s => s.trim()).filter(Boolean);
-          bodyText = lines.slice(2).join('\n').trim() || lines.join(' ');
-        }
+        const blob = await captureCleanPostBlob();
+        if (!blob) throw new Error('Screenshot failed');
 
         const fd = new FormData();
         const csrfInp = srcForm.querySelector('input[name="csrf_token"]');
         fd.append('csrf_token', csrfInp ? csrfInp.value : '{{ csrf_token() }}');
 
-        const textInp = srcForm.querySelector('textarea, input[type="text"]');
-        const textField = (textInp && textInp.name) ? textInp.name : 'content';
-        fd.append(textField, `${RESHARE_TAG}${bodyText}`);
+        const fileInp = srcForm.querySelector('input[type="file"]');
+        const fileField = (fileInp && fileInp.name) ? fileInp.name : 'file';
+        fd.append(fileField, new File([blob], `SAFeed_${target}_${Date.now()}.png`, { type: 'image/png' }));
 
-        // Attach post picture or video if present
-        const mediaEl = Array.from(card.querySelectorAll('img, video')).find(el => !el.closest('.sa-ver-wrap') && (el.tagName === 'VIDEO' || el.clientWidth > 60));
-        if (mediaEl && mediaEl.src) {
-          const mRes = await fetch(mediaEl.src);
-          const mBlob = await mRes.blob();
-          const ext = mBlob.type.includes('video') ? 'mp4' : (mBlob.type.includes('png') ? 'png' : 'jpg');
-          const fileInp = srcForm.querySelector('input[type="file"]');
-          const fileField = (fileInp && fileInp.name) ? fileInp.name : 'file';
-          fd.append(fileField, new File([mBlob], `reshare_${Date.now()}.${ext}`, { type: mBlob.type || 'image/jpeg' }));
+        if (target === 'feed') {
+          const textInp = srcForm.querySelector('textarea, input[type="text"]');
+          const textField = (textInp && textInp.name) ? textInp.name : 'content';
+          fd.append(textField, '🔁 Shared via SA Feed');
         }
 
         const res = await fetch(srcForm.action || window.location.pathname, {
@@ -12843,26 +12859,31 @@
           headers: { 'X-Requested-With': 'XMLHttpRequest' },
           body: fd
         });
-        if (!res.ok) throw new Error('Reshare failed');
+        if (!res.ok) throw new Error('Upload failed');
 
-        // Refresh feed in the background without page reload
+        // Silently update stories strip or feed posts in the background
         const html = await (await fetch(window.location.href)).text();
         const doc = new DOMParser().parseFromString(html, 'text/html');
-        const oldFeed = document.querySelector('#posts-container, .feed-container');
-        const newFeed = doc.querySelector('#posts-container, .feed-container');
-        if (oldFeed && newFeed) {
-          oldFeed.innerHTML = newFeed.innerHTML;
+        if (target === 'story') {
+          const oldSt = document.querySelector('.stories-bar, .stories-row, .stories-container, #stories-strip');
+          const newSt = doc.querySelector('.stories-bar, .stories-row, .stories-container, #stories-strip');
+          if (oldSt && newSt) oldSt.innerHTML = newSt.innerHTML;
         } else {
-          const newestCard = doc.querySelector('[id^="post-"], .post-card');
-          const firstCard = document.querySelector('[id^="post-"], .post-card');
-          if (newestCard && firstCard && newestCard.id !== firstCard.id) {
-            firstCard.parentNode.insertBefore(newestCard, firstCard);
+          const oldFeed = document.querySelector('#posts-container, .feed-container');
+          const newFeed = doc.querySelector('#posts-container, .feed-container');
+          if (oldFeed && newFeed) {
+            oldFeed.innerHTML = newFeed.innerHTML;
+          } else {
+            const newestCard = doc.querySelector('[id^="post-"], .post-card');
+            const firstCard = document.querySelector('[id^="post-"], .post-card');
+            if (newestCard && firstCard && newestCard.id !== firstCard.id) {
+              firstCard.parentNode.insertBefore(newestCard, firstCard);
+            }
           }
         }
-        cleanResharedPosts();
 
         btn.style.background = '#16a34a';
-        btn.innerHTML = '<span>✅ Reshared</span>';
+        btn.innerHTML = target === 'story' ? '<span>✅ In Story</span>' : '<span>✅ Reshared</span>';
       } catch (e) {
         btn.style.background = '#dc2626';
         btn.innerHTML = '<span>Failed</span>';
