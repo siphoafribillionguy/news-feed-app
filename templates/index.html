@@ -12551,15 +12551,7 @@
 
     window.openDevotionFullScreen = function(id) {
 
-      const fsStoryBtn = document.getElementById('dev-fs-story-btn');
-      if (fsStoryBtn) {
-        if (item.media_type === 'image' || item.media_type === 'video') {
-          fsStoryBtn.style.display = 'inline-flex';
-          fsStoryBtn.onclick = function() { window.shareDevotionToStory(item.id, this); };
-        } else {
-          fsStoryBtn.style.display = 'none';
-        }
-      }
+      
 
       const item = allDevotions.find(x => Number(x.id) === Number(id));
       if (!item) return;
@@ -12593,6 +12585,16 @@
       renderFsEmojis(item);
           document.getElementById('dev-fs-copy-btn').onclick = function() { window.copyDevotionLink(item.id, this); };
           document.getElementById('dev-fs-share-btn').onclick = function() { window.shareDevotionLink(item); };
+          const fsStoryBtn = document.getElementById('dev-fs-story-btn');
+      
+          if (fsStoryBtn) {
+            if (item.media_type === 'image' || item.media_type === 'video') {
+              fsStoryBtn.style.display = 'inline-flex';
+              fsStoryBtn.onclick = function() { window.shareDevotionToStory(item.id, this); };
+            } else {
+              fsStoryBtn.style.display = 'none';
+            }
+          }
           modal.style.display = 'flex';
     };
 
