@@ -225,6 +225,7 @@ class User(UserMixin, db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     last_seen = db.Column(db.DateTime, default=datetime.utcnow)
     posts = db.relationship('Post', backref='author', lazy=True)
+    facebook_id = db.Column(db.String(80), default='')
 
        
     
@@ -2926,6 +2927,139 @@ def api_single_post(post_id):
         except Exception:
             db.session.rollback()
     return jsonify({'error': 'Post not found'}), 404
+
+def _ensure_facebook_col():
+    try:
+        db.session.execute(db.text("ALTER TABLE users ADD COLUMN facebook_id VARCHAR(80) DEFAULT ''"))
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+
+def _public_callback_url(endpoint):
+    fwd_host = request.headers.get('X-Forwarded-Host') or os.environ.get('PUBLIC_APP_DOMAIN') or request.host
+    proto = request.headers.get('X-Forwarded-Proto', 'https')
+    return f"{proto}://{fwd_host}{url_for(endpoint)}"
+
+@app.route('/auth/facebook')
+def facebook_login():
+    import secrets
+    import urllib.parse
+    from flask import session
+
+    app_id = os.environ.get('FACEBOOK_APP_ID', '').strip()
+    if not app_id:
+        flash('Facebook Login is not configured yet. Please add FACEBOOK_APP_ID in Render Environment.')
+        return redirect(url_for('login'))
+
+    state = secrets.token_urlsafe(24)
+    session['fb_oauth_state'] = state
+    redirect_uri = _public_callback_url('facebook_callback')
+
+    params = urllib.parse.urlencode({
+        'client_id': app_id,
+        'redirect_uri': redirect_uri,
+        'state': state,
+        'scope': 'email,public_profile',
+        'response_type': 'code'
+    })
+    return redirect(f"https://facebook.com?{params}")
+    
+@app.route('/auth/facebook/callback')
+def facebook_callback():
+    import json as _json
+    import secrets
+    import urllib.parse
+    import urllib.request
+    from flask import session
+    from werkzeug.security import generate_password_hash
+
+    _ensure_facebook_col()
+    app_id = os.environ.get('FACEBOOK_APP_ID', '').strip()
+    app_secret = os.environ.get('FACEBOOK_APP_SECRET', '').strip()
+
+    if request.args.get('error'):
+        flash('Facebook login was cancelled.')
+        return redirect(url_for('login'))
+
+    code = (request.args.get('code') or '').strip()
+    state = (request.args.get('state') or '').strip()
+    expected_state = session.pop('fb_oauth_state', None)
+    if not code or not expected_state or state != expected_state:
+        flash('Invalid Facebook login session. Please try again.')
+        return redirect(url_for('login'))
+
+    try:
+        redirect_uri = _public_callback_url('facebook_callback')
+
+        # 1. Exchange authorization code for access token
+                # Check #2: Token exchange endpoint
+        token_params = urllib.parse.urlencode({
+            'client_id': app_id,
+            'redirect_uri': redirect_uri,
+            'client_secret': app_secret,
+            'code': code
+        })
+        with urllib.request.urlopen(f"https://facebook.com?{token_params}", timeout=12) as resp:
+            token_data = _json.loads(resp.read().decode('utf-8'))
+        access_token = token_data.get('access_token')
+        if not access_token:
+            raise ValueError('No access token returned')
+
+        # Check #3: User profile & picture endpoint
+        me_params = urllib.parse.urlencode({
+            'fields': 'id,name,email,picture.type(large)',
+            'access_token': access_token
+        })
+        with urllib.request.urlopen(f"https://facebook.com?{me_params}", timeout=12) as resp:
+            fb_user = _json.loads(resp.read().decode('utf-8'))
+
+
+        fb_id = str(fb_user.get('id') or '').strip()
+        fb_name = (fb_user.get('name') or 'Member').strip()
+        fb_email = (fb_user.get('email') or f"fb_{fb_id}@safeed.local").strip().lower()
+        fb_pic = (((fb_user.get('picture') or {}).get('data') or {}).get('url') or '/static/icon-192.png').strip()
+
+        # 3. Find existing user by facebook_id or email, or create a new member account
+        row = db.session.execute(
+            db.text("SELECT id FROM users WHERE facebook_id = :fid OR LOWER(email) = :em LIMIT 1"),
+            {'fid': fb_id, 'em': fb_email}
+        ).first()
+
+        if row:
+            user_id = row[0]
+            db.session.execute(
+                db.text("UPDATE users SET facebook_id = :fid, avatar_url = COALESCE(NULLIF(avatar_url, ''), :pic) WHERE id = :uid"),
+                {'fid': fb_id, 'pic': fb_pic, 'uid': user_id}
+            )
+            db.session.commit()
+        else:
+            # Ensure unique username
+            base_uname = fb_name[:28] or f"Member_{fb_id[:6]}"
+            uname = base_uname
+            suffix = 1
+            while db.session.execute(db.text("SELECT id FROM users WHERE LOWER(username) = :u"), {'u': uname.lower()}).first():
+                uname = f"{base_uname[:24]}_{suffix}"
+                suffix += 1
+
+            pw_hash = generate_password_hash(secrets.token_urlsafe(24))
+            db.session.execute(
+                db.text("INSERT INTO users (username, email, password_hash, avatar_url, facebook_id) VALUES (:u, :em, :pw, :pic, :fid)"),
+                {'u': uname, 'em': fb_email, 'pw': pw_hash, 'pic': fb_pic, 'fid': fb_id}
+            )
+            db.session.commit()
+            user_id = db.session.execute(db.text("SELECT id FROM users WHERE facebook_id = :fid"), {'fid': fb_id}).scalar()
+
+        user_obj = db.session.get(User, user_id)
+        if not user_obj:
+            raise ValueError('Could not load user account')
+
+        login_user(user_obj, remember=True)
+        return redirect(url_for('feed'))
+    except Exception:
+        db.session.rollback()
+        flash('Could not complete Facebook login. Please try again or use your email/password.')
+        return redirect(url_for('login'))
+
 
 if __name__ == '__main__':
     from waitress import serve
