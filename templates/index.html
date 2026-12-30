@@ -440,6 +440,44 @@
           }
         
       </style>
+  <style>
+  .stories-bar, .stories-row, .stories-container, #stories-strip {
+    display: flex !important;
+    align-items: center !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    padding: 8px 10px 10px !important;
+    box-sizing: border-box !important;
+  }
+  .stories-bar > div, .stories-row > div, .stories-container > div, #stories-strip > div, .story-item, .story-card {
+    flex: 0 0 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  .stories-bar .sa-ver-wrap, .stories-row .sa-ver-wrap, .stories-container .sa-ver-wrap, #stories-strip .sa-ver-wrap,
+  .story-item .sa-ver-wrap, .story-card .sa-ver-wrap {
+    width: 54px !important;
+    height: 54px !important;
+    aspect-ratio: 1 / 1 !important;
+    flex-shrink: 0 !important;
+  }
+  .stories-bar img, .stories-row img, .stories-container img, #stories-strip img,
+  .story-item img, .story-card img {
+    width: 54px !important;
+    height: 54px !important;
+    min-width: 54px !important;
+    min-height: 54px !important;
+    max-width: 54px !important;
+    max-height: 54px !important;
+    aspect-ratio: 1 / 1 !important;
+    border-radius: 50% !important;
+    object-fit: cover !important;
+    flex-shrink: 0 !important;
+  }
+</style>
+
 <style>
   .stories-bar, .stories-row, .stories-container, #stories-strip {
     display: flex !important;
