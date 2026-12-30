@@ -2960,10 +2960,11 @@ def facebook_login():
         'redirect_uri': redirect_uri,
         'state': state,
         'scope': 'email,public_profile',
-        'response_type': 'code'
+        'response_type': 'code',
+        'auth_type': 'rerequest'
     })
     return redirect(f"https://facebook.com?{params}")
-    
+
 @app.route('/auth/facebook/callback')
 def facebook_callback():
     import json as _json
