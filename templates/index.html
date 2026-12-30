@@ -12485,7 +12485,7 @@
   </div>
 
   <!-- Scrollable Full-Screen Post Stage -->
-  <div id="post-fs-stage" style="flex: 1; width: 100%; max-width: 580px; margin: 0 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; justify-content: center; padding: 4px 0;"></div>
+  <div id="post-fs-stage" style="flex: 1; min-height: 0; width: 100%; max-width: 580px; margin: 0 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; justify-content: flex-start; padding: 6px 0 28px;"></div>
 
   <!-- Bottom Iconable Copy & Share Bar -->
     <!-- Bottom Iconable Copy, Share, Save, Admin Reshare & Admin To Story Bar -->
@@ -12689,6 +12689,7 @@
   })();
 </script>
 <script src="https://cloudflare.com"></script>
+
 <script>
   (function() {
     function stripFourButtons(container) {
@@ -12736,6 +12737,15 @@
 
     // Capture a clean screenshot PNG Blob of the post (excluding Edit, Delete, Like, Comment)
     async function captureCleanPostBlob() {
+      if (!window.html2canvas) {
+        await new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = 'https://cloudflare.com';
+          s.onload = resolve;
+          s.onerror = reject;
+          document.head.appendChild(s);
+        }).catch(() => {});
+      }
       const stage = document.getElementById('post-fs-stage');
       const card = stage?.firstElementChild;
       if (!card || !window.html2canvas) return null;
