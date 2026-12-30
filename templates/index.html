@@ -506,63 +506,49 @@
 </style>
 
 <style>
-  /* 1. Soft 3D Ambient Canvas Background */
+  /* 1. Soft 3D Ambient Page Background */
   body {
     background: linear-gradient(145deg, #e8eef7 0%, #f4f7fb 50%, #e2e8f0 100%) !important;
   }
 
-  /* 2. 3D Elevated Cards with Specular Top Highlight & Contact Shadow */
+  /* 2. 3D Elevated Cards (Preserves original card background colors like Jesus is King) */
   .card {
-    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%) !important;
-    border: 1px solid rgba(255, 255, 255, 0.9) !important;
     border-bottom: 3px solid #cbd5e1 !important;
     border-radius: 18px !important;
     box-shadow:
-      0 12px 24px -6px rgba(15, 23, 42, 0.12),
-      0 4px 8px -2px rgba(8, 102, 255, 0.07),
-      inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+      0 10px 22px -6px rgba(15, 23, 42, 0.12),
+      0 4px 8px -2px rgba(8, 102, 255, 0.06) !important;
     transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease !important;
     transform-style: preserve-3d;
   }
 
-  /* 3. 3D Header Bar Depth */
-  header, nav, .navbar {
-    box-shadow:
-      0 6px 18px rgba(15, 23, 42, 0.10),
-      inset 0 -1px 0 rgba(203, 213, 225, 0.7) !important;
+  /* 3. Keep Avatar Wrappers Transparent (Zero white square boxes around round photos) */
+  .sa-ver-wrap {
+    background: transparent !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+  .sa-ver-wrap > img:first-child,
+  .stories-bar img, .stories-row img, .stories-container img, #stories-strip img {
+    border-radius: 50% !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    filter: drop-shadow(0 3px 6px rgba(15, 23, 42, 0.20)) !important;
   }
 
-  /* 4. 3D Tactile Buttons (Extruded Lip + Physical Tap Depression) */
-  button:not([disabled]), .btn, a[style*="background:#0866ff"], a[style*="background: #0866ff"] {
+  /* 4. 3D Header & Tactile Buttons */
+  header, nav, .navbar {
+    box-shadow: 0 5px 16px rgba(15, 23, 42, 0.10) !important;
+  }
+  button:not([disabled]), .btn {
     box-shadow:
-      0 3px 0 rgba(15, 23, 42, 0.16),
-      0 6px 12px rgba(8, 102, 255, 0.16),
-      inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+      0 2px 0 rgba(15, 23, 42, 0.14),
+      0 4px 10px rgba(8, 102, 255, 0.14) !important;
     transition: transform 0.12s ease, box-shadow 0.12s ease !important;
   }
   button:not([disabled]):active, .btn:active {
     transform: translateY(2px) scale(0.98) !important;
-    box-shadow:
-      0 1px 0 rgba(15, 23, 42, 0.18),
-      0 2px 5px rgba(8, 102, 255, 0.15) !important;
-  }
-
-  /* 5. 3D Floating Story Circles & Profile Avatars */
-  .sa-ver-wrap, .stories-bar img, .stories-row img, .stories-container img, #stories-strip img {
-    box-shadow:
-      0 6px 14px rgba(15, 23, 42, 0.18),
-      0 2px 4px rgba(8, 102, 255, 0.15) !important;
-    transition: transform 0.2s ease !important;
-  }
-  .sa-ver-wrap:active {
-    transform: scale(0.94) !important;
-  }
-
-  /* 6. 3D Recessed Inputs */
-  input[type="text"], input[type="email"], input[type="password"], textarea, select {
-    box-shadow:
-      inset 0 2px 4px rgba(15, 23, 42, 0.06),
-      0 1px 0 rgba(255, 255, 255, 0.9) !important;
+    box-shadow: 0 1px 0 rgba(15, 23, 42, 0.16) !important;
   }
 </style>
 
@@ -12938,20 +12924,30 @@
       if (modal) modal.style.display = 'none';
     };
 
-    function attachPostIconBar() {
-      document.querySelectorAll('[id^="post-"], .post-card, .post, article, .card').forEach(card => {
+      function attachPostIconBar() {
+      // Remove any accidentally attached bar from the Bible Verse / App Reviews card
+      document.querySelectorAll('.sa-post-share-bar').forEach(bar => {
+        const parent = bar.closest('.card, div');
+        if (parent && (parent.querySelector('#btn-open-verse-card') || /daily reflection|app reviews|write a review/i.test(parent.innerText || ''))) {
+          bar.remove();
+        }
+      });
+
+      // Only attach to actual feed post containers (never generic .card widgets)
+      document.querySelectorAll('[id^="post-"], .post-card, .post, article').forEach(card => {
         if (card.querySelector('.sa-post-share-bar')) return;
         if (card.closest('form, nav, header, .modal, .modal-bg, #post-fs-modal')) return;
-        if (card.querySelector('#create-post-form, #feed-map, #req-list-box, #settings-contact-box, #morning-devotion-card, #testimony-wall-card, #spiritual-growth-card')) return;
+        if (card.querySelector('#create-post-form, #feed-map, #req-list-box, #settings-contact-box, #morning-devotion-card, #testimony-wall-card, #spiritual-growth-card, #btn-open-verse-card')) return;
+        if (/daily reflection|app reviews|write a review/i.test(card.innerText || '')) return;
 
-        // Extract numeric post ID from element ID or action links/forms
         let pid = (card.id && (card.id.match(/^post-(\d+)$/) || [])[1]) || card.dataset.postId;
         if (!pid) {
-          const hit = card.innerHTML.match(/(?:\/post\/|\/edit\/|\/delete\/|\/like\/|\/comment\/|likePost\(|deletePost\()['"]?(\d+)/i);
+          const hit = card.innerHTML.match(/(?:\/post\/|likePost\(|deletePost\()['"]?(\d+)/i);
           if (hit) pid = hit[1];
         }
         if (!pid) return;
         card.dataset.saPostId = pid;
+
 
         const bar = document.createElement('div');
         bar.className = 'sa-post-share-bar';
