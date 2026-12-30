@@ -3060,6 +3060,9 @@ def facebook_callback():
         flash('Could not complete Facebook login. Please try again or use your email/password.')
         return redirect(url_for('login'))
 
+with app.app_context():
+    _ensure_facebook_col()
+
 
 if __name__ == '__main__':
     from waitress import serve
