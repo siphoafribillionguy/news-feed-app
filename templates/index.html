@@ -446,37 +446,27 @@
     align-items: center !important;
     overflow-x: auto !important;
     overflow-y: hidden !important;
-    padding: 8px 10px 10px !important;
-    box-sizing: border-box !important;
-  }
-  .stories-bar > div, .stories-row > div, .stories-container > div, #stories-strip > div, .story-item, .story-card {
-    flex: 0 0 auto !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: center !important;
   }
   .stories-bar .sa-ver-wrap, .stories-row .sa-ver-wrap, .stories-container .sa-ver-wrap, #stories-strip .sa-ver-wrap,
   .story-item .sa-ver-wrap, .story-card .sa-ver-wrap {
-    width: 54px !important;
-    height: 54px !important;
+    width: 100% !important;
+    height: 100% !important;
     aspect-ratio: 1 / 1 !important;
-    flex-shrink: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
   }
-  .stories-bar img, .stories-row img, .stories-container img, #stories-strip img,
-  .story-item img, .story-card img {
-    width: 54px !important;
-    height: 54px !important;
-    min-width: 54px !important;
-    min-height: 54px !important;
-    max-width: 54px !important;
-    max-height: 54px !important;
+  .stories-bar .sa-ver-wrap img, .stories-row .sa-ver-wrap img, .stories-container .sa-ver-wrap img, #stories-strip .sa-ver-wrap img,
+  .story-item .sa-ver-wrap img, .story-card .sa-ver-wrap img {
+    width: 100% !important;
+    height: 100% !important;
     aspect-ratio: 1 / 1 !important;
     border-radius: 50% !important;
     object-fit: cover !important;
-    flex-shrink: 0 !important;
+    display: block !important;
   }
 </style>
+
 
 
 
@@ -12833,11 +12823,11 @@
       const card = stage?.firstElementChild;
       if (!card) return null;
 
-      // 1. Load html2canvas from full library URLs
+      // 1. Load html2canvas from primary or backup CDN if not yet loaded
       if (!window.html2canvas) {
         const cdns = [
-          'https://cloudflare.com',
-          'https://jsdelivr.net'
+          ['https:/', 'https://cloudflare.com', 'ajax', 'libs', 'html2canvas', '1.4.1', 'html2canvas.min.js'].join('/'),
+          ['https:/', 'cdn.jsdelivr.net', 'npm', 'html2canvas@1.4.1', 'dist', 'html2canvas.min.js'].join('/')
         ];
         for (const src of cdns) {
           if (window.html2canvas) break;
@@ -12851,13 +12841,20 @@
         }
       }
 
-      // 2. Clone the exact full-screen card and inline all images to data URLs
-      const w = Math.max(360, card.offsetWidth || 400);
+      // 2. Measure exact card width (prevents any light gray bar on the right on mobile)
+      const cardRect = card.getBoundingClientRect();
+      const w = Math.round(cardRect.width) || card.offsetWidth || 340;
+      const h = Math.round(cardRect.height) || card.offsetHeight || 480;
+
       const snap = card.cloneNode(true);
       snap.style.margin = '0';
       snap.style.boxShadow = 'none';
       snap.style.width = w + 'px';
+      snap.style.maxWidth = w + 'px';
+      snap.style.boxSizing = 'border-box';
+      snap.style.overflow = 'hidden';
 
+      // Convert all post & avatar images to inline data URLs
       const origImgs = Array.from(card.querySelectorAll('img'));
       const snapImgs = Array.from(snap.querySelectorAll('img'));
       await Promise.all(snapImgs.map(async (im, i) => {
@@ -12871,10 +12868,11 @@
         }
       }));
 
-      // Convert inline SVG badge to <img> so html2canvas renders it crisply
+      // Convert inline SVG verified badge to a real <img> so html2canvas renders it crisply
       const badgeEl = snap.querySelector('.sa-top-left-verified');
       if (badgeEl) {
-        const badgeSvg = `<svg xmlns="http://w3.org" width="34" height="34" viewBox="0 0 24 24">
+        const svgNs = ['http:/', 'www.w3.org', '2000', 'svg'].join('/');
+        const badgeSvg = `<svg xmlns="${svgNs}" width="34" height="34" viewBox="0 0 24 24">
           <path d="M11.2 2.8 Q13.4 2.8 14.5 4.6 Q16.6 4.4 17.8 6.2 Q19.8 7.2 19.7 9.4 Q21.2 11.1 20.1 13.0 Q20.7 15.1 18.9 16.4 Q18.5 18.5 16.4 18.8 Q15.0 20.5 12.9 19.8 Q11.2 21.1 9.5 19.8 Q7.4 20.5 6.0 18.8 Q3.9 18.5 3.5 16.4 Q1.7 15.1 2.3 13.0 Q1.2 11.1 2.7 9.4 Q2.6 7.2 4.6 6.2 Q5.8 4.4 7.9 4.6 Q9.0 2.8 11.2 2.8 Z" fill="#0866ff" stroke="#ffffff" stroke-width="1.5"/>
           <polyline points="7.5 13 10.2 15.6 15.2 10.2" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
           <circle cx="18.4" cy="5.0" r="2.6" fill="#ffffff" stroke="#0866ff" stroke-width="1.3"/>
@@ -12889,12 +12887,15 @@
       // 3. Primary: True pixel-identical 2x DOM screenshot via html2canvas
       if (window.html2canvas) {
         const host = document.createElement('div');
-        host.style.cssText = `position:fixed;left:-9999px;top:0;width:${w}px;z-index:-1;background:#ffffff;`;
+        host.style.cssText = `position:fixed;left:-9999px;top:0;width:${w}px;z-index:-1;background:#ffffff;overflow:hidden;`;
         host.appendChild(snap);
         document.body.appendChild(host);
         try {
           const canvas = await window.html2canvas(snap, {
             scale: 2,
+            width: w,
+            x: 0,
+            scrollX: 0,
             useCORS: true,
             allowTaint: true,
             backgroundColor: '#ffffff',
@@ -12908,18 +12909,17 @@
         }
       }
 
-      // 4. Exact-Coordinate Canvas Fallback (Measures live DOM positions so nothing shifts)
-      const cardRect = card.getBoundingClientRect();
+      // 4. Exact-Coordinate Canvas Fallback (Matches exact card width with zero right gray bar)
       const scale = 2;
       const out = document.createElement('canvas');
-      out.width = Math.max(360, Math.round(cardRect.width)) * scale;
-      out.height = Math.max(240, Math.round(cardRect.height)) * scale;
+      out.width = w * scale;
+      out.height = h * scale;
       const ctx = out.getContext('2d');
       ctx.scale(scale, scale);
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, cardRect.width, cardRect.height);
+      ctx.fillRect(0, 0, w, h);
 
-      // Draw every visible image at its exact (x, y, width, height) position
+      // Draw every visible image at its exact (x, y, width, height) coordinate
       for (const im of origImgs) {
         const r = im.getBoundingClientRect();
         if (!r.width || !r.height) continue;
@@ -12942,7 +12942,12 @@
       const liveBadge = card.querySelector('.sa-top-left-verified');
       if (liveBadge && typeof drawTwitterVerifiedBadge === 'function') {
         const br = liveBadge.getBoundingClientRect();
-        drawTwitterVerifiedBadge(ctx, (br.left - cardRect.left) + br.width / 2, (br.top - cardRect.top) + br.height / 2, br.width / 2);
+        drawTwitterVerifiedBadge(
+          ctx,
+          (br.left - cardRect.left) + br.width / 2,
+          (br.top - cardRect.top) + br.height / 2,
+          br.width / 2
+        );
       }
 
       // Draw every text node at its exact measured Range coordinate & font
@@ -12965,7 +12970,6 @@
           const tr = rects[0] || parent.getBoundingClientRect();
           ctx.fillText(txt.trim(), tr.left - cardRect.left, tr.top - cardRect.top);
         } else {
-          // Split multi-line wrapped text by word rects
           let offset = 0;
           txt.split(/(\s+)/).forEach(part => {
             if (!part) return;
@@ -12983,6 +12987,7 @@
 
       return await new Promise(res => out.toBlob(res, 'image/png'));
     }
+
 
 
 
