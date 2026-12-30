@@ -12365,7 +12365,11 @@
       if (f) f.style.display = f.style.display === 'flex' ? 'none' : 'flex';
     };
 
-    window.copyDevotionLink = function(url, btn) {
+    const getDevotionUrl = id => `${window.location.origin}/devotion/${id}`;
+
+    window.copyDevotionLink = function(idOrUrl, btn) {
+      const id = String(idOrUrl).match(/(\d+)$/)?.[1];
+      const url = id ? getDevotionUrl(id) : idOrUrl;
       navigator.clipboard?.writeText(url);
       if (btn) {
         const orig = btn.innerHTML;
@@ -12375,14 +12379,20 @@
     };
 
     window.shareDevotionLink = async function(item) {
+      const shareUrl = getDevotionUrl(item.id);
       if (navigator.share) {
         try {
-          await navigator.share({ title: `Morning Devotion: ${item.title}`, text: `Listen/Watch "${item.title}" on SA Feed`, url: item.share_url });
+          await navigator.share({
+            title: `Morning Devotion: ${item.title}`,
+            text: `Listen/Watch "${item.title}" on SA Feed`,
+            url: shareUrl
+          });
           return;
         } catch (e) {}
       }
-      window.copyDevotionLink(item.share_url, document.getElementById('dev-fs-share-btn'));
+      window.copyDevotionLink(item.id, document.getElementById('dev-fs-share-btn'));
     };
+
 
     function renderFsEmojis(item) {
       const bar = document.getElementById('dev-fs-emojis');
@@ -12443,9 +12453,9 @@
       }
 
       renderFsEmojis(item);
-      document.getElementById('dev-fs-copy-btn').onclick = function() { window.copyDevotionLink(item.share_url, this); };
-      document.getElementById('dev-fs-share-btn').onclick = function() { window.shareDevotionLink(item); };
-      modal.style.display = 'flex';
+          document.getElementById('dev-fs-copy-btn').onclick = function() { window.copyDevotionLink(item.id, this); };
+          document.getElementById('dev-fs-share-btn').onclick = function() { window.shareDevotionLink(item); };
+          modal.style.display = 'flex';
     };
 
     function renderDevotionList() {

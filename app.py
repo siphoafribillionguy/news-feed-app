@@ -2840,10 +2840,16 @@ def api_morning_devotions():
             rx = {'🙏': 1, '❤️': 0, '🔥': 0, '🙌': 0}
         dt = r[5]
         t_str = dt.strftime('%d %b') if hasattr(dt, 'strftime') else str(dt or '')[:10]
+
+        fwd_host = request.headers.get('X-Forwarded-Host') or os.environ.get('PUBLIC_APP_DOMAIN') or request.host
+        proto = request.headers.get('X-Forwarded-Proto', 'https')
+        share_link = f"{proto}://{fwd_host}/devotion/{r[0]}"
+
+
         items.append({
             'id': r[0], 'title': r[1], 'media_type': r[2],
             'media_url': r[3], 'reactions': rx, 'date': t_str,
-            'share_url': url_for('devotion_deep_link', dev_id=r[0], _external=True)
+            'share_url': share_link
         })
     return jsonify({'devotions': items, 'is_admin': bool(current_user.is_admin)})
 
