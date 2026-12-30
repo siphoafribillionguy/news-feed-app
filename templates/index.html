@@ -13229,62 +13229,67 @@
 <script>
   (function() {
     let startY = null;
-    let readyToRefresh = false;
+    let triggered = false;
     let pill = null;
 
-    function getRefreshPill() {
+    function showPill(text, bg) {
       if (!pill) {
         pill = document.createElement('div');
-        pill.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#0866ff;color:#ffffff;padding:9px 18px;border-radius:20px;font-size:12px;font-weight:800;box-shadow:0 8px 22px rgba(8,102,255,0.38);z-index:10105;display:none;align-items:center;gap:6px;pointer-events:none;transition:background 0.15s ease;';
+        pill.style.cssText = 'position:fixed;bottom:28px;left:50%;transform:translateX(-50%);color:#ffffff;padding:10px 18px;border-radius:22px;font-size:12.5px;font-weight:800;box-shadow:0 8px 24px rgba(8,102,255,0.42);z-index:10105;display:inline-flex;align-items:center;gap:6px;pointer-events:none;';
         document.body.appendChild(pill);
       }
-      return pill;
+      pill.style.background = bg;
+      pill.innerText = text;
+      pill.style.display = 'inline-flex';
     }
 
-    document.addEventListener('touchstart', e => {
+    function hidePill() {
+      if (pill && !triggered) pill.style.display = 'none';
+      startY = null;
+    }
+
+    window.addEventListener('touchstart', e => {
+      if (triggered) return;
       if (e.target.closest('#post-fs-modal, #devotion-fs-modal, #verse-card-modal, .modal-bg')) {
         startY = null;
         return;
       }
-      if (e.touches && e.touches.length === 3) {
+      // Capture startY the moment the 3rd finger touches the screen
+      if (e.touches && e.touches.length >= 3 && startY === null) {
         startY = (e.touches[0].clientY + e.touches[1].clientY + e.touches[2].clientY) / 3;
-        readyToRefresh = false;
       }
-    }, { passive: true });
+    }, { capture: true, passive: true });
 
-    document.addEventListener('touchmove', e => {
-      if (startY === null || !e.touches || e.touches.length < 3) return;
+    window.addEventListener('touchmove', e => {
+      if (triggered || !e.touches || e.touches.length < 3) return;
+      if (startY === null) {
+        startY = (e.touches[0].clientY + e.touches[1].clientY + e.touches[2].clientY) / 3;
+        return;
+      }
+
+      // Stop normal page scroll while 3 fingers are down so the swipe registers cleanly
+      if (e.cancelable) e.preventDefault();
+
       const curY = (e.touches[0].clientY + e.touches[1].clientY + e.touches[2].clientY) / 3;
-      const deltaUp = startY - curY; // Positive when sliding 3 fingers UPWARDS
+      const deltaUp = startY - curY;
 
-      if (deltaUp > 35) {
-        const el = getRefreshPill();
-        el.style.display = 'inline-flex';
-        if (deltaUp >= 90) {
-          readyToRefresh = true;
-          el.style.background = '#16a34a';
-          el.innerText = '🔄 Release to refresh SA Feed';
-        } else {
-          readyToRefresh = false;
-          el.style.background = '#0866ff';
-          el.innerText = '⬆️ Keep swiping up with 3 fingers...';
-        }
+      if (deltaUp > 18) {
+        showPill('⬆️ Keep swiping up with 3 fingers...', '#0866ff');
       }
-    }, { passive: true });
 
-    document.addEventListener('touchend', () => {
-      if (readyToRefresh) {
-        const el = getRefreshPill();
-        el.style.display = 'inline-flex';
-        el.style.background = '#0866ff';
-        el.innerText = '🔄 Refreshing SA Feed...';
+      // Trigger immediately at 65px so Android touchcancel never blocks the release
+      if (deltaUp >= 65) {
+        triggered = true;
+        showPill('🔄 Refreshing SA Feed...', '#16a34a');
         setTimeout(() => window.location.reload(), 180);
-      } else if (pill) {
-        pill.style.display = 'none';
       }
-      startY = null;
-      readyToRefresh = false;
-    }, { passive: true });
+    }, { capture: true, passive: false });
+
+    window.addEventListener('touchend', e => {
+      if (!e.touches || e.touches.length < 3) hidePill();
+    }, { capture: true, passive: true });
+
+    window.addEventListener('touchcancel', hidePill, { capture: true, passive: true });
   })();
 </script>
 
