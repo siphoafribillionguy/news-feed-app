@@ -13235,14 +13235,13 @@
     function getRefreshPill() {
       if (!pill) {
         pill = document.createElement('div');
-        pill.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#0866ff;color:#ffffff;padding:8px 16px;border-radius:20px;font-size:12px;font-weight:800;box-shadow:0 8px 22px rgba(8,102,255,0.38);z-index:10105;display:none;align-items:center;gap:6px;pointer-events:none;transition:transform 0.15s ease;';
+        pill.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#0866ff;color:#ffffff;padding:9px 18px;border-radius:20px;font-size:12px;font-weight:800;box-shadow:0 8px 22px rgba(8,102,255,0.38);z-index:10105;display:none;align-items:center;gap:6px;pointer-events:none;transition:background 0.15s ease;';
         document.body.appendChild(pill);
       }
       return pill;
     }
 
     document.addEventListener('touchstart', e => {
-      // Ignore if a full-screen modal is currently open
       if (e.target.closest('#post-fs-modal, #devotion-fs-modal, #verse-card-modal, .modal-bg')) {
         startY = null;
         return;
@@ -13256,19 +13255,19 @@
     document.addEventListener('touchmove', e => {
       if (startY === null || !e.touches || e.touches.length < 3) return;
       const curY = (e.touches[0].clientY + e.touches[1].clientY + e.touches[2].clientY) / 3;
-      const deltaY = curY - startY;
+      const deltaUp = startY - curY; // Positive when sliding 3 fingers UPWARDS
 
-      if (deltaY > 35) {
+      if (deltaUp > 35) {
         const el = getRefreshPill();
         el.style.display = 'inline-flex';
-        if (deltaY >= 90) {
+        if (deltaUp >= 90) {
           readyToRefresh = true;
           el.style.background = '#16a34a';
           el.innerText = '🔄 Release to refresh SA Feed';
         } else {
           readyToRefresh = false;
           el.style.background = '#0866ff';
-          el.innerText = '⬇️ Keep pulling with 3 fingers...';
+          el.innerText = '⬆️ Keep swiping up with 3 fingers...';
         }
       }
     }, { passive: true });
@@ -13288,6 +13287,7 @@
     }, { passive: true });
   })();
 </script>
+
 
 
 </body>
