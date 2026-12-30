@@ -12796,160 +12796,95 @@
       const card = stage?.firstElementChild;
       if (!card) return null;
 
-      // 1. Direct DOM-to-Image Snapshot of the exact full-screen post area
-      try {
-        const snap = card.cloneNode(true);
-        snap.style.margin = '0';
-        snap.style.boxShadow = 'none';
-        const w = Math.max(360, card.offsetWidth || 400);
-        const h = Math.max(240, card.offsetHeight || 500);
-        snap.style.width = w + 'px';
-
-        const origImgs = Array.from(card.querySelectorAll('img'));
-        const snapImgs = Array.from(snap.querySelectorAll('img'));
-        await Promise.all(snapImgs.map(async (im, i) => {
-          const loaded = await loadSafeImg(origImgs[i]?.src || im.src);
-          if (loaded) {
-            const c = document.createElement('canvas');
-            c.width = loaded.naturalWidth || 64;
-            c.height = loaded.naturalHeight || 64;
-            c.getContext('2d').drawImage(loaded, 0, 0);
-            im.src = c.toDataURL('image/png');
-          }
-        }));
-
-        const copyStyles = (srcEl, dstEl) => {
-          const cs = getComputedStyle(srcEl);
-          dstEl.style.fontFamily = cs.fontFamily;
-          dstEl.style.fontSize = cs.fontSize;
-          dstEl.style.fontWeight = cs.fontWeight;
-          dstEl.style.lineHeight = cs.lineHeight;
-          dstEl.style.color = cs.color;
-          for (let i = 0; i < srcEl.children.length; i++) {
-            if (dstEl.children[i]) copyStyles(srcEl.children[i], dstEl.children[i]);
-          }
-        };
-        copyStyles(card, snap);
-
-        const xml = new XMLSerializer().serializeToString(snap);
-        const svgStr = `<svg xmlns="http://w3.org" width="${w * 2}" height="${h * 2}">
-          <foreignObject width="100%" height="100%" transform="scale(2)">
-            <div xmlns="http://w3.org">${xml}</div>
-          </foreignObject>
-        </svg>`;
-
-        const svgImg = await new Promise((res, rej) => {
-          const img = new Image();
-          img.onload = () => res(img);
-          img.onerror = rej;
-          img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr);
+      // 1. Load html2canvas if not already loaded
+      if (!window.html2canvas) {
+        await new Promise(resolve => {
+          const s = document.createElement('script');
+          s.src = 'https://cloudflare.com';
+          s.onload = resolve;
+          s.onerror = resolve;
+          document.head.appendChild(s);
         });
+      }
 
-        const outCanvas = document.createElement('canvas');
-        outCanvas.width = w * 2;
-        outCanvas.height = h * 2;
-        const oCtx = outCanvas.getContext('2d');
-        oCtx.fillStyle = '#ffffff';
-        oCtx.fillRect(0, 0, outCanvas.width, outCanvas.height);
-        oCtx.drawImage(svgImg, 0, 0);
+      // 2. Clone the exact full-screen card and convert all images to local data URLs (prevents CORS blanking)
+      const w = Math.max(360, card.offsetWidth || 400);
+      const snap = card.cloneNode(true);
+      snap.style.margin = '0';
+      snap.style.boxShadow = 'none';
+      snap.style.width = w + 'px';
 
-        const domBlob = await new Promise(res => outCanvas.toBlob(res, 'image/png'));
-        if (domBlob && domBlob.size > 2000) return domBlob;
-      } catch (e) {}
+      const origImgs = Array.from(card.querySelectorAll('img'));
+      const snapImgs = Array.from(snap.querySelectorAll('img'));
+      await Promise.all(snapImgs.map(async (im, i) => {
+        const loaded = await loadSafeImg(origImgs[i]?.src || im.src);
+        if (loaded && loaded.naturalWidth) {
+          const c = document.createElement('canvas');
+          c.width = loaded.naturalWidth;
+          c.height = loaded.naturalHeight;
+          c.getContext('2d').drawImage(loaded, 0, 0);
+          im.src = c.toDataURL('image/png');
+        }
+      }));
 
-      // 2. Fallback Canvas Renderer (Strictly preserves DOM order: Header -> Caption -> Image -> Likes)
-      const origFont = getComputedStyle(card).fontFamily || 'sans-serif';
-      const imgs = Array.from(card.querySelectorAll('img'));
-      const avEl = imgs.find(im => im.closest('.sa-ver-wrap') || parseInt(im.style.width || '0', 10) <= 60);
-      const picEl = imgs.find(im => im !== avEl && !im.closest('.sa-ver-wrap'));
-      const hasBadge = !!card.querySelector('.sa-top-left-verified');
+      // 3. Primary: True pixel-identical DOM screenshot via html2canvas
+      if (window.html2canvas) {
+        const host = document.createElement('div');
+        host.style.cssText = `position:fixed;left:-9999px;top:0;width:${w}px;z-index:-1;background:#ffffff;`;
+        host.appendChild(snap);
+        document.body.appendChild(host);
+        try {
+          const canvas = await window.html2canvas(snap, {
+            scale: 2,
+            useCORS: true,
+            allowTaint: true,
+            backgroundColor: '#ffffff',
+            logging: false
+          });
+          const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+          if (blob && blob.size > 1500) return blob;
+        } finally {
+          host.remove();
+        }
+      }
 
-      const [avImg, postImg] = await Promise.all([
-        loadSafeImg(avEl?.src || '/static/icon-192.png'),
-        loadSafeImg(picEl?.src || '')
-      ]);
-
-      // Extract text strictly in visual top-to-bottom order (above image vs below image)
-      const rawLines = (card.innerText || '').split('\n').map(s => s.trim()).filter(Boolean);
-      const author = rawLines[0] || 'Admin';
-      const timeStr = (rawLines[1] && rawLines[1].length < 36) ? rawLines[1] : '';
-      const rest = rawLines.slice(timeStr ? 2 : 1);
-
-      const likeLine = rest.find(l => /^👍|^❤️|\d+\s*like/i.test(l)) || '';
-      const captionLines = rest.filter(l => l !== likeLine);
-
-      const W = 1080;
-      const PAD = 50;
-      const innerW = W - PAD * 2;
-      const c = document.createElement('canvas');
-      const ctx = c.getContext('2d');
-
-      const wrap = (txt, font, maxW) => {
-        ctx.font = font;
-        const out = [];
-        let ln = '';
-        String(txt || '').split(/\s+/).forEach(w => {
-          const t = ln ? `${ln} ${w}` : w;
-          if (ctx.measureText(t).width > maxW && ln) { out.push(ln); ln = w; }
-          else ln = t;
-        });
-        if (ln) out.push(ln);
-        return out;
+      // 4. Backup: Valid XHTML SVG foreignObject screenshot (preserves exact positions, badge & fonts)
+      const h = Math.max(240, card.offsetHeight || 500);
+      const copyStyles = (srcEl, dstEl) => {
+        const cs = getComputedStyle(srcEl);
+        dstEl.style.fontFamily = cs.fontFamily;
+        dstEl.style.fontSize = cs.fontSize;
+        dstEl.style.fontWeight = cs.fontWeight;
+        dstEl.style.lineHeight = cs.lineHeight;
+        dstEl.style.color = cs.color;
+        for (let i = 0; i < srcEl.children.length; i++) {
+          if (dstEl.children[i]) copyStyles(srcEl.children[i], dstEl.children[i]);
+        }
       };
+      copyStyles(card, snap);
 
-      const bodyFont = `normal 36px ${origFont}`;
-      const wrappedCaption = captionLines.flatMap(p => wrap(p, bodyFont, innerW));
-      const imgH = (postImg && postImg.naturalWidth) ? Math.min(1450, Math.round((postImg.naturalHeight / postImg.naturalWidth) * innerW)) : 0;
+      const xml = new XMLSerializer().serializeToString(snap);
+      const svgStr = `<svg xmlns="http://w3.org" width="${w * 2}" height="${h * 2}">
+        <foreignObject width="100%" height="100%" transform="scale(2)">
+          <div xmlns="http://w3.org">${xml}</div>
+        </foreignObject>
+      </svg>`;
 
-      const H = 165 + (wrappedCaption.length * 48) + (imgH ? imgH + 26 : 0) + (likeLine ? 52 : 0) + 32;
-      c.width = W;
-      c.height = H;
+      const svgImg = await new Promise((res, rej) => {
+        const img = new Image();
+        img.onload = () => res(img);
+        img.onerror = rej;
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr);
+      });
 
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, W, H);
-
-      // Header Avatar + Top-Left Scalloped Badge
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(PAD + 38, 82, 38, 0, Math.PI * 2);
-      ctx.clip();
-      if (avImg) ctx.drawImage(avImg, PAD, 44, 76, 76);
-      ctx.restore();
-
-      if (hasBadge && typeof drawTwitterVerifiedBadge === 'function') {
-        drawTwitterVerifiedBadge(ctx, PAD + 10, 54, 16);
-      }
-
-      ctx.fillStyle = '#0f172a';
-      ctx.font = `bold 34px ${origFont}`;
-      ctx.fillText(author, PAD + 94, 78);
-      if (timeStr) {
-        ctx.fillStyle = '#64748b';
-        ctx.font = `normal 24px ${origFont}`;
-        ctx.fillText(timeStr, PAD + 94, 112);
-      }
-
-      // Caption ALWAYS drawn ABOVE the post image
-      let y = 165;
-      ctx.fillStyle = '#0f172a';
-      ctx.font = bodyFont;
-      wrappedCaption.forEach(ln => { ctx.fillText(ln, PAD, y); y += 48; });
-
-      // Post Image
-      if (postImg && imgH > 0) {
-        y += 8;
-        ctx.drawImage(postImg, PAD, y, innerW, imgH);
-        y += imgH + 26;
-      }
-
-      // Like Stat Below Image
-      if (likeLine) {
-        ctx.fillStyle = '#0866ff';
-        ctx.font = `bold 28px ${origFont}`;
-        ctx.fillText(likeLine, PAD, y + 10);
-      }
-
-      return await new Promise(res => c.toBlob(res, 'image/png'));
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = w * 2;
+      outCanvas.height = h * 2;
+      const oCtx = outCanvas.getContext('2d');
+      oCtx.fillStyle = '#ffffff';
+      oCtx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+      oCtx.drawImage(svgImg, 0, 0);
+      return await new Promise(res => outCanvas.toBlob(res, 'image/png'));
     }
 
 
