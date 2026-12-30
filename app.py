@@ -2798,17 +2798,18 @@ def api_morning_devotions():
         ext = os.path.splitext(fname)[1].lower()
         is_audio = ext in ('.mp3', '.m4a', '.ogg', '.wav', '.aac') or (f.mimetype or '').startswith('audio/')
         is_video = ext in ('.mp4', '.webm', '.mov', '.m4v') or (f.mimetype or '').startswith('video/')
-        if not (is_audio or is_video):
-            return jsonify({'error': 'Only compressed MP3/audio songs or short MP4/WebM videos are allowed.'}), 400
+        is_image = ext in ('.jpg', '.jpeg', '.png', '.webp') or (f.mimetype or '').startswith('image/')
+        if not (is_audio or is_video or is_image):
+            return jsonify({'error': 'Only compressed MP3 songs, photos, or short videos are allowed.'}), 400
 
-        media_type = 'audio' if is_audio else 'video'
+        media_type = 'image' if is_image else ('video' if is_video else 'audio')
         media_url = ''
 
-        # Upload via Cloudinary if configured, else save locally
         if os.environ.get('CLOUDINARY_URL') or os.environ.get('CLOUDINARY_API_KEY'):
             try:
                 import cloudinary.uploader
-                up = cloudinary.uploader.upload(f, resource_type='video', folder='sa_feed_devotions')
+                rtype = 'image' if is_image else 'video'
+                up = cloudinary.uploader.upload(f, resource_type=rtype, folder='sa_feed_devotions')
                 media_url = up.get('secure_url') or up.get('url') or ''
             except Exception as e:
                 return jsonify({'error': f'Cloud upload failed: {e}'}), 500
@@ -2818,6 +2819,7 @@ def api_morning_devotions():
             unique_name = f"dev_{uuid.uuid4().hex[:10]}{ext}"
             f.save(os.path.join(up_dir, unique_name))
             media_url = f"/static/uploads/{unique_name}"
+
 
         db.session.execute(
             db.text("INSERT INTO morning_devotions (title, media_type, media_url, reactions) VALUES (:t, :mt, :mu, :rx)"),
@@ -2926,32 +2928,7 @@ if __name__ == '__main__':
     serve(app, host='0.0.0.0', port=port, threads=8)
 
 
-# Daily Scripture & Worship Tools
 
-# • Offline Bilingual Bible (Buku Lopatulika + English): Cache chapters locally in the browser so members can read, highlight verses, and copy passages into Bible Study with zero mobile data.
-# • Hymnbook & Praise Lyrics (Nyimbo za Mulungu): Add a searchable offline lyrics tab so the congregation can follow songs during Sunday services or fellowships.
-# • Shareable Verse Cards: Let users tap any verse to generate a clean, app-branded image card ready to share straight to WhatsApp Status.
 
-# 2. Spiritual Growth & Habit Tracking
-
-# • Guided Reading Plans: Offer 7-day or 30-day reading tracks (such as Psalms for Peace, Gospel of John, or Prayer & Fasting) with simple daily checkboxes.
-# • Personal Prayer Journal: Give each member a private notes tab to track answered prayers alongside the public prayer requests they send to Admin.
-# • Memory Verse Quizzes: Add a quick weekly 5-question scripture challenge tied to your active Bible Study topic.
-
-# 3. Local Church & Ministry Operations (Malawi-Ready)
-
-# • Airtel Money & TNM Mpamba Giving Details: Upgrade the Donate tab to display copyable Airtel Money, TNM Mpamba, and local bank details with a button to attach a payment screenshot.
-# • Service & Fellowship Calendar: Add a dedicated events schedule for Sunday services, youth meetings, and overnight prayers (kesha) with one-tap reminders.
-# • Audio Sermons & Devotionals: Let Admin upload compressed MP3 sermon clips that members can stream or download for offline listening.
-# Pick which feature you would like to add next, or choose to package your app for Google Play:
-
-# Which addition would bring the most value to your members right now?
-
-# Offline Chichewa & English Bible Reader
-# Hymnbook & Praise Lyrics Tab
-# Airtel Money & TNM Mpamba Donate Card
-# Shareable Verse Image Cards
-# Skip features & build Google Play .aab
-# Build my chosen feature
-# Try without personalization
-
+#perfect. on full screen disable edit and delete button of the specific post for admin, also disable like and comment button for both admin and user. but enabled all of them upon closing full screen.
+#The three recent stories ive posted are showing in story but going beyond the bottom line, they are in egg form not circular. Also add a three finger scroll down feature to refresh homepage. 
