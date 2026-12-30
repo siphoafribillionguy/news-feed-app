@@ -13226,82 +13226,65 @@
     new MutationObserver(enforceCircularStories).observe(document.body, { childList: true, subtree: true });
   })();
 </script>
+
 <script>
   (function() {
-    const pointers = new Map();
-    let startAvgY = null;
-    let maxUpMoved = 0;
+    let startY = null;
+    let fingerCount = 0;
     let triggered = false;
-    let pill = null;
 
-    function showPill(text, bg) {
-      if (!pill) {
-        pill = document.createElement('div');
-        pill.style.cssText = 'position:fixed;bottom:28px;left:50%;transform:translateX(-50%);color:#ffffff;padding:10px 18px;border-radius:22px;font-size:12.5px;font-weight:800;box-shadow:0 8px 24px rgba(8,102,255,0.42);z-index:10105;display:inline-flex;align-items:center;gap:6px;pointer-events:none;';
-        document.body.appendChild(pill);
-      }
-      pill.style.background = bg;
-      pill.innerText = text;
-      pill.style.display = 'inline-flex';
-    }
-
-    function triggerRefresh() {
+    function doRefresh() {
       if (triggered) return;
       triggered = true;
-      showPill('🔄 Refreshing SA Feed...', '#16a34a');
+      const pill = document.createElement('div');
+      pill.style.cssText = 'position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:#16a34a;color:#ffffff;padding:10px 18px;border-radius:22px;font-size:12.5px;font-weight:800;box-shadow:0 8px 24px rgba(22,163,74,0.42);z-index:10105;';
+      pill.innerText = '🔄 Refreshing SA Feed...';
+      document.body.appendChild(pill);
       setTimeout(() => window.location.reload(), 150);
     }
 
-    function resetGesture() {
-      pointers.clear();
-      startAvgY = null;
-      maxUpMoved = 0;
-      if (pill && !triggered) pill.style.display = 'none';
-    }
+    const avgTouchY = touches => {
+      let s = 0;
+      for (let i = 0; i < touches.length; i++) s += touches[i].clientY;
+      return s / touches.length;
+    };
 
-    function avgY() {
-      let sum = 0;
-      pointers.forEach(y => { sum += y; });
-      return sum / pointers.size;
-    }
-
-    // Track via PointerEvents (works even when Android throttles touchmove)
-    window.addEventListener('pointerdown', e => {
-      if (triggered || e.pointerType !== 'touch') return;
-      if (e.target.closest('#post-fs-modal, #devotion-fs-modal, #verse-card-modal, .modal-bg')) return;
-      pointers.set(e.pointerId, e.clientY);
-      if (pointers.size >= 3 && startAvgY === null) {
-        startAvgY = avgY();
-        maxUpMoved = 0;
+    window.addEventListener('touchstart', e => {
+      if (triggered || e.target.closest('#post-fs-modal, #devotion-fs-modal, #verse-card-modal, .modal-bg')) return;
+      fingerCount = e.touches.length;
+      if (fingerCount >= 2) {
+        startY = avgTouchY(e.touches);
       }
-    }, true);
+    }, { capture: true, passive: true });
 
-    window.addEventListener('pointermove', e => {
-      if (triggered || e.pointerType !== 'touch' || !pointers.has(e.pointerId)) return;
-      pointers.set(e.pointerId, e.clientY);
-      if (pointers.size >= 3 && startAvgY !== null) {
-        const up = startAvgY - avgY();
-        if (up > maxUpMoved) maxUpMoved = up;
-        if (up > 12) showPill('⬆️ Keep swiping up...', '#0866ff');
-        if (up >= 40) triggerRefresh();
+    window.addEventListener('touchmove', e => {
+      if (triggered || startY === null || e.touches.length < 2) return;
+      fingerCount = Math.max(fingerCount, e.touches.length);
+      const up = startY - avgTouchY(e.touches);
+
+      // 3 fingers: trigger at just 4px before Android OS steals the gesture
+      if (fingerCount >= 3 && up >= 4) {
+        doRefresh();
       }
-    }, true);
+      // 2 fingers: reliable fallback swipe up (85px) that Android OS never blocks
+      if (fingerCount === 2 && up >= 85) {
+        doRefresh();
+      }
+    }, { capture: true, passive: true });
 
-    // If Android OS intercepts the 3-finger upward swipe with pointercancel/touchcancel, refresh immediately!
-    window.addEventListener('pointercancel', () => {
-      if (pointers.size >= 3 && maxUpMoved >= 12) triggerRefresh();
-      else resetGesture();
-    }, true);
-
+    // If Android OS cancels a 3-finger touch immediately, refresh right away
     window.addEventListener('touchcancel', () => {
-      if (maxUpMoved >= 12) triggerRefresh();
-      else resetGesture();
-    }, true);
+      if (fingerCount >= 3) doRefresh();
+      startY = null;
+      fingerCount = 0;
+    }, { capture: true, passive: true });
 
-    window.addEventListener('pointerup', e => {
-      pointers.delete(e.pointerId);
-      if (pointers.size < 3) resetGesture();
-    }, true);
+    window.addEventListener('touchend', e => {
+      if (e.touches.length === 0) {
+        startY = null;
+        fingerCount = 0;
+      }
+    }, { capture: true, passive: true });
   })();
 </script>
 
