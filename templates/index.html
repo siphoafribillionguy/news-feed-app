@@ -465,12 +465,12 @@
   }
   .stories-bar img, .stories-row img, .stories-container img, #stories-strip img,
   .story-item img, .story-card img {
-    width: 100% !important;
-    height: 100% !important;
-    min-width: 100% !important;
-    min-height: 100% !important;
-    max-width: 100% !important;
-    max-height: 100% !important;
+    width: 54px !important;
+    height: 54px !important;
+    min-width: 54px !important;
+    min-height: 54px !important;
+    max-width: 54px !important;
+    max-height: 54px !important;
     aspect-ratio: 1 / 1 !important;
     border-radius: 50% !important;
     object-fit: cover !important;
@@ -13217,13 +13217,75 @@
           im.style.cssText += ';width:52px !important;height:52px !important;min-width:52px !important;min-height:52px !important;max-width:52px !important;max-height:52px !important;aspect-ratio:1/1 !important;border-radius:50% !important;object-fit:cover !important;flex-shrink:0 !important;';
           const wrap = im.closest('.sa-ver-wrap');
           if (wrap) {
-            wrap.style.cssText += ';width:52px !important;height:52px !important;aspect-ratio:1/1 !important;flex-shrink:0 !important;align-self:center !important;';
+            wrap.style.cssText += ';width:54px !important;height:54px !important;aspect-ratio:1/1 !important;flex-shrink:0 !important;align-self:center !important;';
           }
         });
       });
     }
     document.addEventListener('DOMContentLoaded', enforceCircularStories);
     new MutationObserver(enforceCircularStories).observe(document.body, { childList: true, subtree: true });
+  })();
+</script>
+<script>
+  (function() {
+    let startY = null;
+    let readyToRefresh = false;
+    let pill = null;
+
+    function getRefreshPill() {
+      if (!pill) {
+        pill = document.createElement('div');
+        pill.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#0866ff;color:#ffffff;padding:8px 16px;border-radius:20px;font-size:12px;font-weight:800;box-shadow:0 8px 22px rgba(8,102,255,0.38);z-index:10105;display:none;align-items:center;gap:6px;pointer-events:none;transition:transform 0.15s ease;';
+        document.body.appendChild(pill);
+      }
+      return pill;
+    }
+
+    document.addEventListener('touchstart', e => {
+      // Ignore if a full-screen modal is currently open
+      if (e.target.closest('#post-fs-modal, #devotion-fs-modal, #verse-card-modal, .modal-bg')) {
+        startY = null;
+        return;
+      }
+      if (e.touches && e.touches.length === 3) {
+        startY = (e.touches[0].clientY + e.touches[1].clientY + e.touches[2].clientY) / 3;
+        readyToRefresh = false;
+      }
+    }, { passive: true });
+
+    document.addEventListener('touchmove', e => {
+      if (startY === null || !e.touches || e.touches.length < 3) return;
+      const curY = (e.touches[0].clientY + e.touches[1].clientY + e.touches[2].clientY) / 3;
+      const deltaY = curY - startY;
+
+      if (deltaY > 35) {
+        const el = getRefreshPill();
+        el.style.display = 'inline-flex';
+        if (deltaY >= 90) {
+          readyToRefresh = true;
+          el.style.background = '#16a34a';
+          el.innerText = '🔄 Release to refresh SA Feed';
+        } else {
+          readyToRefresh = false;
+          el.style.background = '#0866ff';
+          el.innerText = '⬇️ Keep pulling with 3 fingers...';
+        }
+      }
+    }, { passive: true });
+
+    document.addEventListener('touchend', () => {
+      if (readyToRefresh) {
+        const el = getRefreshPill();
+        el.style.display = 'inline-flex';
+        el.style.background = '#0866ff';
+        el.innerText = '🔄 Refreshing SA Feed...';
+        setTimeout(() => window.location.reload(), 180);
+      } else if (pill) {
+        pill.style.display = 'none';
+      }
+      startY = null;
+      readyToRefresh = false;
+    }, { passive: true });
   })();
 </script>
 
