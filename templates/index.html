@@ -12568,22 +12568,36 @@
       if (liveCard) {
         const clone = liveCard.cloneNode(true);
         clone.removeAttribute('id');
+
+        // 1. Remove the entire comment panel, comment list, and comment input box
+        clone.querySelectorAll('[id*="comment" i], [class*="comment" i], form[action*="comment"]').forEach(el => el.remove());
         clone.querySelectorAll('.sa-post-share-bar').forEach(el => el.remove());
-        //clone.style.cssText = 'background:#ffffff;color:#0f172a;border-radius:18px;padding:14px;width:100%;box-sizing:border-box;box-shadow:0 12px 32px rgba(0,0,0,0.45);margin:0;';
 
         clone.style.cssText = 'background:#ffffff;color:#0f172a;border-radius:18px;padding:14px;width:100%;height:auto !important;max-height:none !important;overflow:visible !important;box-sizing:border-box;box-shadow:0 12px 32px rgba(0,0,0,0.45);margin:0 0 70px 0;';
         clone.querySelectorAll('div, p').forEach(el => {
           el.style.maxHeight = 'none';
           el.style.overflow = 'visible';
         });
-        clone.querySelectorAll('img:not(.sa-ver-wrap img)').forEach(im => {
-          if (im.clientWidth > 60 || !im.clientWidth) {
+
+        // 2. Keep small header avatars small; only expand the actual post picture
+        const liveImgs = Array.from(liveCard.querySelectorAll('img'));
+        clone.querySelectorAll('img').forEach((im, idx) => {
+          const origIm = liveImgs[idx];
+          const origW = origIm ? (origIm.clientWidth || origIm.offsetWidth || 0) : 0;
+          const isAvatar = im.closest('.sa-ver-wrap') || (origW > 0 && origW <= 60);
+          if (isAvatar) {
+            im.style.width = (origW || 38) + 'px';
+            im.style.height = (origW || 38) + 'px';
+            im.style.maxWidth = '56px';
+            im.style.objectFit = 'cover';
+          } else {
             im.style.width = '100%';
             im.style.height = 'auto';
             im.style.maxHeight = 'none';
             im.style.objectFit = 'contain';
           }
         });
+
 
 
         
@@ -12737,22 +12751,23 @@
     }
 
     // 100% Native HTML5 Canvas Screenshot Generator (Zero external CDN dependencies)
-    async function captureCleanPostBlob() {
+        async function captureCleanPostBlob() {
       const stage = document.getElementById('post-fs-stage');
       const card = stage?.firstElementChild;
       if (!card) return null;
 
       const clone = card.cloneNode(true);
       stripFourButtons(clone);
-      clone.querySelectorAll('.sa-post-share-bar, .sa-top-left-verified').forEach(el => el.remove());
+      clone.querySelectorAll('[id*="comment" i], [class*="comment" i], .sa-post-share-bar, .sa-top-left-verified').forEach(el => el.remove());
 
-      const allImgs = Array.from(card.querySelectorAll('img'));
-      const avEl = allImgs.find(im => im.closest('.sa-ver-wrap') || (im.clientWidth > 18 && im.clientWidth <= 56));
-      const picEl = allImgs.find(im => !im.closest('.sa-ver-wrap') && im.src !== avEl?.src && (im.clientWidth > 60 || im.naturalWidth > 60));
+      // Separate small header avatar from the actual original post picture
+      const imgs = Array.from(clone.querySelectorAll('img'));
+      const avEl = imgs.find(im => im.closest('.sa-ver-wrap') || parseInt(im.style.width || '0', 10) <= 60);
+      const picEl = imgs.find(im => im !== avEl && !im.closest('.sa-ver-wrap'));
 
       const rawLines = (clone.innerText || '').split('\n').map(s => s.trim()).filter(Boolean);
       const author = rawLines[0] || 'SA Feed';
-      const timeStr = (rawLines[1] && rawLines[1].length < 32) ? rawLines[1] : 'SA Feed Community';
+      const timeStr = (rawLines[1] && rawLines[1].length < 34) ? rawLines[1] : 'SA Feed Community';
       const bodyLines = rawLines.slice(rawLines[1] === timeStr ? 2 : 1);
       const bodyText = bodyLines.join('\n').trim();
 
@@ -12761,16 +12776,18 @@
         loadSafeImg(picEl?.src || '')
       ]);
 
-      const W = 900;
-      const PAD = 48;
+      const W = 1080;
+      const PAD = 56;
       const innerW = W - PAD * 2;
+
       const measureCanvas = document.createElement('canvas');
       const mCtx = measureCanvas.getContext('2d');
-      mCtx.font = '32px sans-serif';
+      mCtx.font = '600 38px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
 
-      // Word-wrap post text
+      // Word-wrap post text cleanly
       const wrapped = [];
       (bodyText ? bodyText.split('\n') : []).forEach(para => {
+        if (!para.trim()) { wrapped.push(''); return; }
         let line = '';
         para.split(/\s+/).forEach(w => {
           const test = line ? `${line} ${w}` : w;
@@ -12784,65 +12801,68 @@
         if (line) wrapped.push(line);
       });
 
-      const lineH = 44;
-      const textH = wrapped.length ? wrapped.length * lineH + 24 : 0;
+      const lineH = 54;
+      const textH = wrapped.length ? wrapped.length * lineH + 28 : 0;
+
+      // Preserve exact original photo proportions without distortion
       let imgDrawH = 0;
-      if (postImg && postImg.width && postImg.height) {
-        imgDrawH = Math.min(760, Math.round((postImg.height / postImg.width) * innerW));
+      if (postImg && postImg.naturalWidth && postImg.naturalHeight) {
+        imgDrawH = Math.round((postImg.naturalHeight / postImg.naturalWidth) * innerW);
       }
 
-      const H = Math.max(320, 155 + textH + (imgDrawH ? imgDrawH + 28 : 0) + 64);
+      const H = Math.max(360, 180 + textH + (imgDrawH ? imgDrawH + 32 : 0) + 76);
       const canvas = document.createElement('canvas');
       canvas.width = W;
       canvas.height = H;
       const ctx = canvas.getContext('2d');
 
-      // White card background + top blue accent
+      // White card background + top app-blue accent bar
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = '#0866ff';
-      ctx.fillRect(0, 0, W, 10);
+      ctx.fillRect(0, 0, W, 12);
 
       // Author circular avatar
       ctx.save();
       ctx.beginPath();
-      ctx.arc(PAD + 34, 78, 34, 0, Math.PI * 2);
+      ctx.arc(PAD + 40, 92, 40, 0, Math.PI * 2);
       ctx.clip();
-      if (avImg) ctx.drawImage(avImg, PAD, 44, 68, 68);
-      else { ctx.fillStyle = '#0866ff'; ctx.fillRect(PAD, 44, 68, 68); }
+      if (avImg) ctx.drawImage(avImg, PAD, 52, 80, 80);
+      else { ctx.fillStyle = '#0866ff'; ctx.fillRect(PAD, 52, 80, 80); }
       ctx.restore();
 
       // Author name & timestamp
       ctx.fillStyle = '#0f172a';
-      ctx.font = 'bold 30px sans-serif';
-      ctx.fillText(author, PAD + 86, 74);
+      ctx.font = 'bold 36px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText(author, PAD + 102, 88);
       ctx.fillStyle = '#64748b';
-      ctx.font = 'bold 22px sans-serif';
-      ctx.fillText(timeStr, PAD + 86, 104);
+      ctx.font = 'bold 26px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText(timeStr, PAD + 102, 124);
 
-      // Post body text
-      let curY = 155;
+      // Post body text (crisp, full-height lettering)
+      let curY = 185;
       ctx.fillStyle = '#1e293b';
-      ctx.font = '32px sans-serif';
+      ctx.font = '600 38px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
       wrapped.forEach(ln => {
-        ctx.fillText(ln, PAD, curY);
+        if (ln) ctx.fillText(ln, PAD, curY);
         curY += lineH;
       });
 
-      // Post image
+      // Original post picture at full natural aspect ratio
       if (postImg && imgDrawH > 0) {
         curY += 12;
         ctx.drawImage(postImg, PAD, curY, innerW, imgDrawH);
-        curY += imgDrawH + 24;
+        curY += imgDrawH + 28;
       }
 
       // Clean footer
       ctx.fillStyle = '#0866ff';
-      ctx.font = 'bold 21px sans-serif';
-      ctx.fillText('Shared via SA Feed', PAD, H - 24);
+      ctx.font = 'bold 25px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText('Shared via SA Feed', PAD, H - 28);
 
       return await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
     }
+
 
     // Enable Save button ONLY for picture posts (disable for video or text-only posts)
     const origOpenFs = window.openPostFullScreen;
