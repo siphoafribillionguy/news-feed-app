@@ -12553,7 +12553,7 @@
       window.copyPostLink(postId, btn);
     };
 
-    window.openPostFullScreen = async function(postId) {
+        window.openPostFullScreen = async function(postId) {
       const modal = document.getElementById('post-fs-modal');
       const stage = document.getElementById('post-fs-stage');
       if (!modal || !stage) return;
@@ -12561,102 +12561,89 @@
       document.getElementById('post-fs-copy-btn').onclick = function() { window.copyPostLink(postId, this); };
       document.getElementById('post-fs-share-btn').onclick = function() { window.sharePostLink(postId, this); };
 
-      // Find the matching post card on the page first
       const liveCard = document.getElementById(`post-${postId}`) ||
         Array.from(document.querySelectorAll('[data-sa-post-id]')).find(el => String(el.dataset.saPostId) === String(postId));
 
       if (liveCard) {
         const clone = liveCard.cloneNode(true);
         clone.removeAttribute('id');
-
-        // 1. Remove the entire comment panel, comment list, and comment input box
-        clone.querySelectorAll('[id*="comment" i], [class*="comment" i], form[action*="comment"]').forEach(el => el.remove());
         clone.querySelectorAll('.sa-post-share-bar').forEach(el => el.remove());
 
-        clone.style.cssText = 'background:#ffffff;color:#0f172a;border-radius:18px;padding:14px;width:100%;height:auto !important;max-height:none !important;overflow:visible !important;box-sizing:border-box;box-shadow:0 12px 32px rgba(0,0,0,0.45);margin:0 0 70px 0;';
-        clone.querySelectorAll('div, p').forEach(el => {
+        // 1. Remove ONLY the 4 interactive controls (Edit, Delete, Like button, Comment input form)
+        //    while keeping the top header (avatar, name, date), like counts, and posted comments!
+        clone.querySelectorAll('form, input, textarea').forEach(el => el.remove());
+        clone.querySelectorAll('button, a').forEach(el => {
+          const hint = ((el.innerText || '') + ' ' + (el.title || '') + ' ' + (el.getAttribute('href') || '') + ' ' + (el.getAttribute('onclick') || '')).toLowerCase();
+          if (/edit|delete|remove|reply/.test(hint)) {
+            el.remove();
+          } else if (/like/.test(hint)) {
+            // Preserve like count text as a static badge if count was inside the button
+            const numMatch = (el.innerText || '').match(/\d+/);
+            if (numMatch) {
+              const stat = document.createElement('span');
+              stat.style.cssText = 'font-size:12px;font-weight:800;color:#0866ff;margin-right:10px;';
+              stat.innerText = `👍 ${numMatch[0]} Likes`;
+              el.parentNode.insertBefore(stat, el);
+            }
+            el.remove();
+          }
+        });
+
+        // 2. Ensure top avatar, name, date, and bottom likes/comments are all visible
+        clone.style.cssText = 'background:#ffffff;color:#0f172a;border-radius:18px;padding:14px;width:100%;height:auto !important;max-height:none !important;overflow:visible !important;box-sizing:border-box;box-shadow:0 12px 32px rgba(0,0,0,0.45);margin:0 0 80px 0;';
+        clone.querySelectorAll('div, p, span').forEach(el => {
           el.style.maxHeight = 'none';
           el.style.overflow = 'visible';
         });
 
-        // 2. Keep small header avatars small; only expand the actual post picture
+        // 3. Keep header/comment avatars small; increase post image & video height for tall portrait media
         const liveImgs = Array.from(liveCard.querySelectorAll('img'));
         clone.querySelectorAll('img').forEach((im, idx) => {
           const origIm = liveImgs[idx];
           const origW = origIm ? (origIm.clientWidth || origIm.offsetWidth || 0) : 0;
           const isAvatar = im.closest('.sa-ver-wrap') || (origW > 0 && origW <= 60);
           if (isAvatar) {
-            im.style.width = (origW || 38) + 'px';
-            im.style.height = (origW || 38) + 'px';
-            im.style.maxWidth = '56px';
+            im.style.width = (origW || 36) + 'px';
+            im.style.height = (origW || 36) + 'px';
+            im.style.maxWidth = '52px';
+            im.style.borderRadius = '50%';
             im.style.objectFit = 'cover';
           } else {
             im.style.width = '100%';
             im.style.height = 'auto';
-            im.style.maxHeight = 'none';
+            im.style.minHeight = '280px';
+            im.style.maxHeight = '82dvh';
             im.style.objectFit = 'contain';
+            im.style.borderRadius = '12px';
           }
         });
 
+        clone.querySelectorAll('video').forEach(vid => {
+          vid.style.width = '100%';
+          vid.style.height = 'auto';
+          vid.style.minHeight = '280px';
+          vid.style.maxHeight = '82dvh';
+          vid.style.borderRadius = '12px';
+        });
 
-
-        
         stage.innerHTML = '';
         stage.appendChild(clone);
-        // Disable Edit, Delete, Like, and Comment controls inside full-screen view only
-        clone.querySelectorAll('button, a, input, textarea, form').forEach(el => {
-          const hint = (
-            (el.innerText || '') + ' ' +
-            (el.title || '') + ' ' +
-            (el.placeholder || '') + ' ' +
-            (el.getAttribute('action') || '') + ' ' +
-            (el.getAttribute('href') || '') + ' ' +
-            (el.getAttribute('onclick') || '')
-          ).toLowerCase();
-
-          if (/edit|delete|remove|like|comment|reply|post/i.test(hint)) {
-            el.disabled = true;
-            el.style.pointerEvents = 'none';
-            el.style.opacity = '0.45';
-            if (el.tagName === 'FORM') {
-              el.onsubmit = e => { e.preventDefault(); return false; };
-            }
-          }
-        });
-
+        stage.scrollTop = 0;
         modal.style.display = 'flex';
-        return;
       }
 
-      // Fallback: fetch post from /api/post/<id> if not currently visible in feed DOM
-      stage.innerHTML = '<div style="color:#fff;text-align:center;font-weight:800;">Loading post...</div>';
-      modal.style.display = 'flex';
-      try {
-        const res = await fetch(`/api/post/${postId}`);
-        if (!res.ok) throw new Error();
-        const p = await res.json();
-        const isVid = /\.(mp4|webm|mov)(\?|$)/i.test(p.media || '');
-        const mediaHtml = p.media
-          ? (isVid
-              ? `<video src="${p.media}" controls playsinline style="width:100%;max-height:55dvh;border-radius:12px;margin-top:10px;background:#000;"></video>`
-              : `<img src="${p.media}" style="width:100%;max-height:58dvh;object-fit:contain;border-radius:12px;margin-top:10px;">`)
-          : '';
-        stage.innerHTML = `
-          <div style="background:#ffffff;color:#0f172a;border-radius:18px;padding:14px;width:100%;box-sizing:border-box;">
-            <div style="display:flex;align-items:center;gap:9px;margin-bottom:8px;">
-              <img src="${p.avatar}" style="width:38px;height:38px;border-radius:50%;object-fit:cover;">
-              <div>
-                <div style="font-size:13.5px;font-weight:800;">${p.author}</div>
-                <div style="font-size:11px;color:#64748b;font-weight:700;">${p.time}</div>
-              </div>
-            </div>
-            <div style="font-size:14px;line-height:1.5;white-space:pre-line;">${p.content}</div>
-            ${mediaHtml}
-          </div>`;
-      } catch (e) {
-        stage.innerHTML = '<div style="color:#fca5a5;text-align:center;font-weight:800;">This post may have been removed.</div>';
-      }
+      // Update Save button state (enabled for picture posts only)
+      setTimeout(() => {
+        const saveBtn = document.getElementById('post-fs-save-btn');
+        if (!saveBtn) return;
+        const hasVideo = !!stage.querySelector('video');
+        const hasPicture = Array.from(stage.querySelectorAll('img')).some(im => !im.closest('.sa-ver-wrap') && (im.clientWidth > 60 || im.naturalWidth > 60));
+        saveBtn.disabled = hasVideo || !hasPicture;
+        saveBtn.style.opacity = (hasVideo || !hasPicture) ? '0.4' : '1';
+        saveBtn.style.cursor = (hasVideo || !hasPicture) ? 'not-allowed' : 'pointer';
+      }, 100);
     };
+
 
     window.closePostFullScreen = function() {
       const modal = document.getElementById('post-fs-modal');
@@ -12751,25 +12738,27 @@
     }
 
     // 100% Native HTML5 Canvas Screenshot Generator (Zero external CDN dependencies)
-        async function captureCleanPostBlob() {
+          async function captureCleanPostBlob() {
       const stage = document.getElementById('post-fs-stage');
       const card = stage?.firstElementChild;
       if (!card) return null;
 
       const clone = card.cloneNode(true);
-      stripFourButtons(clone);
-      clone.querySelectorAll('[id*="comment" i], [class*="comment" i], .sa-post-share-bar, .sa-top-left-verified').forEach(el => el.remove());
+      clone.querySelectorAll('.sa-post-share-bar, .sa-top-left-verified, form, input, textarea').forEach(el => el.remove());
 
-      // Separate small header avatar from the actual original post picture
       const imgs = Array.from(clone.querySelectorAll('img'));
       const avEl = imgs.find(im => im.closest('.sa-ver-wrap') || parseInt(im.style.width || '0', 10) <= 60);
-      const picEl = imgs.find(im => im !== avEl && !im.closest('.sa-ver-wrap'));
+      const picEl = imgs.find(im => im !== avEl && !im.closest('.sa-ver-wrap') && parseInt(im.style.width || '0', 10) > 60);
 
       const rawLines = (clone.innerText || '').split('\n').map(s => s.trim()).filter(Boolean);
-      const author = rawLines[0] || 'SA Feed';
-      const timeStr = (rawLines[1] && rawLines[1].length < 34) ? rawLines[1] : 'SA Feed Community';
-      const bodyLines = rawLines.slice(rawLines[1] === timeStr ? 2 : 1);
-      const bodyText = bodyLines.join('\n').trim();
+      const author = rawLines[0] || 'Admin';
+      const timeStr = (rawLines[1] && rawLines[1].length < 36) ? rawLines[1] : '';
+      const restLines = rawLines.slice(timeStr ? 2 : 1);
+
+      // Separate main post body from likes/comments section
+      const statIdx = restLines.findIndex(l => /like|comment|👍|💬/i.test(l));
+      const bodyLines = statIdx >= 0 ? restLines.slice(0, statIdx) : restLines;
+      const socialLines = statIdx >= 0 ? restLines.slice(statIdx) : [];
 
       const [avImg, postImg] = await Promise.all([
         loadSafeImg(avEl?.src || '/static/icon-192.png'),
@@ -12777,91 +12766,106 @@
       ]);
 
       const W = 1080;
-      const PAD = 56;
+      const PAD = 52;
       const innerW = W - PAD * 2;
-
       const measureCanvas = document.createElement('canvas');
       const mCtx = measureCanvas.getContext('2d');
-      mCtx.font = '600 38px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      mCtx.font = '600 36px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
 
-      // Word-wrap post text cleanly
-      const wrapped = [];
-      (bodyText ? bodyText.split('\n') : []).forEach(para => {
-        if (!para.trim()) { wrapped.push(''); return; }
-        let line = '';
-        para.split(/\s+/).forEach(w => {
-          const test = line ? `${line} ${w}` : w;
-          if (mCtx.measureText(test).width > innerW && line) {
-            wrapped.push(line);
-            line = w;
-          } else {
-            line = test;
-          }
+      const wrapText = (linesArr, maxW) => {
+        const out = [];
+        linesArr.forEach(para => {
+          let line = '';
+          para.split(/\s+/).forEach(w => {
+            const test = line ? `${line} ${w}` : w;
+            if (mCtx.measureText(test).width > maxW && line) {
+              out.push(line);
+              line = w;
+            } else {
+              line = test;
+            }
+          });
+          if (line) out.push(line);
         });
-        if (line) wrapped.push(line);
-      });
+        return out;
+      };
 
-      const lineH = 54;
-      const textH = wrapped.length ? wrapped.length * lineH + 28 : 0;
+      const wrappedBody = wrapText(bodyLines, innerW);
+      const wrappedSocial = wrapText(socialLines, innerW - 24);
 
-      // Preserve exact original photo proportions without distortion
+      const lineH = 50;
+      const bodyH = wrappedBody.length ? wrappedBody.length * lineH + 22 : 0;
+
+      // Fit tall portrait pictures cleanly without cropping
       let imgDrawH = 0;
       if (postImg && postImg.naturalWidth && postImg.naturalHeight) {
-        imgDrawH = Math.round((postImg.naturalHeight / postImg.naturalWidth) * innerW);
+        imgDrawH = Math.min(1380, Math.round((postImg.naturalHeight / postImg.width) * innerW));
       }
 
-      const H = Math.max(360, 180 + textH + (imgDrawH ? imgDrawH + 32 : 0) + 76);
+      const socialH = wrappedSocial.length ? wrappedSocial.length * 40 + 36 : 0;
+      const H = Math.max(320, 175 + bodyH + (imgDrawH ? imgDrawH + 26 : 0) + socialH + 36);
+
       const canvas = document.createElement('canvas');
       canvas.width = W;
       canvas.height = H;
       const ctx = canvas.getContext('2d');
 
-      // White card background + top app-blue accent bar
+      // White card background + top blue accent
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = '#0866ff';
       ctx.fillRect(0, 0, W, 12);
 
-      // Author circular avatar
+      // Top Author Avatar, Name & Date
       ctx.save();
       ctx.beginPath();
-      ctx.arc(PAD + 40, 92, 40, 0, Math.PI * 2);
+      ctx.arc(PAD + 38, 88, 38, 0, Math.PI * 2);
       ctx.clip();
-      if (avImg) ctx.drawImage(avImg, PAD, 52, 80, 80);
-      else { ctx.fillStyle = '#0866ff'; ctx.fillRect(PAD, 52, 80, 80); }
+      if (avImg) ctx.drawImage(avImg, PAD, 50, 76, 76);
+      else { ctx.fillStyle = '#0866ff'; ctx.fillRect(PAD, 50, 76, 76); }
       ctx.restore();
 
-      // Author name & timestamp
       ctx.fillStyle = '#0f172a';
-      ctx.font = 'bold 36px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      ctx.fillText(author, PAD + 102, 88);
-      ctx.fillStyle = '#64748b';
-      ctx.font = 'bold 26px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      ctx.fillText(timeStr, PAD + 102, 124);
+      ctx.font = 'bold 34px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText(author, PAD + 96, 84);
+      if (timeStr) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = 'bold 24px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.fillText(timeStr, PAD + 96, 118);
+      }
 
-      // Post body text (crisp, full-height lettering)
-      let curY = 185;
+      // Post Body Text
+      let curY = 178;
       ctx.fillStyle = '#1e293b';
-      ctx.font = '600 38px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      wrapped.forEach(ln => {
-        if (ln) ctx.fillText(ln, PAD, curY);
+      ctx.font = '600 36px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      wrappedBody.forEach(ln => {
+        ctx.fillText(ln, PAD, curY);
         curY += lineH;
       });
 
-      // Original post picture at full natural aspect ratio
+      // Tall Picture Area
       if (postImg && imgDrawH > 0) {
-        curY += 12;
+        curY += 10;
         ctx.drawImage(postImg, PAD, curY, innerW, imgDrawH);
-        curY += imgDrawH + 28;
+        curY += imgDrawH + 26;
       }
 
-      // Clean footer
-      ctx.fillStyle = '#0866ff';
-      ctx.font = 'bold 25px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-      ctx.fillText('Shared via SA Feed', PAD, H - 28);
+      // Likes & Comments Area (No footer text)
+      if (wrappedSocial.length) {
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(PAD, curY - 12, innerW, socialH);
+        ctx.fillStyle = '#334155';
+        ctx.font = '600 28px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        curY += 24;
+        wrappedSocial.forEach(ln => {
+          ctx.fillText(ln, PAD + 14, curY);
+          curY += 40;
+        });
+      }
 
       return await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
     }
+
 
 
     // Enable Save button ONLY for picture posts (disable for video or text-only posts)
