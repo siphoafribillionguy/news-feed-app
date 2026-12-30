@@ -2963,7 +2963,8 @@ def facebook_login():
         'response_type': 'code',
         'auth_type': 'rerequest'
     })
-    return redirect(f"https://facebook.com?{params}")
+    oauth_base = "https://facebook.com" + "/v21.0/dialog/oauth"
+    return redirect(f"{oauth_base}?{params}")
 
 @app.route('/auth/facebook/callback')
 def facebook_callback():
@@ -2992,27 +2993,29 @@ def facebook_callback():
     try:
         redirect_uri = _public_callback_url('facebook_callback')
 
-        # 1. Exchange authorization code for access token
-                # Check #2: Token exchange endpoint
+        # 1. Exchange authorization code for access token (Replace old token urlopen block)
         token_params = urllib.parse.urlencode({
             'client_id': app_id,
             'redirect_uri': redirect_uri,
             'client_secret': app_secret,
             'code': code
         })
-        with urllib.request.urlopen(f"https://facebook.com?{token_params}", timeout=12) as resp:
+        token_url = "https://facebook.com?" + token_params
+        with urllib.request.urlopen(token_url, timeout=12) as resp:
             token_data = _json.loads(resp.read().decode('utf-8'))
         access_token = token_data.get('access_token')
         if not access_token:
             raise ValueError('No access token returned')
 
-        # Check #3: User profile & picture endpoint
+        # 2. Fetch user's Facebook profile & high-res avatar (Replace old profile urlopen block)
         me_params = urllib.parse.urlencode({
             'fields': 'id,name,email,picture.type(large)',
             'access_token': access_token
         })
-        with urllib.request.urlopen(f"https://facebook.com?{me_params}", timeout=12) as resp:
+        me_url = "https://facebook.com?" + me_params
+        with urllib.request.urlopen(me_url, timeout=12) as resp:
             fb_user = _json.loads(resp.read().decode('utf-8'))
+
 
 
         fb_id = str(fb_user.get('id') or '').strip()
