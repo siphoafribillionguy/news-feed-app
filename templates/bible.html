@@ -24,6 +24,16 @@
     .v-ny { display: block; color: #1e3a8a; font-weight: 600; margin-top: 3px; }
     .verse-actions { position: fixed; bottom: 0; left: 0; right: 0; background: #0f172a; color: #fff; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); display: none; align-items: center; justify-content: space-between; gap: 8px; z-index: 100; }
     .act-btn { padding: 7px 12px; border-radius: 12px; border: none; font-size: 12px; font-weight: 800; cursor: pointer; }
+    .bible-header { box-shadow: 0 5px 15px rgba(8, 102, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.3) !important; }
+    .verse-row {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-bottom: 2.5px solid #cbd5e1;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.06), inset 0 1px 0 #ffffff;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .verse-row:active { transform: translateY(2px); }
+
   </style>
 </head>
 <body>
