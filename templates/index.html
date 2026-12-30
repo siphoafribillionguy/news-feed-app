@@ -12569,10 +12569,24 @@
         const clone = liveCard.cloneNode(true);
         clone.removeAttribute('id');
         clone.querySelectorAll('.sa-post-share-bar').forEach(el => el.remove());
-        clone.style.cssText = 'background:#ffffff;color:#0f172a;border-radius:18px;padding:14px;width:100%;box-sizing:border-box;box-shadow:0 12px 32px rgba(0,0,0,0.45);margin:0;';
-        clone.querySelectorAll('img:not(.sa-ver-wrap img)').forEach(im => {
-          if (im.clientWidth > 60 || !im.clientWidth) im.style.maxHeight = '62dvh';
+        //clone.style.cssText = 'background:#ffffff;color:#0f172a;border-radius:18px;padding:14px;width:100%;box-sizing:border-box;box-shadow:0 12px 32px rgba(0,0,0,0.45);margin:0;';
+
+        clone.style.cssText = 'background:#ffffff;color:#0f172a;border-radius:18px;padding:14px;width:100%;height:auto !important;max-height:none !important;overflow:visible !important;box-sizing:border-box;box-shadow:0 12px 32px rgba(0,0,0,0.45);margin:0 0 70px 0;';
+        clone.querySelectorAll('div, p').forEach(el => {
+          el.style.maxHeight = 'none';
+          el.style.overflow = 'visible';
         });
+        clone.querySelectorAll('img:not(.sa-ver-wrap img)').forEach(im => {
+          if (im.clientWidth > 60 || !im.clientWidth) {
+            im.style.width = '100%';
+            im.style.height = 'auto';
+            im.style.maxHeight = 'none';
+            im.style.objectFit = 'contain';
+          }
+        });
+
+
+        
         stage.innerHTML = '';
         stage.appendChild(clone);
         // Disable Edit, Delete, Like, and Comment controls inside full-screen view only
@@ -12688,10 +12702,22 @@
     new MutationObserver(attachPostIconBar).observe(document.body, { childList: true, subtree: true });
   })();
 </script>
-<script src="https://cloudflare.com"></script>
-
 <script>
   (function() {
+    // Load any image safely via same-origin proxy so Canvas export never fails on CORS
+    function loadSafeImg(src) {
+      return new Promise(resolve => {
+        if (!src) return resolve(null);
+        const proxyUrl = src.startsWith('data:') || src.startsWith('blob:') || src.startsWith('/')
+          ? src
+          : `/api/study/download?url=${encodeURIComponent(src)}&inline=1`;
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = proxyUrl;
+      });
+    }
+
     function stripFourButtons(container) {
       if (!container) return;
       container.querySelectorAll('button, a, form, input, textarea').forEach(el => {
@@ -12702,7 +12728,6 @@
           (el.getAttribute('href') || '') + ' ' +
           (el.getAttribute('onclick') || '')
         ).toLowerCase();
-
         if (/edit|delete|remove|like|comment|reply/.test(hint)) {
           const formWrap = el.closest('form');
           if (formWrap && container.contains(formWrap)) formWrap.remove();
@@ -12711,64 +12736,115 @@
       });
     }
 
-    // Convert images to inline data URLs so Cloudinary images never taint html2canvas
-    async function inlineCloneImages(root) {
-      const imgs = Array.from(root.querySelectorAll('img'));
-      await Promise.all(imgs.map(async img => {
-        const src = img.src;
-        if (!src || src.startsWith('data:')) return;
-        try {
-          let res = await fetch(src, { mode: 'cors' }).catch(() => null);
-          if (!res || !res.ok) {
-            res = await fetch(`/api/study/download?url=${encodeURIComponent(src)}&inline=1`);
-          }
-          if (res && res.ok) {
-            const blob = await res.blob();
-            const dataUrl = await new Promise(resolve => {
-              const reader = new FileReader();
-              reader.onloadend = () => resolve(reader.result);
-              reader.readAsDataURL(blob);
-            });
-            img.src = dataUrl;
-          }
-        } catch (e) {}
-      }));
-    }
-
-    // Capture a clean screenshot PNG Blob of the post (excluding Edit, Delete, Like, Comment)
+    // 100% Native HTML5 Canvas Screenshot Generator (Zero external CDN dependencies)
     async function captureCleanPostBlob() {
-      if (!window.html2canvas) {
-        await new Promise((resolve, reject) => {
-          const s = document.createElement('script');
-          s.src = 'https://cloudflare.com';
-          s.onload = resolve;
-          s.onerror = reject;
-          document.head.appendChild(s);
-        }).catch(() => {});
-      }
       const stage = document.getElementById('post-fs-stage');
       const card = stage?.firstElementChild;
-      if (!card || !window.html2canvas) return null;
+      if (!card) return null;
 
-      const cleanClone = card.cloneNode(true);
-      stripFourButtons(cleanClone);
-      cleanClone.querySelectorAll('.sa-post-share-bar').forEach(el => el.remove());
+      const clone = card.cloneNode(true);
+      stripFourButtons(clone);
+      clone.querySelectorAll('.sa-post-share-bar, .sa-top-left-verified').forEach(el => el.remove());
 
-      // Restore opacity on any disabled controls that remained
-      cleanClone.querySelectorAll('*').forEach(el => { el.style.opacity = '1'; });
-      cleanClone.style.cssText = 'position:fixed;left:-9999px;top:0;width:420px;background:#ffffff;color:#0f172a;padding:14px;border-radius:18px;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;';
+      const allImgs = Array.from(card.querySelectorAll('img'));
+      const avEl = allImgs.find(im => im.closest('.sa-ver-wrap') || (im.clientWidth > 18 && im.clientWidth <= 56));
+      const picEl = allImgs.find(im => !im.closest('.sa-ver-wrap') && im.src !== avEl?.src && (im.clientWidth > 60 || im.naturalWidth > 60));
 
-      document.body.appendChild(cleanClone);
-      try {
-        await inlineCloneImages(cleanClone);
-        const canvas = await html2canvas(cleanClone, { scale: 2, backgroundColor: '#ffffff', logging: false });
-        return await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-      } finally {
-        cleanClone.remove();
+      const rawLines = (clone.innerText || '').split('\n').map(s => s.trim()).filter(Boolean);
+      const author = rawLines[0] || 'SA Feed';
+      const timeStr = (rawLines[1] && rawLines[1].length < 32) ? rawLines[1] : 'SA Feed Community';
+      const bodyLines = rawLines.slice(rawLines[1] === timeStr ? 2 : 1);
+      const bodyText = bodyLines.join('\n').trim();
+
+      const [avImg, postImg] = await Promise.all([
+        loadSafeImg(avEl?.src || '/static/icon-192.png'),
+        loadSafeImg(picEl?.src || '')
+      ]);
+
+      const W = 900;
+      const PAD = 48;
+      const innerW = W - PAD * 2;
+      const measureCanvas = document.createElement('canvas');
+      const mCtx = measureCanvas.getContext('2d');
+      mCtx.font = '32px sans-serif';
+
+      // Word-wrap post text
+      const wrapped = [];
+      (bodyText ? bodyText.split('\n') : []).forEach(para => {
+        let line = '';
+        para.split(/\s+/).forEach(w => {
+          const test = line ? `${line} ${w}` : w;
+          if (mCtx.measureText(test).width > innerW && line) {
+            wrapped.push(line);
+            line = w;
+          } else {
+            line = test;
+          }
+        });
+        if (line) wrapped.push(line);
+      });
+
+      const lineH = 44;
+      const textH = wrapped.length ? wrapped.length * lineH + 24 : 0;
+      let imgDrawH = 0;
+      if (postImg && postImg.width && postImg.height) {
+        imgDrawH = Math.min(760, Math.round((postImg.height / postImg.width) * innerW));
       }
+
+      const H = Math.max(320, 155 + textH + (imgDrawH ? imgDrawH + 28 : 0) + 64);
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      // White card background + top blue accent
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#0866ff';
+      ctx.fillRect(0, 0, W, 10);
+
+      // Author circular avatar
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(PAD + 34, 78, 34, 0, Math.PI * 2);
+      ctx.clip();
+      if (avImg) ctx.drawImage(avImg, PAD, 44, 68, 68);
+      else { ctx.fillStyle = '#0866ff'; ctx.fillRect(PAD, 44, 68, 68); }
+      ctx.restore();
+
+      // Author name & timestamp
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 30px sans-serif';
+      ctx.fillText(author, PAD + 86, 74);
+      ctx.fillStyle = '#64748b';
+      ctx.font = 'bold 22px sans-serif';
+      ctx.fillText(timeStr, PAD + 86, 104);
+
+      // Post body text
+      let curY = 155;
+      ctx.fillStyle = '#1e293b';
+      ctx.font = '32px sans-serif';
+      wrapped.forEach(ln => {
+        ctx.fillText(ln, PAD, curY);
+        curY += lineH;
+      });
+
+      // Post image
+      if (postImg && imgDrawH > 0) {
+        curY += 12;
+        ctx.drawImage(postImg, PAD, curY, innerW, imgDrawH);
+        curY += imgDrawH + 24;
+      }
+
+      // Clean footer
+      ctx.fillStyle = '#0866ff';
+      ctx.font = 'bold 21px sans-serif';
+      ctx.fillText('Shared via SA Feed', PAD, H - 24);
+
+      return await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
     }
 
-    // Enable Save, Reshare & To Story screenshot actions for picture/text posts; disable Save on video posts
+    // Enable Save button ONLY for picture posts (disable for video or text-only posts)
     const origOpenFs = window.openPostFullScreen;
     window.openPostFullScreen = async function(postId) {
       if (typeof origOpenFs === 'function') await origOpenFs(postId);
@@ -12784,17 +12860,15 @@
           saveBtn.disabled = true;
           saveBtn.style.opacity = '0.4';
           saveBtn.style.cursor = 'not-allowed';
-          saveBtn.title = hasVideo ? 'Save is disabled for video posts' : 'Available for picture posts only';
         } else {
           saveBtn.disabled = false;
           saveBtn.style.opacity = '1';
           saveBtn.style.cursor = 'pointer';
-          saveBtn.title = 'Save Picture Post';
         }
       }, 120);
     };
 
-    // 1. Save Picture Post Screenshot Directly to Device Gallery (Does not open Cloudinary tab)
+    // 1. Save Picture Post Screenshot Directly to Device Gallery
     window.saveFullScreenPicturePost = async function(btn) {
       const stage = document.getElementById('post-fs-stage');
       if (!stage || btn.disabled || stage.querySelector('video')) return;
@@ -12827,7 +12901,7 @@
       }
     };
 
-    // 2. Admin Reshare (to Feed) & Post to Story as a Clean Screenshot Image (Zero Page Refresh)
+    // 2. Admin Reshare & Post to Story as a Clean Screenshot (Zero Page Refresh)
     window.publishPostScreenshot = async function(target, btn) {
       const stage = document.getElementById('post-fs-stage');
       if (!stage || btn.disabled) return;
@@ -12871,7 +12945,6 @@
         });
         if (!res.ok) throw new Error('Upload failed');
 
-        // Silently update stories strip or feed posts in the background
         const html = await (await fetch(window.location.href)).text();
         const doc = new DOMParser().parseFromString(html, 'text/html');
         if (target === 'story') {
@@ -12887,25 +12960,50 @@
             const newestCard = doc.querySelector('[id^="post-"], .post-card');
             const firstCard = document.querySelector('[id^="post-"], .post-card');
             if (newestCard && firstCard && newestCard.id !== firstCard.id) {
-              firstCard.parentNode.insertBefore(newestCard, firstCard);
+            firstCard.parentNode.insertBefore(newestCard, firstCard);
             }
-          }
-        }
-
-        btn.style.background = '#16a34a';
-        btn.innerHTML = target === 'story' ? '<span>✅ In Story</span>' : '<span>✅ Reshared</span>';
-      } catch (e) {
-        btn.style.background = '#dc2626';
-        btn.innerHTML = '<span>Failed</span>';
-      } finally {
-        setTimeout(() => {
-          btn.style.background = origBg;
-          btn.innerHTML = origHtml;
-          btn.disabled = false;
-        }, 2000);
-      }
-    };
-  })();
+            }
+            }
+            btn.style.background = '#16a34a';
+            btn.innerHTML = target === 'story' ? '✅ In Story' : '✅ Reshared';
+            } catch (e) {
+            btn.style.background = '#dc2626';
+            btn.innerHTML = 'Failed';
+            } finally {
+            setTimeout(() => {
+            btn.style.background = origBg;
+            btn.innerHTML = origHtml;
+            btn.disabled = false;
+            }, 2000);
+            }
+            };
+            // 3. Three-Finger Swipe Down Gesture to Refresh Homepage
+            let threeFingerStartY = null;
+            let threeFingerTriggered = false;
+            document.addEventListener('touchstart', e => {
+            if (e.touches && e.touches.length === 3) {
+            threeFingerStartY = (e.touches[0].clientY + e.touches[1].clientY + e.touches[2].clientY) / 3;
+            threeFingerTriggered = false;
+            } else {
+            threeFingerStartY = null;
+            }
+            }, { passive: true });
+            document.addEventListener('touchmove', e => {
+            if (threeFingerStartY === null || threeFingerTriggered || !e.touches || e.touches.length !== 3) return;
+            const curY = (e.touches[0].clientY + e.touches[1].clientY + e.touches[2].clientY) / 3;
+            if (curY - threeFingerStartY > 95) {
+            threeFingerTriggered = true;
+            const toast = document.createElement('div');
+            toast.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#0866ff;color:#fff;padding:9px 18px;border-radius:20px;font-size:12.5px;font-weight:800;box-shadow:0 8px 24px rgba(8,102,255,0.4);z-index:10100;';
+            toast.innerText = '🔄 Refreshing SA Feed...';
+            document.body.appendChild(toast);
+            setTimeout(() => window.location.reload(), 250);
+            }
+            }, { passive: true });
+            document.addEventListener('touchend', () => {
+            threeFingerStartY = null;
+            }, { passive: true });
+            })();
 </script>
 
 
