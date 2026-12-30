@@ -3060,49 +3060,6 @@ def facebook_callback():
         flash('Could not complete Facebook login. Please try again or use your email/password.')
         return redirect(url_for('login'))
 
-@app.route('/privacy')
-def privacy_policy():
-    from flask import Response
-    admin_email = os.environ.get('OFFICIAL_ADMIN_EMAIL', 'support@safeed.app')
-    html = f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SA Feed — Privacy Policy &amp; Data Deletion</title>
-  <style>
-    body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; padding: 20px; line-height: 1.6; }}
-    .box {{ max-width: 680px; margin: 0 auto; background: #ffffff; padding: 24px; border-radius: 16px; box-shadow: 0 4px 16px rgba(15,23,42,0.08); }}
-    h1 {{ color: #0866ff; font-size: 22px; margin-top: 0; }}
-    h2 {{ color: #1e293b; font-size: 16px; margin-top: 20px; }}
-    p, li {{ font-size: 14px; color: #334155; }}
-  </style>
-</head>
-<body>
-  <div class="box">
-    <h1>SA Feed — Privacy Policy</h1>
-    <p><strong>Effective Date:</strong> December 2026</p>
-    <p>SA Feed ("we", "our", or "the App") respects your privacy. This policy explains how we collect, use, and protect your information when you use our community and Bible study platform.</p>
-
-    <h2>1. Information We Collect</h2>
-    <ul>
-      <li><strong>Account Information:</strong> Name, username, email address, and profile photo provided during registration or via Facebook Login.</li>
-      <li><strong>Community Content:</strong> Posts, stories, comments, testimonies, Bible study chat messages, and media files you choose to share.</li>
-      <li><strong>Optional Location:</strong> Approximate map coordinates only if you explicitly share your location on the community map.</li>
-    </ul>
-
-    <h2>2. How We Use Your Information</h2>
-    <p>We use your data strictly to operate your account, display community posts and Bible study discussions, process prayer/counselling requests, and verify optional badge upgrades.</p>
-
-    <h2>3. Data Sharing &amp; Security</h2>
-    <p>We never sell or rent your personal information to third parties. Media files are securely stored via encrypted cloud storage, and sessions are protected over HTTPS.</p>
-
-    <h2>4. User Data Deletion Instructions</h2>
-    <p>You may delete your own posts, stories, testimonies, and comments directly inside the app at any time. To request full deletion of your SA Feed account and all associated data (including Facebook Login data), contact us at <strong>{admin_email}</strong> with your registered username or email, and we will permanently delete your records within 48 hours.</p>
-  </div>
-</body>
-</html>"""
-    return Response(html, content_type='text/html')
 
 if __name__ == '__main__':
     from waitress import serve
