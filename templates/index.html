@@ -12842,12 +12842,16 @@
       }
 
       // 2. Measure exact card width (prevents any light gray bar on the right on mobile)
+            // 2. Measure exact card dimensions and enforce uniform 14px padding on all 4 sides
       const cardRect = card.getBoundingClientRect();
       const w = Math.round(cardRect.width) || card.offsetWidth || 340;
       const h = Math.round(cardRect.height) || card.offsetHeight || 480;
 
       const snap = card.cloneNode(true);
       snap.style.margin = '0';
+      snap.style.padding = '14px';
+      snap.style.border = 'none';
+      snap.style.borderRadius = '0';
       snap.style.boxShadow = 'none';
       snap.style.width = w + 'px';
       snap.style.maxWidth = w + 'px';
@@ -12868,7 +12872,7 @@
         }
       }));
 
-      // Convert inline SVG verified badge to a real <img> so html2canvas renders it crisply
+      // Convert inline SVG badge to a real <img> so html2canvas renders it crisply
       const badgeEl = snap.querySelector('.sa-top-left-verified');
       if (badgeEl) {
         const svgNs = ['http:/', 'www.w3.org', '2000', 'svg'].join('/');
@@ -12884,18 +12888,18 @@
         badgeEl.appendChild(bImg);
       }
 
-      // 3. Primary: True pixel-identical 2x DOM screenshot via html2canvas
+      // 3. Primary: Anchor at (0,0) with uniform padding so left and right edges are 100% even
       if (window.html2canvas) {
         const host = document.createElement('div');
-        host.style.cssText = `position:fixed;left:-9999px;top:0;width:${w}px;z-index:-1;background:#ffffff;overflow:hidden;`;
+        host.style.cssText = `position:fixed;left:0;top:0;width:${w}px;opacity:0;pointer-events:none;z-index:-1;background:#ffffff;overflow:hidden;`;
         host.appendChild(snap);
         document.body.appendChild(host);
         try {
           const canvas = await window.html2canvas(snap, {
             scale: 2,
             width: w,
-            x: 0,
             scrollX: 0,
+            scrollY: 0,
             useCORS: true,
             allowTaint: true,
             backgroundColor: '#ffffff',
@@ -12908,6 +12912,7 @@
           host.remove();
         }
       }
+
 
       // 4. Exact-Coordinate Canvas Fallback (Matches exact card width with zero right gray bar)
       const scale = 2;
