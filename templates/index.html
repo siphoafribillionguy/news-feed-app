@@ -12828,12 +12828,12 @@
     }
 
     // 100% Native HTML5 Canvas Screenshot Generator (Zero external CDN dependencies)
-           async function captureCleanPostBlob() {
+          async function captureCleanPostBlob() {
       const stage = document.getElementById('post-fs-stage');
       const card = stage?.firstElementChild;
       if (!card) return null;
 
-      // 1. Load html2canvas from valid CDN URLs
+      // 1. Load html2canvas from full library URLs
       if (!window.html2canvas) {
         const cdns = [
           'https://cloudflare.com',
@@ -12851,14 +12851,13 @@
         }
       }
 
-      // 2. Clone the exact full-screen card without altering text positions
+      // 2. Clone the exact full-screen card and inline all images to data URLs
       const w = Math.max(360, card.offsetWidth || 400);
       const snap = card.cloneNode(true);
       snap.style.margin = '0';
       snap.style.boxShadow = 'none';
       snap.style.width = w + 'px';
 
-      // Convert all post/avatar images to inline data URLs
       const origImgs = Array.from(card.querySelectorAll('img'));
       const snapImgs = Array.from(snap.querySelectorAll('img'));
       await Promise.all(snapImgs.map(async (im, i) => {
@@ -12872,7 +12871,7 @@
         }
       }));
 
-      // Convert the inline SVG verified badge into a real <img> so html2canvas renders it crisply at top-left
+      // Convert inline SVG badge to <img> so html2canvas renders it crisply
       const badgeEl = snap.querySelector('.sa-top-left-verified');
       if (badgeEl) {
         const badgeSvg = `<svg xmlns="http://w3.org" width="34" height="34" viewBox="0 0 24 24">
@@ -12887,7 +12886,7 @@
         badgeEl.appendChild(bImg);
       }
 
-      // 3. Render exact 1:1 DOM screenshot via html2canvas
+      // 3. Primary: True pixel-identical 2x DOM screenshot via html2canvas
       if (window.html2canvas) {
         const host = document.createElement('div');
         host.style.cssText = `position:fixed;left:-9999px;top:0;width:${w}px;z-index:-1;background:#ffffff;`;
@@ -12903,11 +12902,86 @@
           });
           const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
           if (blob && blob.size > 1500) return blob;
+        } catch (e) {
         } finally {
           host.remove();
         }
       }
-      return null;
+
+      // 4. Exact-Coordinate Canvas Fallback (Measures live DOM positions so nothing shifts)
+      const cardRect = card.getBoundingClientRect();
+      const scale = 2;
+      const out = document.createElement('canvas');
+      out.width = Math.max(360, Math.round(cardRect.width)) * scale;
+      out.height = Math.max(240, Math.round(cardRect.height)) * scale;
+      const ctx = out.getContext('2d');
+      ctx.scale(scale, scale);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, cardRect.width, cardRect.height);
+
+      // Draw every visible image at its exact (x, y, width, height) position
+      for (const im of origImgs) {
+        const r = im.getBoundingClientRect();
+        if (!r.width || !r.height) continue;
+        const loaded = await loadSafeImg(im.src);
+        if (!loaded) continue;
+        const x = r.left - cardRect.left;
+        const y = r.top - cardRect.top;
+        const isCircle = getComputedStyle(im).borderRadius.includes('50') || r.width <= 60;
+        ctx.save();
+        if (isCircle) {
+          ctx.beginPath();
+          ctx.arc(x + r.width / 2, y + r.height / 2, Math.min(r.width, r.height) / 2, 0, Math.PI * 2);
+          ctx.clip();
+        }
+        ctx.drawImage(loaded, x, y, r.width, r.height);
+        ctx.restore();
+      }
+
+      // Draw the scalloped verified badge at its exact top-left coordinate
+      const liveBadge = card.querySelector('.sa-top-left-verified');
+      if (liveBadge && typeof drawTwitterVerifiedBadge === 'function') {
+        const br = liveBadge.getBoundingClientRect();
+        drawTwitterVerifiedBadge(ctx, (br.left - cardRect.left) + br.width / 2, (br.top - cardRect.top) + br.height / 2, br.width / 2);
+      }
+
+      // Draw every text node at its exact measured Range coordinate & font
+      const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT, null);
+      let node;
+      while ((node = walker.nextNode())) {
+        const txt = node.nodeValue;
+        if (!txt || !txt.trim()) continue;
+        const parent = node.parentElement;
+        if (!parent || parent.closest('.sa-top-left-verified')) continue;
+        const cs = getComputedStyle(parent);
+        ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        ctx.fillStyle = cs.color || '#0f172a';
+        ctx.textBaseline = 'top';
+
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const rects = range.getClientRects();
+        if (rects.length <= 1) {
+          const tr = rects[0] || parent.getBoundingClientRect();
+          ctx.fillText(txt.trim(), tr.left - cardRect.left, tr.top - cardRect.top);
+        } else {
+          // Split multi-line wrapped text by word rects
+          let offset = 0;
+          txt.split(/(\s+)/).forEach(part => {
+            if (!part) return;
+            if (part.trim()) {
+              const wr = document.createRange();
+              wr.setStart(node, offset);
+              wr.setEnd(node, offset + part.length);
+              const b = wr.getBoundingClientRect();
+              if (b.width > 0) ctx.fillText(part, b.left - cardRect.left, b.top - cardRect.top);
+            }
+            offset += part.length;
+          });
+        }
+      }
+
+      return await new Promise(res => out.toBlob(res, 'image/png'));
     }
 
 
@@ -13074,6 +13148,31 @@
             threeFingerStartY = null;
             }, { passive: true });
             })();
+</script>
+<script>
+  (function() {
+    function enforceCircularStories() {
+      document.querySelectorAll('[onclick*="story" i], [id*="story" i], [class*="story" i], a[href*="story" i]').forEach(el => {
+        if (el.closest('.modal, .modal-bg, nav, header, #post-fs-modal, #verse-card-modal')) return;
+        const strip = el.parentElement;
+        if (strip && strip !== document.body && getComputedStyle(strip).display.includes('flex')) {
+          strip.style.alignItems = 'center';
+          strip.style.overflowY = 'hidden';
+        }
+        el.querySelectorAll('img').forEach(im => {
+          const w = im.clientWidth || im.offsetWidth || 52;
+          if (w > 110) return; // Skip full-screen story viewer media
+          im.style.cssText += ';width:52px !important;height:52px !important;min-width:52px !important;min-height:52px !important;max-width:52px !important;max-height:52px !important;aspect-ratio:1/1 !important;border-radius:50% !important;object-fit:cover !important;flex-shrink:0 !important;';
+          const wrap = im.closest('.sa-ver-wrap');
+          if (wrap) {
+            wrap.style.cssText += ';width:52px !important;height:52px !important;aspect-ratio:1/1 !important;flex-shrink:0 !important;align-self:center !important;';
+          }
+        });
+      });
+    }
+    document.addEventListener('DOMContentLoaded', enforceCircularStories);
+    new MutationObserver(enforceCircularStories).observe(document.body, { childList: true, subtree: true });
+  })();
 </script>
 
 
