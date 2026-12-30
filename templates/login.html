@@ -98,7 +98,23 @@
             <button type="submit" class="btn-login">Log In</button>
         </form>
         <div style="margin: 14px 0; text-align: center; color: #65676b; font-size: 13px;">or</div>
-        
+        <!-- Divider -->
+        <div style="display: flex; align-items: center; gap: 10px; margin: 14px 0;">
+          <div style="flex: 1; height: 1px; background: #e2e8f0;"></div>
+          <span style="font-size: 11.5px; font-weight: 800; color: #64748b; text-transform: uppercase;">or</span>
+          <div style="flex: 1; height: 1px; background: #e2e8f0;"></div>
+        </div>
+
+        <!-- Iconable Continue with Facebook Button -->
+        <a href="{{ url_for('facebook_login') }}" style="display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; box-sizing: border-box; padding: 11px 16px; border-radius: 14px; background: #1877F2; color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 800; box-shadow: 0 3px 0 #0d53b5, 0 6px 14px rgba(24, 119, 242, 0.28); transition: transform 0.12s ease;">
+          <span style="width: 22px; height: 22px; border-radius: 50%; background: #ffffff; color: #1877F2; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M15.12 5.32H17V2.14A26.11 26.11 0 0 0 14.26 2c-2.72 0-4.58 1.66-4.58 4.7v2.62H6.61v3.56h3.07V22h3.68v-9.12h3.06l.46-3.56h-3.52V7.05c0-1.05.29-1.73 1.76-1.73z"/>
+            </svg>
+          </span>
+          <span>Continue with Facebook</span>
+        </a>
+
         <div style="display: flex; align-items: center; justify-content: center; gap: 14px; margin: 12px 0;">
         <!-- Icon-Only Google Sign-In -->
         <a href="{{ url_for('login_google') }}" title="Continue with Google" aria-label="Continue with Google" style="width: 44px; height: 44px; border-radius: 50%; background: #ffffff; border: 1.5px solid #dadce0; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; box-shadow: 0 2px 6px rgba(0,0,0,0.06);">
