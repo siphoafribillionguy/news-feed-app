@@ -2766,7 +2766,7 @@ def devotion_deep_link(dev_id):
     if current_user.is_authenticated:
         return redirect(url_for('feed', devotion=dev_id))
     session['pending_devotion'] = dev_id
-    flash('Please log in or sign up first to play this Morning Devotion.')
+    flash("Please log in or sign up first to view Today's Devotions.")
     return redirect(url_for('login'))
 
 @app.before_request
