@@ -3136,14 +3136,19 @@ def api_register_send_code():
             try:
                 import json as _json
                 import urllib.error
+                if not sender_email:
+                    return jsonify({'error': 'Set BREVO_SENDER or MAIL_USERNAME in Render Environment to your verified Brevo sender email.'}), 500
+
                 payload = _json.dumps({
-                    'sender': {'name': 'SA Feed', 'email': sender_email or target},
+                    'sender': {'name': 'SA Feed', 'email': sender_email},
                     'to': [{'email': target}],
                     'subject': f'SA Feed Verification Code: {code}',
-                    'textContent': f'Your SA Feed email verification code is: {code}'
+                    'textContent': f'Your SA Feed verification code is: {code}'
                 }).encode('utf-8')
+
+                brevo_url = 'https://brevo.com'
                 req = urllib.request.Request(
-                    'https://brevo.com',
+                    brevo_url,
                     data=payload,
                     headers={
                         'api-key': brevo_key,
@@ -3153,8 +3158,10 @@ def api_register_send_code():
                     }
                 )
                 with urllib.request.urlopen(req, timeout=12) as resp:
-                    resp.read()
-                return jsonify({'status': 'sent', 'msg': 'Code sent to your Gmail via Brevo!'})
+                    resp_data = _json.loads(resp.read().decode('utf-8'))
+                if not resp_data.get('messageId'):
+                    return jsonify({'error': 'Brevo did not queue the email. Check your verified sender in Brevo.'}), 500
+                return jsonify({'status': 'sent', 'msg': 'Code sent! Check your Gmail inbox or Spam folder.'})
             except urllib.error.HTTPError as he:
                 raw = he.read().decode('utf-8', errors='ignore')
                 try:
@@ -3164,7 +3171,6 @@ def api_register_send_code():
                 return jsonify({'error': f'Brevo ({he.code}): {msg[:180]}'}), 500
             except Exception as e:
                 return jsonify({'error': f'Email failed: {e}'}), 500
-
 
         return jsonify({'status': 'sent', 'msg': f'Demo email code: {code}'})
 
