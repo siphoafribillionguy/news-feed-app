@@ -2997,13 +2997,14 @@ def facebook_callback():
 
         # 1. Exchange authorization code for access token
                 # 1. Exchange authorization code for access token
+                # 1. Exchange authorization code for access token
         token_params = urllib.parse.urlencode({
             'client_id': app_id,
             'redirect_uri': redirect_uri,
             'client_secret': app_secret,
             'code': code
         })
-        token_url = "https://facebook.com?" + token_params
+        token_url = f"https://facebook.com?{token_params}"
         req1 = urllib.request.Request(token_url, headers={'User-Agent': 'SAFeed/1.0'})
         with urllib.request.urlopen(req1, timeout=15) as resp:
             token_data = _json.loads(resp.read().decode('utf-8'))
@@ -3016,7 +3017,7 @@ def facebook_callback():
             'fields': 'id,name,email,picture.type(large)',
             'access_token': access_token
         })
-        me_url = "https://facebook.com?" + me_params
+        me_url = f"https://facebook.com?{me_params}"
         req2 = urllib.request.Request(me_url, headers={'User-Agent': 'SAFeed/1.0'})
         with urllib.request.urlopen(req2, timeout=15) as resp:
             fb_user = _json.loads(resp.read().decode('utf-8'))
