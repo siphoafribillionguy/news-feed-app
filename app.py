@@ -3148,17 +3148,23 @@ def api_register_send_code():
                     headers={
                         'api-key': brevo_key,
                         'Content-Type': 'application/json',
-                        'Accept': 'application/json'
+                        'Accept': 'application/json',
+                        'User-Agent': 'SAFeed/1.0'
                     }
                 )
                 with urllib.request.urlopen(req, timeout=12) as resp:
                     resp.read()
                 return jsonify({'status': 'sent', 'msg': 'Code sent to your Gmail via Brevo!'})
             except urllib.error.HTTPError as he:
-                err_txt = he.read().decode('utf-8', errors='ignore')[:160]
-                return jsonify({'error': f'Brevo error ({he.code}): {err_txt}'}), 500
+                raw = he.read().decode('utf-8', errors='ignore')
+                try:
+                    msg = _json.loads(raw).get('message') or raw
+                except Exception:
+                    msg = raw
+                return jsonify({'error': f'Brevo ({he.code}): {msg[:180]}'}), 500
             except Exception as e:
                 return jsonify({'error': f'Email failed: {e}'}), 500
+
 
         return jsonify({'status': 'sent', 'msg': f'Demo email code: {code}'})
 
