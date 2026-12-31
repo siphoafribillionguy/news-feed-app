@@ -3146,7 +3146,9 @@ def api_register_send_code():
                     'textContent': f'Your SA Feed verification code is: {code}'
                 }).encode('utf-8')
 
-                brevo_url = urllib.parse.urlunparse(('https', 'https://brevo.com', '/v3/smtp/email', '', '', ''))
+                #brevo_url = urllib.parse.urlunparse(('https', 'https://brevo.com', '/v3/smtp/email', '', '', ''))
+                brevo_url = 'https://brevo.com'
+
                 req = urllib.request.Request(
                     brevo_url,
                     data=payload,
