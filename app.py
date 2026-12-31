@@ -2968,8 +2968,10 @@ def facebook_login():
 
 @app.route('/auth/facebook/callback')
 def facebook_callback():
+    import datetime
     import json as _json
     import secrets
+    import urllib.error
     import urllib.parse
     import urllib.request
     from flask import session
@@ -2980,7 +2982,7 @@ def facebook_callback():
     app_secret = os.environ.get('FACEBOOK_APP_SECRET', '').strip()
 
     if request.args.get('error'):
-        flash('Facebook login was cancelled.')
+        flash(f"Facebook login cancelled: {request.args.get('error_description', '')}")
         return redirect(url_for('login'))
 
     code = (request.args.get('code') or '').strip()
@@ -2993,7 +2995,7 @@ def facebook_callback():
     try:
         redirect_uri = _public_callback_url('facebook_callback')
 
-        # 1. Exchange authorization code for access token (Replace old token urlopen block)
+        # 1. Exchange authorization code for access token
         token_params = urllib.parse.urlencode({
             'client_id': app_id,
             'redirect_uri': redirect_uri,
@@ -3001,67 +3003,71 @@ def facebook_callback():
             'code': code
         })
         token_url = "https://facebook.com?" + token_params
-        with urllib.request.urlopen(token_url, timeout=12) as resp:
+        req1 = urllib.request.Request(token_url, headers={'User-Agent': 'SAFeed/1.0'})
+        with urllib.request.urlopen(req1, timeout=15) as resp:
             token_data = _json.loads(resp.read().decode('utf-8'))
         access_token = token_data.get('access_token')
         if not access_token:
-            raise ValueError('No access token returned')
+            raise ValueError('No access token returned from Facebook')
 
-        # 2. Fetch user's Facebook profile & high-res avatar (Replace old profile urlopen block)
+        # 2. Fetch user's Facebook profile & high-res avatar
         me_params = urllib.parse.urlencode({
             'fields': 'id,name,email,picture.type(large)',
             'access_token': access_token
         })
         me_url = "https://facebook.com?" + me_params
-        with urllib.request.urlopen(me_url, timeout=12) as resp:
+        req2 = urllib.request.Request(me_url, headers={'User-Agent': 'SAFeed/1.0'})
+        with urllib.request.urlopen(req2, timeout=15) as resp:
             fb_user = _json.loads(resp.read().decode('utf-8'))
-
-
 
         fb_id = str(fb_user.get('id') or '').strip()
         fb_name = (fb_user.get('name') or 'Member').strip()
         fb_email = (fb_user.get('email') or f"fb_{fb_id}@safeed.local").strip().lower()
         fb_pic = (((fb_user.get('picture') or {}).get('data') or {}).get('url') or '/static/icon-192.png').strip()
 
-        # 3. Find existing user by facebook_id or email, or create a new member account
-        row = db.session.execute(
-            db.text("SELECT id FROM users WHERE facebook_id = :fid OR LOWER(email) = :em LIMIT 1"),
-            {'fid': fb_id, 'em': fb_email}
-        ).first()
+        # 3. Find existing user or create via ORM User model (populates all column defaults)
+        user_obj = User.query.filter((User.facebook_id == fb_id) | (db.func.lower(User.email) == fb_email)).first()
 
-        if row:
-            user_id = row[0]
-            db.session.execute(
-                db.text("UPDATE users SET facebook_id = :fid, avatar_url = COALESCE(NULLIF(avatar_url, ''), :pic) WHERE id = :uid"),
-                {'fid': fb_id, 'pic': fb_pic, 'uid': user_id}
-            )
+        if user_obj:
+            user_obj.facebook_id = fb_id
+            if not user_obj.avatar_url or 'icon-192' in user_obj.avatar_url:
+                user_obj.avatar_url = fb_pic
             db.session.commit()
         else:
-            # Ensure unique username
             base_uname = fb_name[:28] or f"Member_{fb_id[:6]}"
             uname = base_uname
             suffix = 1
-            while db.session.execute(db.text("SELECT id FROM users WHERE LOWER(username) = :u"), {'u': uname.lower()}).first():
+            while User.query.filter(db.func.lower(User.username) == uname.lower()).first():
                 uname = f"{base_uname[:24]}_{suffix}"
                 suffix += 1
 
-            pw_hash = generate_password_hash(secrets.token_urlsafe(24))
-            db.session.execute(
-                db.text("INSERT INTO users (username, email, password_hash, avatar_url, facebook_id) VALUES (:u, :em, :pw, :pic, :fid)"),
-                {'u': uname, 'em': fb_email, 'pw': pw_hash, 'pic': fb_pic, 'fid': fb_id}
+            user_obj = User(
+                username=uname,
+                email=fb_email,
+                password_hash=generate_password_hash(secrets.token_urlsafe(24)),
+                avatar_url=fb_pic,
+                facebook_id=fb_id
             )
-            db.session.commit()
-            user_id = db.session.execute(db.text("SELECT id FROM users WHERE facebook_id = :fid"), {'fid': fb_id}).scalar()
+            if hasattr(user_obj, 'email_verified'):
+                user_obj.email_verified = True
+            if hasattr(user_obj, 'created_at') and not user_obj.created_at:
+                user_obj.created_at = datetime.datetime.utcnow()
 
-        user_obj = db.session.get(User, user_id)
-        if not user_obj:
-            raise ValueError('Could not load user account')
+            db.session.add(user_obj)
+            db.session.commit()
 
         login_user(user_obj, remember=True)
         return redirect(url_for('feed'))
-    except Exception:
+    except urllib.error.HTTPError as he:
         db.session.rollback()
-        flash('Could not complete Facebook login. Please try again or use your email/password.')
+        err_body = he.read().decode('utf-8', errors='ignore')[:180]
+        app.logger.error(f"Facebook OAuth HTTPError: {err_body}")
+        flash(f"Facebook login error ({he.code}): {err_body}")
+        return redirect(url_for('login'))
+    except Exception as e:
+        db.session.rollback()
+        app.logger.error(f"Facebook OAuth Exception: {e}")
+        flash(f"Could not complete Facebook login: {e}")
         return redirect(url_for('login'))
 
 with app.app_context():
