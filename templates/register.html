@@ -419,7 +419,7 @@
   };
 
 
-    window.submitCompleteRegistration = async function() {
+      window.submitCompleteRegistration = async function() {
     window.saveRegState();
     const s = window.saReg, msgBox = document.getElementById('reg-modal-msg'), btn = document.getElementById('reg-finish-btn');
     btn.disabled = true; btn.innerText = 'Creating Account...';
@@ -429,23 +429,35 @@
     });
     const out = await r.json();
     if (r.ok && out.redirect) {
-      try {
-        if (window.PasswordCredential && navigator.credentials) {
-          const cred = new PasswordCredential({
-            id: s.username,
-            password: s.password,
-            name: `${s.fname.trim()} ${s.lname.trim()}`.trim() || s.username
-          });
-          await navigator.credentials.store(cred);
-        }
-        sessionStorage.removeItem(window.saStateKey);
-      } catch (e) {}
+      const saveChk = document.querySelector('input[type="checkbox"]');
+      if (saveChk && saveChk.checked) {
+        const fullName = `${s.fname.trim()} ${s.lname.trim()}`.trim() || s.username;
+        const acct = { username: s.username, name: fullName, email: s.email.trim(), password: s.password, avatar: '/static/icon-192.png', avatar_url: '/static/icon-192.png' };
+        // Save to device storage keys used by login.html quick-login cards
+        ['sa_saved_accounts', 'saved_accounts', 'savedAccounts'].forEach(key => {
+          try {
+            const list = JSON.parse(localStorage.getItem(key) || '[]');
+            if (Array.isArray(list)) {
+              const filtered = list.filter(a => (a.username || '').toLowerCase() !== s.username.toLowerCase());
+              filtered.unshift(acct);
+              localStorage.setItem(key, JSON.stringify(filtered));
+            }
+          } catch (e) {}
+        });
+        try {
+          if (window.PasswordCredential && navigator.credentials) {
+            await navigator.credentials.store(new PasswordCredential({ id: s.username, password: s.password, name: fullName }));
+          }
+        } catch (e) {}
+      }
+      try { sessionStorage.removeItem(window.saStateKey); } catch (e) {}
       window.location.href = out.redirect;
     } else {
       msgBox.innerText = out.error || 'Verification failed.';
       btn.disabled = false; btn.innerText = '✅ Verify & Create Account';
     }
   };
+
 
 
   window.closeRegModalExplicit = function() {
