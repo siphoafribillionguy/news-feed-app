@@ -271,6 +271,33 @@
     });
   });
 </script>
+<script>
+  (function() {
+    try {
+      const regSaved = JSON.parse(localStorage.getItem('sa_device_accounts') || '[]');
+      if (!Array.isArray(regSaved) || !regSaved.length) return;
+
+      // Sync into any existing localStorage saved-accounts key used by login.html
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key || key === 'sa_device_accounts') continue;
+        if (/account|saved|user|login/i.test(key)) {
+          try {
+            const existing = JSON.parse(localStorage.getItem(key) || 'null');
+            if (Array.isArray(existing)) {
+              regSaved.forEach(acc => {
+                if (!existing.some(e => (e.username || e.email || '').toLowerCase() === acc.username.toLowerCase())) {
+                  existing.unshift(acc);
+                }
+              });
+              localStorage.setItem(key, JSON.stringify(existing));
+            }
+          } catch (e) {}
+        }
+      }
+    } catch (e) {}
+  })();
+</script>
 
 </body>
 </html>
