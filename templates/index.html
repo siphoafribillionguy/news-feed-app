@@ -2089,40 +2089,36 @@
               </button>
             </div>
           </div>
-            {% if current_user.is_authenticated %}
+
+
+          {% if current_user.is_authenticated %}
   {% set saved_em = current_user.contact_email or current_user.email or '' %}
-  {% set saved_ph = current_user.phone or '' %}
-  {% set has_gmail_or_saved = (saved_em != '') %}
+  {% set saved_ph = current_user.phone or current_user.phone_number or '' %}
   <div id="settings-contact-box" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px; margin-bottom: 10px; width: 100%; box-sizing: border-box;">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; width: 100%;">
       <span style="font-size: 12px; font-weight: 800; color: {{ '#166534' if (saved_em and saved_ph) else '#0369a1' }};">
-        {{ '🛡️ Verified Contact Details' if (saved_em and saved_ph) else ('📧 Email Linked — Register Phone' if saved_em else '📱 Contact & Verification') }}
+        {{ '🛡️ Verified Contact Details' if (saved_em and saved_ph) else '📱 Contact & Verification' }}
       </span>
-      {% if has_gmail_or_saved %}
-      <button type="button" id="btn-unlock-contact" onclick="unlockContactInputs()" style="background: #e2e8f0; color: #0f172a; border: none; border-radius: 8px; padding: 5px 12px; font-size: 11.5px; font-weight: 800; cursor: pointer;">🔐 Edit</button>
-      {% endif %}
+      <button type="button" id="btn-unlock-contact" onclick="unlockContactInputs()" style="background: #0866ff; color: #ffffff; border: none; border-radius: 8px; padding: 5px 12px; font-size: 11.5px; font-weight: 800; cursor: pointer;">🔐 Edit</button>
     </div>
 
     <div style="display: flex; flex-direction: column; gap: 6px;">
-      <input type="email" id="reg-email-input" value="{{ saved_em }}" data-orig="{{ saved_em }}" oninput="checkSettingsContactAvailability()" {{ 'readonly' if has_gmail_or_saved else '' }} placeholder="Email (Gmail, Outlook, etc.)..." style="width: 100%; min-width: 0; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12.5px; background: {{ '#eef2f6' if has_gmail_or_saved else '#ffffff' }}; color: #0f172a; box-sizing: border-box;">
-      <input type="tel" id="reg-phone-input" value="{{ saved_ph }}" data-orig="{{ saved_ph }}" oninput="checkSettingsContactAvailability()" {{ 'readonly' if (saved_em and saved_ph) else '' }} placeholder="Phone (e.g. +265997154894)..." style="width: 100%; min-width: 0; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12.5px; background: {{ '#eef2f6' if (saved_em and saved_ph) else '#ffffff' }}; color: #0f172a; box-sizing: border-box;">
+      <input type="email" id="reg-email-input" value="{{ saved_em }}" data-orig="{{ saved_em }}" readonly oninput="onSettingsInputChanged('email')" placeholder="Email (Gmail, Outlook, etc.)..." style="width: 100%; min-width: 0; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12.5px; background: #eef2f6; color: #0f172a; box-sizing: border-box;">
+      <input type="tel" id="reg-phone-input" value="{{ saved_ph }}" data-orig="{{ saved_ph }}" readonly oninput="onSettingsInputChanged('phone')" placeholder="Phone (e.g. +265997154894)..." style="width: 100%; min-width: 0; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12.5px; background: #eef2f6; color: #0f172a; box-sizing: border-box;">
 
-      <!-- Verification Controls -->
-      <div id="contact-verify-controls" style="display: {{ 'none' if (saved_em and saved_ph) else 'flex' }}; flex-direction: column; gap: 6px; margin-top: 2px;">
+      <!-- Verification Controls (Hidden until user clicks Edit) -->
+      <div id="contact-verify-controls" style="display: none; flex-direction: column; gap: 6px; margin-top: 2px;">
         <div style="display: flex; gap: 6px; flex-wrap: wrap;">
           <select id="reg-verify-channel" onchange="checkSettingsContactAvailability()" style="flex: 1; min-width: 135px; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12px; font-weight: 700; background: #fff;">
-            <option value="email" {{ 'selected' if not saved_em else '' }}>✉️ Verify via Email Code</option>
-            <option value="sms" {{ 'selected' if saved_em else '' }}>💬 Verify via Text Code</option>
+            <option value="email">✉️ Verify via Email Code</option>
+            <option value="sms">💬 Verify via Text Code</option>
             <option value="whatsapp">📞 Verify via WhatsApp</option>
           </select>
-
-          <!-- Hidden until typed email/phone is confirmed not taken by another user -->
           <button type="button" id="btn-send-otp" onclick="sendContactVerificationCode()" style="display: none; background: #0866ff; color: #fff; border: none; border-radius: 10px; padding: 7px 14px; font-size: 12px; font-weight: 800; cursor: pointer;">Send Code</button>
         </div>
 
         <div id="otp-verify-row" style="display: none; gap: 6px; align-items: center; flex-wrap: wrap; width: 100%;">
           <input type="text" id="reg-otp-input" oninput="checkContactOtpMatch()" maxlength="6" inputmode="numeric" placeholder="Enter 6-digit code" style="flex: 1; min-width: 110px; padding: 7px 10px; border: 1.5px solid #0866ff; border-radius: 10px; font-size: 13px; font-weight: 800; letter-spacing: 2px; text-align: center;">
-          <!-- Save button stays hidden until 6-digit code matches -->
           <button type="button" id="btn-save-verified-contact" onclick="verifyAndSaveContactCode()" style="display: none; flex-shrink: 0; background: #16a34a; color: #fff; border: none; border-radius: 10px; padding: 7px 14px; font-size: 12px; font-weight: 800; cursor: pointer;">✅ Save</button>
         </div>
       </div>
@@ -2131,6 +2127,7 @@
     </div>
   </div>
 {% endif %}
+
 
           
 
@@ -10013,14 +10010,31 @@
       } catch (e) {}
     }
 
-    window.unlockContactInputs = function() {
-      ['reg-email-input', 'reg-phone-input'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) { el.removeAttribute('readonly'); el.style.background = '#ffffff'; }
+        window.unlockContactInputs = function() {
+      const em = document.getElementById('reg-email-input');
+      const ph = document.getElementById('reg-phone-input');
+      [em, ph].forEach(el => {
+        if (el) {
+          el.readOnly = false;
+          el.removeAttribute('readonly');
+          el.style.background = '#ffffff';
+          el.style.borderColor = '#0866ff';
+        }
       });
       const ctrl = document.getElementById('contact-verify-controls');
       if (ctrl) ctrl.style.display = 'flex';
       saveSettingsDraft(true);
+      // Focus phone input if email is already filled, otherwise focus email
+      if (em && em.value.trim() && ph) ph.focus();
+      else if (em) em.focus();
+    };
+
+    window.onSettingsInputChanged = function(editedField) {
+      const chSel = document.getElementById('reg-verify-channel');
+      if (chSel) {
+        if (editedField === 'email') chSel.value = 'email';
+        else if (editedField === 'phone' && chSel.value === 'email') chSel.value = 'sms';
+      }
       window.checkSettingsContactAvailability();
     };
 
@@ -10045,27 +10059,39 @@
         setContactMsg('', '');
         return;
       }
-      if ((fType === 'email' && !val.includes('@')) || (fType === 'phone' && val.replace(/\D/g, '').length < 9)) {
-        setContactMsg('', '');
+      if (fType === 'email' && (!val.includes('@') || !val.split('@')[1]?.includes('.'))) {
+        setContactMsg('Type a complete email address...', '#64748b');
+        return;
+      }
+      if (fType === 'phone' && val.replace(/\D/g, '').length < 9) {
+        setContactMsg('Enter at least 9 digits (e.g. +265...)', '#64748b');
         return;
       }
 
       setContactMsg(`Checking if ${fType} is available...`, '#64748b');
       chkTimer = setTimeout(async () => {
-        const res = await fetch('/api/settings/check-contact', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
-          body: JSON.stringify({ field: fType, value: val })
-        });
-        const d = await res.json();
-        if (d.available) {
-          setContactMsg(`✅ ${fType === 'email' ? 'Email' : 'Phone'} is available`, '#16a34a');
-          sendBtn.style.display = 'inline-block';
-        } else {
-          setContactMsg(d.error || 'Already taken by another user', '#dc2626');
+        try {
+          const res = await fetch('/api/settings/check-contact', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+            body: JSON.stringify({ field: fType, value: val })
+          });
+          if (!res.ok) throw new Error(`Check failed (${res.status})`);
+          const d = await res.json();
+          if (d.available) {
+            setContactMsg(`✅ ${fType === 'email' ? 'Email' : 'Phone'} is available`, '#16a34a');
+            sendBtn.style.display = 'inline-block';
+          } else {
+            setContactMsg(d.error || 'Already taken by another user', '#dc2626');
+          }
+        } catch (err) {
+          setContactMsg('Could not check availability. Try again.', '#dc2626');
         }
-      }, 350);
+      }, 300);
     };
+
+
+    
 
     window.sendContactVerificationCode = async function() {
       const ch = document.getElementById('reg-verify-channel')?.value || 'email';
@@ -10162,6 +10188,32 @@
         if (ctrl && ctrl.style.display !== 'none') saveSettingsDraft(true);
       }
     });
+
+        // Track whether the user is currently editing/verifying contact details
+    window.isSaSettingsActive = function() {
+      const ctrl = document.getElementById('contact-verify-controls');
+      const draft = sessionStorage.getItem(SET_KEY);
+      return (ctrl && ctrl.style.display !== 'none') || !!draft;
+    };
+
+    // Prevent browser back/forward cache or visibility scripts from reloading while verifying
+    window.addEventListener('pageshow', e => {
+      if (e.persisted && window.isSaSettingsActive()) {
+        e.stopImmediatePropagation();
+      }
+    }, true);
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        if (window.isSaSettingsActive()) saveSettingsDraft(true);
+      } else if (document.visibilityState === 'visible' && window.isSaSettingsActive()) {
+        // Keep user right at the 6-digit code box when returning from Gmail or WhatsApp
+        const box = document.getElementById('settings-contact-box');
+        const otpInp = document.getElementById('reg-otp-input');
+        if (box) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (otpInp && otpInp.offsetParent !== null) otpInp.focus();
+      }
+    }, true);
 
         // Restore open Settings verification state ONLY if an active edit/OTP session exists
     document.addEventListener('DOMContentLoaded', () => {
@@ -10653,6 +10705,8 @@
 
         function goToLatestPost() {
           sessionStorage.setItem('saScrollLatest', '1');
+          if (window.isSaSettingsActive && window.isSaSettingsActive()) return;
+
           location.reload();
         }
 
