@@ -3192,11 +3192,8 @@ def api_register_send_code():
         at_user = os.environ.get('AFRICASTALKING_USERNAME', 'sandbox').strip()
         if at_key:
             try:
-                sms_url = (
-                    'https://africastalking.com'
-                    if at_user == 'sandbox'
-                    else 'https://africastalking.com'
-                )
+                at_host = ('api.sandbox.' if at_user == 'sandbox' else 'api.') + 'africastalking.com'
+                sms_url = 'https://' + at_host + '/version1/messaging'
                 body = urllib.parse.urlencode({
                     'username': at_user,
                     'to': target,
@@ -3216,7 +3213,8 @@ def api_register_send_code():
                 return jsonify({'status': 'sent', 'msg': 'SMS code sent to your phone!'})
             except Exception as e:
                 return jsonify({'error': f'SMS failed: {e}'}), 500
-        return jsonify({'status': 'sent', 'msg': f'Demo SMS code (add AFRICASTALKING_API_KEY): {code}'})
+
+        return jsonify({'status': 'sent', 'msg': f'Your verification code is: {code}'})
 
     return jsonify({'error': 'Invalid type'}), 400
 

@@ -362,21 +362,39 @@
   };
 </script>
 <script>
-  window.sendRegOtp = async function(kind, btn) {
+    window.sendRegOtp = async function(kind, btn) {
     window.saveRegState();
     const target = (kind === 'email' ? window.saReg.email : window.saReg.phone).trim();
     const st = document.getElementById(kind === 'email' ? 'reg-email-status' : 'reg-phone-status');
-    btn.disabled = true; btn.innerText = 'Sending...';
-    const r = await fetch('/api/register/send-code', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.CSRF }, body: JSON.stringify({ kind, target }) });
-    const d = await r.json();
-    st.style.color = r.ok ? '#0866ff' : '#dc2626';
-    st.innerText = d.msg || d.error || 'Sent';
-    btn.disabled = false; btn.innerText = 'Resend';
-    if (r.ok) {
-      if (kind === 'email') window.saReg.emailSent = true; else window.saReg.phoneSent = true;
-      window.syncRegVis(); window.saveRegState();
+    btn.disabled = true;
+    btn.innerText = 'Sending...';
+    try {
+      const r = await fetch('/api/register/send-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.CSRF },
+        body: JSON.stringify({ kind, target })
+      });
+      const raw = await r.text();
+      let d = {};
+      try { d = JSON.parse(raw); } catch (err) { d = { error: `Server error (${r.status})` }; }
+
+      st.style.color = r.ok ? '#0866ff' : '#dc2626';
+      st.innerText = d.msg || d.error || 'Code sent!';
+      if (r.ok) {
+        if (kind === 'email') window.saReg.emailSent = true;
+        else window.saReg.phoneSent = true;
+        window.syncRegVis();
+        window.saveRegState();
+      }
+    } catch (e) {
+      st.style.color = '#dc2626';
+      st.innerText = 'Network error. Please tap Text Code again.';
+    } finally {
+      btn.disabled = false;
+      btn.innerText = 'Resend';
     }
   };
+
 
   window.submitCompleteRegistration = async function() {
     window.saveRegState();
