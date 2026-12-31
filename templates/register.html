@@ -132,100 +132,213 @@
   });
 </script>
 <!-- Modernized Registration Details & OTP Verification Modal -->
-<div id="reg-details-modal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.72);backdrop-filter:blur(6px);z-index:9999;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;">
-  <div style="width:100%;max-width:420px;max-height:92dvh;overflow-y:auto;background:#ffffff;border-radius:22px;padding:18px;box-sizing:border-box;box-shadow:0 20px 45px rgba(15,23,42,0.28);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+<style>
+  @keyframes saSheetUp { from { transform: translateY(24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .sa-reg-slider {
+    display: flex; gap: 6px; overflow-x: auto; scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch; padding: 4px 2px 6px; scrollbar-width: none;
+  }
+  .sa-reg-slider::-webkit-scrollbar { display: none; }
+  .sa-slide-pill {
+    flex: 0 0 auto; scroll-snap-align: center; padding: 7px 13px; border-radius: 12px;
+    border: 1.5px solid #e2e8f0; background: #f8fafc; color: #334155;
+    font-size: 12.5px; font-weight: 800; cursor: pointer; transition: all 0.15s ease;
+  }
+  .sa-slide-pill.active {
+    background: #0866ff; color: #ffffff; border-color: #0866ff;
+    box-shadow: 0 4px 10px rgba(8, 102, 255, 0.28); transform: scale(1.04);
+  }
+  .sa-mod-inp {
+    width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1.5px solid #cbd5e1;
+    border-radius: 13px; font-size: 13px; background: #ffffff; color: #0f172a; outline: none;
+  }
+  .sa-mod-inp:focus { border-color: #0866ff; box-shadow: 0 0 0 3px rgba(8, 102, 255, 0.12); }
+</style>
+
+<!-- Modern Mobile Registration & OTP Verification Modal -->
+<div id="reg-details-modal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.75);backdrop-filter:blur(8px);z-index:9999;align-items:flex-end;justify-content:center;padding:10px;box-sizing:border-box;">
+  <div style="width:100%;max-width:430px;max-height:92dvh;overflow-y:auto;background:#ffffff;border-radius:24px;padding:16px;box-sizing:border-box;box-shadow:0 20px 50px rgba(15,23,42,0.35);animation:saSheetUp 0.22s ease;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+    
+    <!-- Header -->
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-      <div style="display:flex;align-items:center;gap:8px;">
-        <span style="width:32px;height:32px;border-radius:10px;background:#e7f3ff;color:#0866ff;display:inline-flex;align-items:center;justify-content:center;">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <div style="display:flex;align-items:center;gap:9px;">
+        <span style="width:34px;height:34px;border-radius:12px;background:linear-gradient(135deg,#0866ff,#38bdf8);color:#fff;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
         </span>
         <div>
           <div style="font-size:15px;font-weight:800;color:#0f172a;">Complete Your Profile</div>
-          <div style="font-size:11px;color:#64748b;font-weight:600;">Verify your details to finish creating your account</div>
+          <div style="font-size:11px;color:#64748b;font-weight:600;">Verify email &amp; phone to finish sign up</div>
         </div>
       </div>
-      <button type="button" onclick="document.getElementById('reg-details-modal').style.display='none'" style="width:30px;height:30px;border-radius:50%;border:none;background:#f1f5f9;color:#475569;font-weight:900;cursor:pointer;">✕</button>
+      <button type="button" onclick="closeRegModalExplicit()" style="width:30px;height:30px;border-radius:50%;border:none;background:#f1f5f9;color:#475569;font-weight:900;cursor:pointer;">✕</button>
     </div>
 
-    <!-- First Name & Last Name -->
-    <div style="display:flex;gap:8px;margin-bottom:10px;">
-      <div style="flex:1;position:relative;">
-        <span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#0866ff;">👤</span>
-        <input type="text" id="reg-fname" placeholder="First Name" style="width:100%;box-sizing:border-box;padding:9px 10px 9px 32px;border:1.5px solid #cbd5e1;border-radius:12px;font-size:13px;outline:none;">
+    <!-- First & Last Name -->
+    <div style="display:flex;gap:8px;margin-bottom:11px;">
+      <input type="text" id="reg-fname" oninput="saveRegState()" placeholder="👤 First Name" class="sa-mod-inp" style="flex:1;min-width:0;">
+      <input type="text" id="reg-lname" oninput="saveRegState()" placeholder="🪪 Last Name" class="sa-mod-inp" style="flex:1;min-width:0;">
+    </div>
+
+    <!-- Interactive Touch Sliders for Birthdate (Date, Month & Year) -->
+    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:16px;padding:9px 10px;margin-bottom:11px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+        <span style="font-size:11.5px;font-weight:800;color:#334155;">🎂 Birthdate (Slide to pick)</span>
+        <span id="reg-bday-preview" style="font-size:11px;font-weight:800;color:#0866ff;background:#dbeafe;padding:2px 8px;border-radius:8px;">Not set</span>
       </div>
-      <div style="flex:1;position:relative;">
-        <span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#0866ff;">🪪</span>
-        <input type="text" id="reg-lname" placeholder="Last Name" style="width:100%;box-sizing:border-box;padding:9px 10px 9px 32px;border:1.5px solid #cbd5e1;border-radius:12px;font-size:13px;outline:none;">
+      <div id="slider-bday" class="sa-reg-slider"></div>
+      <div id="slider-bmonth" class="sa-reg-slider"></div>
+      <div id="slider-byear" class="sa-reg-slider"></div>
+    </div>
+
+    <!-- Email Verification Card -->
+    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:16px;padding:10px;margin-bottom:10px;">
+      <div style="display:flex;gap:6px;margin-bottom:7px;">
+        <input type="email" id="reg-email" oninput="saveRegState()" placeholder="✉️ Email address" class="sa-mod-inp" style="flex:1;min-width:0;padding:9px 10px;">
+        <button type="button" onclick="sendRegOtp('email', this)" style="padding:0 13px;border-radius:12px;border:none;background:#0866ff;color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;">Send Code</button>
       </div>
+      <input type="text" id="reg-email-code" oninput="saveRegState()" inputmode="numeric" maxlength="6" placeholder="🔑 Enter 6-digit Gmail code" class="sa-mod-inp" style="padding:9px 10px;">
     </div>
 
-    <!-- Separate Date, Month & Year Birthdate Cards -->
-    <label style="display:block;font-size:11.5px;font-weight:800;color:#334155;margin-bottom:5px;">🎂 Birthdate</label>
-    <div style="display:flex;gap:7px;margin-bottom:12px;">
-      <select id="reg-bday" style="flex:1;padding:9px 8px;border:1.5px solid #cbd5e1;border-radius:12px;background:#f8fafc;color:#0f172a;font-size:12.5px;font-weight:700;outline:none;"><option value="">Date</option></select>
-      <select id="reg-bmonth" style="flex:1.3;padding:9px 8px;border:1.5px solid #cbd5e1;border-radius:12px;background:#f8fafc;color:#0f172a;font-size:12.5px;font-weight:700;outline:none;"><option value="">Month</option></select>
-      <select id="reg-byear" style="flex:1.1;padding:9px 8px;border:1.5px solid #cbd5e1;border-radius:12px;background:#f8fafc;color:#0f172a;font-size:12.5px;font-weight:700;outline:none;"><option value="">Year</option></select>
-    </div>
-
-    <!-- Email + Verification Code -->
-    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:9px;margin-bottom:10px;">
-      <div style="display:flex;gap:6px;margin-bottom:6px;">
-        <input type="email" id="reg-email" placeholder="✉️ Email address" style="flex:1;min-width:0;padding:8px 10px;border:1px solid #cbd5e1;border-radius:10px;font-size:12.5px;background:#fff;outline:none;">
-        <button type="button" onclick="sendRegOtp('email', this)" style="padding:8px 11px;border-radius:10px;border:none;background:#0866ff;color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;">Send Code</button>
+    <!-- Phone SMS Verification Card -->
+    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:16px;padding:10px;margin-bottom:11px;">
+      <div style="display:flex;gap:6px;margin-bottom:7px;">
+        <input type="tel" id="reg-phone" oninput="saveRegState()" placeholder="📱 Phone (+265...)" class="sa-mod-inp" style="flex:1;min-width:0;padding:9px 10px;">
+        <button type="button" onclick="sendRegOtp('phone', this)" style="padding:0 13px;border-radius:12px;border:none;background:#0f172a;color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;">Text Code</button>
       </div>
-      <input type="text" id="reg-email-code" maxlength="6" placeholder="🔑 Enter 6-digit email code" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:10px;font-size:12.5px;background:#fff;outline:none;">
+      <input type="text" id="reg-phone-code" oninput="saveRegState()" inputmode="numeric" maxlength="6" placeholder="💬 Enter 6-digit SMS code" class="sa-mod-inp" style="padding:9px 10px;">
     </div>
 
-    <!-- Phone Number + SMS Text Code -->
-    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:9px;margin-bottom:12px;">
-      <div style="display:flex;gap:6px;margin-bottom:6px;">
-        <input type="tel" id="reg-phone" placeholder="📱 Phone (+265...)" style="flex:1;min-width:0;padding:8px 10px;border:1px solid #cbd5e1;border-radius:10px;font-size:12.5px;background:#fff;outline:none;">
-        <button type="button" onclick="sendRegOtp('phone', this)" style="padding:8px 11px;border-radius:10px;border:none;background:#0f172a;color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;">Text Code</button>
-      </div>
-      <input type="text" id="reg-phone-code" maxlength="6" placeholder="💬 Enter 6-digit SMS text code" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #cbd5e1;border-radius:10px;font-size:12.5px;background:#fff;outline:none;">
-    </div>
+    <div id="reg-modal-msg" style="font-size:11.5px;font-weight:700;color:#0866ff;text-align:center;margin-bottom:8px;min-height:15px;"></div>
 
-    <div id="reg-modal-msg" style="font-size:11.5px;font-weight:700;color:#0866ff;text-align:center;margin-bottom:8px;min-height:16px;"></div>
-
-    <button type="button" id="reg-finish-btn" onclick="submitCompleteRegistration()" style="width:100%;padding:11px;border-radius:14px;border:none;background:#16a34a;color:#fff;font-size:13.5px;font-weight:800;cursor:pointer;box-shadow:0 4px 12px rgba(22,163,74,0.28);">
+    <button type="button" id="reg-finish-btn" onclick="submitCompleteRegistration()" style="width:100%;padding:12px;border-radius:15px;border:none;background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 6px 16px rgba(22,163,74,0.3);">
       ✅ Verify &amp; Create Account
     </button>
   </div>
 </div>
+
 <script>
   (function() {
     const CSRF = '{{ csrf_token() }}';
-    let savedUser = '', savedPass = '';
+    const STATE_KEY = 'saRegModalDraft_v1';
+    let state = { open: false, username: '', password: '', fname: '', lname: '', day: '15', month: '06', year: '2000', email: '', ecode: '', phone: '', pcode: '' };
 
-    // Populate Date (1-31), Month (Jan-Dec), and Year (2015 down to 1930)
-    const dSel = document.getElementById('reg-bday');
-    const mSel = document.getElementById('reg-bmonth');
-    const ySel = document.getElementById('reg-byear');
-    for (let d = 1; d <= 31; d++) dSel.innerHTML += `<option value="${String(d).padStart(2,'0')}">${d}</option>`;
-    ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].forEach((m, i) => {
-      mSel.innerHTML += `<option value="${String(i+1).padStart(2,'0')}">${m}</option>`;
-    });
-    for (let y = 2015; y >= 1930; y--) ySel.innerHTML += `<option value="${y}">${y}</option>`;
+    const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
-    // Intercept main Register form submit after Username & Password are filled
+    function updateBirthPreview() {
+      const lbl = document.getElementById('reg-bday-preview');
+      if (lbl && state.day && state.month && state.year) {
+        lbl.innerText = `${state.day} ${MONTHS[Number(state.month) - 1]} ${state.year}`;
+      }
+    }
+
+    function buildSliders() {
+      const dBox = document.getElementById('slider-bday');
+      const mBox = document.getElementById('slider-bmonth');
+      const yBox = document.getElementById('slider-byear');
+      if (!dBox || !mBox || !yBox) return;
+
+      dBox.innerHTML = Array.from({ length: 31 }, (_, i) => {
+        const val = String(i + 1).padStart(2, '0');
+        return `<button type="button" data-val="${val}" onclick="pickSlide('day','${val}',this)" class="sa-slide-pill ${state.day === val ? 'active' : ''}">${i + 1}</button>`;
+      }).join('');
+
+      mBox.innerHTML = MONTHS.map((m, i) => {
+        const val = String(i + 1).padStart(2, '0');
+        return `<button type="button" data-val="${val}" onclick="pickSlide('month','${val}',this)" class="sa-slide-pill ${state.month === val ? 'active' : ''}">${m}</button>`;
+      }).join('');
+
+      const years = [];
+      for (let y = 2012; y >= 1935; y--) years.push(String(y));
+      yBox.innerHTML = years.map(y =>
+        `<button type="button" data-val="${y}" onclick="pickSlide('year','${y}',this)" class="sa-slide-pill ${state.year === y ? 'active' : ''}">${y}</button>`
+      ).join('');
+
+      updateBirthPreview();
+      setTimeout(() => {
+        [dBox, mBox, yBox].forEach(box => box.querySelector('.active')?.scrollIntoView({ inline: 'center', block: 'nearest' }));
+      }, 60);
+    }
+
+    window.pickSlide = function(key, val, btn) {
+      state[key] = val;
+      btn.parentElement.querySelectorAll('.sa-slide-pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      updateBirthPreview();
+      window.saveRegState();
+    };
+
+    window.saveRegState = function() {
+      state.fname = document.getElementById('reg-fname')?.value || '';
+      state.lname = document.getElementById('reg-lname')?.value || '';
+      state.email = document.getElementById('reg-email')?.value || '';
+      state.ecode = document.getElementById('reg-email-code')?.value || '';
+      state.phone = document.getElementById('reg-phone')?.value || '';
+      state.pcode = document.getElementById('reg-phone-code')?.value || '';
+      try { sessionStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {}
+    };
+
+    function restoreRegState() {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(STATE_KEY) || 'null');
+        if (saved) state = Object.assign(state, saved);
+      } catch (e) {}
+
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el && v) el.value = v; };
+      setVal('reg-fname', state.fname);
+      setVal('reg-lname', state.lname);
+      setVal('reg-email', state.email);
+      setVal('reg-email-code', state.ecode);
+      setVal('reg-phone', state.phone);
+      setVal('reg-phone-code', state.pcode);
+      buildSliders();
+
+      if (state.open) {
+        const modal = document.getElementById('reg-details-modal');
+        if (modal) modal.style.display = 'flex';
+      }
+    }
+
+    window.closeRegModalExplicit = function() {
+      state.open = false;
+      try { sessionStorage.removeItem(STATE_KEY); } catch (e) {}
+      document.getElementById('reg-details-modal').style.display = 'none';
+    };
+
+    // Intercept initial Register form submit
     const regForm = document.querySelector('form');
     if (regForm) {
       regForm.addEventListener('submit', e => {
         const uInp = regForm.querySelector('input[name="username"], input[type="text"]');
         const pInp = regForm.querySelector('input[name="password"], input[type="password"]');
-        savedUser = (uInp?.value || '').trim();
-        savedPass = (pInp?.value || '').trim();
-        if (!savedUser || savedPass.length < 4) return; // Let native validation run if empty
+        const u = (uInp?.value || '').trim();
+        const p = (pInp?.value || '').trim();
+        if (!u || p.length < 4) return;
 
         e.preventDefault();
+        state.username = u;
+        state.password = p;
+        state.open = true;
         const emInp = regForm.querySelector('input[name="email"], input[type="email"]');
-        if (emInp?.value) document.getElementById('reg-email').value = emInp.value.trim();
+        if (emInp?.value && !state.email) {
+          state.email = emInp.value.trim();
+          document.getElementById('reg-email').value = state.email;
+        }
+        window.saveRegState();
+        buildSliders();
         document.getElementById('reg-details-modal').style.display = 'flex';
       });
     }
 
+    // Keep state saved when switching away to Gmail or Messages
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') window.saveRegState();
+      else if (state.open) document.getElementById('reg-details-modal').style.display = 'flex';
+    });
+
     window.sendRegOtp = async function(kind, btn) {
-      const target = document.getElementById(kind === 'email' ? 'reg-email' : 'reg-phone').value.trim();
+      window.saveRegState();
+      const target = (kind === 'email' ? state.email : state.phone).trim();
       const msgBox = document.getElementById('reg-modal-msg');
       if (!target) { msgBox.style.color = '#dc2626'; msgBox.innerText = `Enter your ${kind} first.`; return; }
 
@@ -248,19 +361,19 @@
     };
 
     window.submitCompleteRegistration = async function() {
+      window.saveRegState();
       const msgBox = document.getElementById('reg-modal-msg');
       const btn = document.getElementById('reg-finish-btn');
-      const d = dSel.value, m = mSel.value, y = ySel.value;
       const payload = {
-        username: savedUser,
-        password: savedPass,
-        first_name: document.getElementById('reg-fname').value.trim(),
-        last_name: document.getElementById('reg-lname').value.trim(),
-        birthdate: (d && m && y) ? `${y}-${m}-${d}` : '',
-        email: document.getElementById('reg-email').value.trim(),
-        email_code: document.getElementById('reg-email-code').value.trim(),
-        phone: document.getElementById('reg-phone').value.trim(),
-        phone_code: document.getElementById('reg-phone-code').value.trim()
+        username: state.username,
+        password: state.password,
+        first_name: state.fname.trim(),
+        last_name: state.lname.trim(),
+        birthdate: `${state.year}-${state.month}-${state.day}`,
+        email: state.email.trim(),
+        email_code: state.ecode.trim(),
+        phone: state.phone.trim(),
+        phone_code: state.pcode.trim()
       };
 
       btn.disabled = true;
@@ -273,6 +386,7 @@
         });
         const out = await res.json();
         if (res.ok && out.redirect) {
+          try { sessionStorage.removeItem(STATE_KEY); } catch (e) {}
           window.location.href = out.redirect;
         } else {
           msgBox.style.color = '#dc2626';
@@ -283,6 +397,8 @@
         btn.innerText = '✅ Verify & Create Account';
       }
     };
+
+    document.addEventListener('DOMContentLoaded', restoreRegState);
   })();
 </script>
 
