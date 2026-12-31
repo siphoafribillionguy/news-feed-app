@@ -2090,49 +2090,46 @@
             </div>
           </div>
             {% if current_user.is_authenticated %}
-            {% set saved_em = current_user.contact_email or current_user.email or '' %}
-            {% set saved_ph = current_user.phone or '' %}
-            {% set has_gmail_or_saved = (saved_em != '') %}
-            <div id="settings-contact-box" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px; margin-bottom: 10px; width: 100%; box-sizing: border-box;">
-                <div style="display: block; margin-bottom: 8px; width: 100%;">
-                  <span style="display: block; font-size: 12px; font-weight: 800; margin-bottom: 6px; color: {{ '#166534' if (saved_em and saved_ph) else '#0369a1' }};">
-                    {{ '🛡️ Verified Contact Details' if (saved_em and saved_ph) else ('📧 Gmail Account Linked — Add Phone' if '@gmail.com' in saved_em.lower() else '📱 Contact & Verification') }}
-                  </span>
-                  {% if has_gmail_or_saved %}
-                  <button type="button" id="btn-unlock-contact" onclick="unlockContactInputs()" style="display: inline-block; background: #e2e8f0; color: #0f172a; border: none; border-radius: 8px; padding: 5px 12px; font-size: 11.5px; font-weight: 800; cursor: pointer;">🔐 Edit</button>
-                  {% endif %}
-                </div>
+  {% set saved_em = current_user.contact_email or current_user.email or '' %}
+  {% set saved_ph = current_user.phone or '' %}
+  {% set has_gmail_or_saved = (saved_em != '') %}
+  <div id="settings-contact-box" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px; margin-bottom: 10px; width: 100%; box-sizing: border-box;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; width: 100%;">
+      <span style="font-size: 12px; font-weight: 800; color: {{ '#166534' if (saved_em and saved_ph) else '#0369a1' }};">
+        {{ '🛡️ Verified Contact Details' if (saved_em and saved_ph) else ('📧 Email Linked — Register Phone' if saved_em else '📱 Contact & Verification') }}
+      </span>
+      {% if has_gmail_or_saved %}
+      <button type="button" id="btn-unlock-contact" onclick="unlockContactInputs()" style="background: #e2e8f0; color: #0f172a; border: none; border-radius: 8px; padding: 5px 12px; font-size: 11.5px; font-weight: 800; cursor: pointer;">🔐 Edit</button>
+      {% endif %}
+    </div>
 
+    <div style="display: flex; flex-direction: column; gap: 6px;">
+      <input type="email" id="reg-email-input" value="{{ saved_em }}" data-orig="{{ saved_em }}" oninput="checkSettingsContactAvailability()" {{ 'readonly' if has_gmail_or_saved else '' }} placeholder="Email (Gmail, Outlook, etc.)..." style="width: 100%; min-width: 0; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12.5px; background: {{ '#eef2f6' if has_gmail_or_saved else '#ffffff' }}; color: #0f172a; box-sizing: border-box;">
+      <input type="tel" id="reg-phone-input" value="{{ saved_ph }}" data-orig="{{ saved_ph }}" oninput="checkSettingsContactAvailability()" {{ 'readonly' if (saved_em and saved_ph) else '' }} placeholder="Phone (e.g. +265997154894)..." style="width: 100%; min-width: 0; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12.5px; background: {{ '#eef2f6' if (saved_em and saved_ph) else '#ffffff' }}; color: #0f172a; box-sizing: border-box;">
 
-              <div style="display: flex; flex-direction: column; gap: 6px;">
-                <input type="email" id="reg-email-input" value="{{ saved_em }}" {{ 'readonly' if has_gmail_or_saved else '' }} placeholder="Email (Gmail, Outlook, etc.)..." style="width: 100%; min-width: 0; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12.5px; background: {{ '#eef2f6' if has_gmail_or_saved else '#ffffff' }}; color: #0f172a; box-sizing: border-box;">
-                <input type="tel" id="reg-phone-input" value="{{ saved_ph }}" {{ 'readonly' if (saved_em and saved_ph) else '' }} placeholder="Phone (e.g. +265997154894)..." style="width: 100%; min-width: 0; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12.5px; background: {{ '#eef2f6' if (saved_em and saved_ph) else '#ffffff' }}; color: #0f172a; box-sizing: border-box;">
+      <!-- Verification Controls -->
+      <div id="contact-verify-controls" style="display: {{ 'none' if (saved_em and saved_ph) else 'flex' }}; flex-direction: column; gap: 6px; margin-top: 2px;">
+        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+          <select id="reg-verify-channel" onchange="checkSettingsContactAvailability()" style="flex: 1; min-width: 135px; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12px; font-weight: 700; background: #fff;">
+            <option value="phone" {{ 'selected' if saved_em else '' }}>💬 Verify Phone via Text Code</option>
+            <option value="email" {{ 'selected' if not saved_em else '' }}>✉️ Verify Email via Code</option>
+          </select>
+          <!-- Hidden until typed email/phone is confirmed not taken by another user -->
+          <button type="button" id="btn-send-otp" onclick="sendContactVerificationCode()" style="display: none; background: #0866ff; color: #fff; border: none; border-radius: 10px; padding: 7px 14px; font-size: 12px; font-weight: 800; cursor: pointer;">Send Code</button>
+        </div>
 
-                <!-- Verification Controls (Shown automatically if phone is missing, or when user taps Edit) -->
-                <div id="contact-verify-controls" style="display: {{ 'none' if (saved_em and saved_ph) else 'flex' }}; flex-direction: column; gap: 6px; margin-top: 2px;">
-                  <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                    <select id="reg-verify-channel" style="flex: 1; min-width: 135px; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12px; font-weight: 700; background: #fff;">
-                      <option value="email">✉️ Verify via Email Code</option>
-                      <option value="sms">💬 Verify via Text Code</option>
-                      <option value="whatsapp">📞 Verify via WhatsApp</option>
-                    </select>
-                    <button type="button" id="btn-send-otp" onclick="sendContactVerificationCode()" style="background: #0866ff; color: #fff; border: none; border-radius: 10px; padding: 7px 14px; font-size: 12px; font-weight: 800; cursor: pointer;">Send Code</button>
-                  </div>
+        <div id="otp-verify-row" style="display: none; gap: 6px; align-items: center; flex-wrap: wrap; width: 100%;">
+          <input type="text" id="reg-otp-input" oninput="checkContactOtpMatch()" maxlength="6" inputmode="numeric" placeholder="Enter 6-digit code" style="flex: 1; min-width: 110px; padding: 7px 10px; border: 1.5px solid #0866ff; border-radius: 10px; font-size: 13px; font-weight: 800; letter-spacing: 2px; text-align: center;">
+          <!-- Save button stays hidden until 6-digit code matches -->
+          <button type="button" id="btn-save-verified-contact" onclick="verifyAndSaveContactCode()" style="display: none; flex-shrink: 0; background: #16a34a; color: #fff; border: none; border-radius: 10px; padding: 7px 14px; font-size: 12px; font-weight: 800; cursor: pointer;">✅ Save</button>
+        </div>
+      </div>
 
-                  <div id="otp-verify-row" style="display: none; gap: 6px; align-items: center; flex-wrap: wrap; width: 100%;">
-                    <input type="text" id="reg-otp-input" maxlength="6" inputmode="numeric" placeholder="6-digit code" style="flex: 1; min-width: 110px; padding: 7px 10px; border: 1.5px solid #16a34a; border-radius: 10px; font-size: 13px; font-weight: 800; letter-spacing: 2px; text-align: center;">
-                    <button type="button" onclick="verifyAndSaveContactCode()" style="flex-shrink: 0; background: #16a34a; color: #fff; border: none; border-radius: 10px; padding: 7px 14px; font-size: 12px; font-weight: 800; cursor: pointer;">Verify &amp; Save</button>
-                  </div>
+      <div id="contact-auth-msg" style="font-size: 11.5px; font-weight: 800; color: #0369a1; margin-top: 2px; display: none;"></div>
+    </div>
+  </div>
+{% endif %}
 
-                  <div id="contact-auth-msg" style="font-size: 11px; font-weight: 700; color: #0369a1; display: none;"></div>
-                </div>
-              </div>
-              <div id="contact-auth-msg" style="font-size: 11.5px; font-weight: 800; color: #0369a1; margin-top: 6px; display: none;"></div>
-
-            </div>
-
-            
-            {% endif %}
           
 
           <!-- App Language Selector Row -->
@@ -9981,6 +9978,168 @@
       })();
     </script>
     {% endif %}
+    <script>
+  (function() {
+    const CSRF = '{{ csrf_token() }}';
+    let chkTimer = null;
+
+    function setContactMsg(text, color) {
+      const m = document.getElementById('contact-auth-msg');
+      if (!m) return;
+      m.style.display = text ? 'block' : 'none';
+      m.style.color = color || '#0369a1';
+      m.innerText = text || '';
+    }
+
+    window.unlockContactInputs = function() {
+      ['reg-email-input', 'reg-phone-input'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) { el.removeAttribute('readonly'); el.style.background = '#ffffff'; }
+      });
+      const ctrl = document.getElementById('contact-verify-controls');
+      if (ctrl) ctrl.style.display = 'flex';
+      window.checkSettingsContactAvailability();
+    };
+
+    window.checkSettingsContactAvailability = function() {
+      const ch = document.getElementById('reg-verify-channel')?.value || 'phone';
+      const inp = document.getElementById(ch === 'email' ? 'reg-email-input' : 'reg-phone-input');
+      const sendBtn = document.getElementById('btn-send-otp');
+      const otpRow = document.getElementById('otp-verify-row');
+      const saveBtn = document.getElementById('btn-save-verified-contact');
+      if (!inp || !sendBtn) return;
+
+      sendBtn.style.display = 'none';
+      sendBtn.innerText = 'Send Code';
+      if (otpRow) otpRow.style.display = 'none';
+      if (saveBtn) saveBtn.style.display = 'none';
+      clearTimeout(chkTimer);
+
+      const val = inp.value.trim();
+      const orig = (inp.dataset.orig || '').trim();
+      if (!val || val.toLowerCase() === orig.toLowerCase()) {
+        setContactMsg('', '');
+        return;
+      }
+      if ((ch === 'email' && !val.includes('@')) || (ch === 'phone' && val.replace(/\D/g, '').length < 9)) {
+        setContactMsg('', '');
+        return;
+      }
+
+      setContactMsg(`Checking if ${ch} is available...`, '#64748b');
+      chkTimer = setTimeout(async () => {
+        const res = await fetch('/api/settings/check-contact', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+          body: JSON.stringify({ field: ch, value: val })
+        });
+        const d = await res.json();
+        if (d.available) {
+          setContactMsg(`✅ ${ch === 'email' ? 'Email' : 'Phone'} is available`, '#16a34a');
+          sendBtn.style.display = 'inline-block';
+        } else {
+          setContactMsg(d.error || 'Already taken by another user', '#dc2626');
+        }
+      }, 350);
+    };
+
+    window.sendContactVerificationCode = async function() {
+      const ch = document.getElementById('reg-verify-channel')?.value || 'phone';
+      const val = document.getElementById(ch === 'email' ? 'reg-email-input' : 'reg-phone-input')?.value.trim();
+      const sendBtn = document.getElementById('btn-send-otp');
+      if (!val || !sendBtn) return;
+
+      sendBtn.disabled = true;
+      sendBtn.innerText = 'Sending...';
+      try {
+        const res = await fetch('/api/register/send-code', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+          body: JSON.stringify({ kind: ch, target: val })
+        });
+        const d = await res.json();
+        setContactMsg(d.msg || d.error || 'Code sent!', res.ok ? '#0866ff' : '#dc2626');
+        if (res.ok) {
+          document.getElementById('otp-verify-row').style.display = 'flex';
+          document.getElementById('reg-otp-input').value = '';
+          document.getElementById('btn-save-verified-contact').style.display = 'none';
+        }
+      } finally {
+        sendBtn.disabled = false;
+        sendBtn.innerText = 'Resend';
+      }
+    };
+
+    window.checkContactOtpMatch = async function() {
+      const ch = document.getElementById('reg-verify-channel')?.value || 'phone';
+      const val = document.getElementById(ch === 'email' ? 'reg-email-input' : 'reg-phone-input')?.value.trim();
+      const code = document.getElementById('reg-otp-input')?.value.trim();
+      const saveBtn = document.getElementById('btn-save-verified-contact');
+      if (!saveBtn) return;
+
+      if (code.length < 6) {
+        saveBtn.style.display = 'none';
+        return;
+      }
+
+      const res = await fetch('/api/register/verify-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+        body: JSON.stringify({ kind: ch, target: val, code })
+      });
+      const d = await res.json();
+      if (d.valid) {
+        setContactMsg('✅ Code verified! Tap Save to update.', '#16a34a');
+        saveBtn.style.display = 'inline-block';
+      } else {
+        setContactMsg(d.error || 'Incorrect code', '#dc2626');
+        saveBtn.style.display = 'none';
+      }
+    };
+
+    window.verifyAndSaveContactCode = async function() {
+      const emInp = document.getElementById('reg-email-input');
+      const phInp = document.getElementById('reg-phone-input');
+      const saveBtn = document.getElementById('btn-save-verified-contact');
+      saveBtn.disabled = true;
+      saveBtn.innerText = 'Saving...';
+      try {
+        const res = await fetch('/api/settings/save-contact', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+          body: JSON.stringify({ email: emInp.value.trim(), phone: phInp.value.trim() })
+        });
+        const d = await res.json();
+        if (res.ok) {
+          emInp.dataset.orig = emInp.value.trim();
+          phInp.dataset.orig = phInp.value.trim();
+          emInp.setAttribute('readonly', 'readonly');
+          phInp.setAttribute('readonly', 'readonly');
+          document.getElementById('contact-verify-controls').style.display = 'none';
+          setContactMsg('🛡️ Verified Contact Details saved!', '#166534');
+        } else {
+          setContactMsg(d.error || 'Could not save details.', '#dc2626');
+        }
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.innerText = '✅ Save';
+      }
+    };
+
+    // Label Prayer & Counselling verification button as "Register Phone"
+    function labelPrayerRegisterPhone() {
+      document.querySelectorAll('button, a').forEach(el => {
+        if (/prayer|counselling/i.test(el.closest('.card')?.innerText || '')) {
+          if (/verify|add phone|add contact|register contact/i.test(el.innerText || '')) {
+            el.innerText = 'Register Phone';
+          }
+        }
+      });
+    }
+    document.addEventListener('DOMContentLoaded', labelPrayerRegisterPhone);
+    new MutationObserver(labelPrayerRegisterPhone).observe(document.body, { childList: true, subtree: true });
+  })();
+</script>
 
     {% if current_user.is_authenticated %}
     <script>
@@ -10016,92 +10175,11 @@
               if (fields) fields.style.display = 'flex';
             };
 
-            window.sendContactVerificationCode = async () => {
-              const phone = (document.getElementById('reg-phone-input')?.value || '').trim();
-              const email = (document.getElementById('reg-email-input')?.value || '').trim();
-              const channel = document.getElementById('reg-verify-channel')?.value || 'email';
-              const msgEl = document.getElementById('contact-auth-msg');
-              const btn = document.getElementById('btn-send-otp');
-              if (btn) { btn.disabled = true; btn.innerText = 'Sending...'; }
+           
 
-              try {
-                const res = await fetch('/api/user/contact/send-code', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.reqState.csrf },
-                  body: JSON.stringify({ phone, email, channel })
-                });
-                const data = await res.json();
-                if (!res.ok) { alert(data.error || 'Could not send verification code.'); return; }
+            
 
-                document.getElementById('reg-phone-input').value = data.normalized_phone || phone;
-                document.getElementById('otp-verify-row').style.display = 'flex';
-
-                   if (msgEl) {
-                    msgEl.style.display = 'block';
-                    msgEl.style.color = '#0369a1';
-                    msgEl.innerText = `🔐 6-digit code sent via ${data.provider} (${channel.toUpperCase()}). Check your inbox/messages.`;
-                  }
-                  if (data.wa_uri && channel === 'whatsapp') window.open(data.wa_uri, '_blank');
-                  else if (data.sms_uri && channel === 'sms') window.location.href = data.sms_uri;
-
-                
-               
-                
-              } finally {
-                if (btn) { btn.disabled = false; btn.innerText = 'Resend'; }
-              }
-            };
-
-             window.unlockContactInputs = function() {
-                ['reg-email-input', 'reg-phone-input'].forEach(id => {
-                  const el = document.getElementById(id);
-                  if (el) { el.removeAttribute('readonly'); el.style.background = '#ffffff'; }
-                });
-                const ctrl = document.getElementById('contact-verify-controls');
-                if (ctrl) ctrl.style.display = 'flex';
-                const msgEl = document.getElementById('contact-auth-msg');
-                if (msgEl) msgEl.style.display = 'none';
-                const ph = document.getElementById('reg-phone-input');
-                if (ph) ph.focus();
-              };
-
-              window.verifyAndSaveContactCode = async () => {
-                const code = (document.getElementById('reg-otp-input')?.value || '').trim();
-                const res = await fetch('/api/user/contact/verify-save', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.reqState.csrf },
-                  body: JSON.stringify({ code })
-                });
-                const data = await res.json();
-                if (!res.ok) { alert(data.error || 'Verification failed.'); return; }
-
-                document.getElementById('otp-verify-row').style.display = 'none';
-                const ctrl = document.getElementById('contact-verify-controls') || document.getElementById('contact-edit-fields');
-                if (ctrl) ctrl.style.display = 'none';
-
-                ['reg-email-input', 'reg-phone-input'].forEach(id => {
-                  const el = document.getElementById(id);
-                  if (el) { el.setAttribute('readonly', 'readonly'); el.style.background = '#eef2f6'; }
-                });
-
-                // Move message element outside hidden controls into #settings-contact-box so it shows immediately
-                const box = document.getElementById('settings-contact-box');
-                const msgEl = document.getElementById('contact-auth-msg');
-                if (msgEl) {
-                  if (box && msgEl.parentElement !== box) box.appendChild(msgEl);
-                  msgEl.style.display = 'block';
-                  msgEl.style.marginTop = '6px';
-                  msgEl.style.color = '#166534';
-                  msgEl.innerText = '✅ Edited and saved';
-                }
-
-                const gate = document.getElementById('req-register-gate');
-                const form = document.getElementById('req-submit-form');
-                if (gate) gate.style.display = 'none';
-                if (form) form.style.display = 'block';
-                if (typeof window.loadUserRequests === 'function') window.loadUserRequests();
-              };
-
+             
 
 
             function escHtml(str) {

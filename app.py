@@ -3316,6 +3316,68 @@ def api_register_verify_code():
     return jsonify({'valid': False, 'error': f'Incorrect {kind} code. Please check and try again.'})
 
 
+@app.route('/api/settings/check-contact', methods=['POST'])
+@login_required
+def api_settings_check_contact():
+    d = request.get_json(silent=True) or {}
+    field = (d.get('field') or '').strip()
+    val = (d.get('value') or '').strip()
+
+    if field == 'email':
+        if '@' not in val or '.' not in val.split('@')[-1]:
+            return jsonify({'available': False, 'error': 'Enter a valid email address.'})
+        exists = User.query.filter(User.id != current_user.id, db.func.lower(User.email) == val.lower()).first()
+        return jsonify({'available': not bool(exists), 'error': 'Email is already used by another account.' if exists else ''})
+
+    if field == 'phone':
+        digits = ''.join(ch for ch in val if ch.isdigit())
+        if len(digits) < 9:
+            return jsonify({'available': False, 'error': 'Enter a valid phone number.'})
+        tail = digits[-9:]
+        for col in ('phone', 'phone_number'):
+            if hasattr(User, col):
+                hit = User.query.filter(User.id != current_user.id, getattr(User, col).like(f'%{tail}')).first()
+                if hit:
+                    return jsonify({'available': False, 'error': 'Phone number is already used by another account.'})
+        return jsonify({'available': True, 'error': ''})
+
+    return jsonify({'available': False, 'error': 'Invalid field'})
+
+@app.route('/api/settings/save-contact', methods=['POST'])
+@login_required
+def api_settings_save_contact():
+    from flask import session
+    d = request.get_json(silent=True) or {}
+    new_email = (d.get('email') or '').strip().lower()
+    new_phone = (d.get('phone') or '').strip()
+
+    cur_email = (getattr(current_user, 'email', '') or '').strip().lower()
+    cur_phone = (getattr(current_user, 'phone', '') or getattr(current_user, 'phone_number', '') or '').strip()
+
+    if new_email and new_email != cur_email:
+        if not session.get('reg_email_verified') or session.get('reg_email_target') != new_email:
+            return jsonify({'error': 'Please verify your new email code first.'}), 400
+        current_user.email = new_email
+        if hasattr(current_user, 'contact_email'):
+            current_user.contact_email = new_email
+        if hasattr(current_user, 'email_verified'):
+            current_user.email_verified = True
+
+    if new_phone and new_phone != cur_phone:
+        if not session.get('reg_phone_verified') or session.get('reg_phone_target') != new_phone.lower():
+            return jsonify({'error': 'Please verify your new phone code first.'}), 400
+        if hasattr(current_user, 'phone'):
+            current_user.phone = new_phone
+        if hasattr(current_user, 'phone_number'):
+            current_user.phone_number = new_phone
+        db.session.execute(db.text("UPDATE users SET phone_verified = :pv WHERE id = :id"), {'pv': True, 'id': current_user.id})
+
+    db.session.commit()
+    session.pop('reg_email_verified', None)
+    session.pop('reg_phone_verified', None)
+    return jsonify({'status': 'ok', 'msg': 'Account contact details updated!'})
+
+
 if __name__ == '__main__':
     from waitress import serve
     port = int(os.environ.get("PORT", 8080))
