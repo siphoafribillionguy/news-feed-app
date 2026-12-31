@@ -3118,8 +3118,21 @@ def api_register_send_code():
     session[f'reg_{kind}_target'] = target.lower()
 
     if kind == 'email':
-        mail_user = os.environ.get('MAIL_USERNAME', '').strip()
-        mail_pass = os.environ.get('MAIL_PASSWORD', '').strip()
+        mail_user = (
+            os.environ.get('MAIL_USERNAME')
+            or os.environ.get('EMAIL_USER')
+            or os.environ.get('SMTP_USER')
+            or os.environ.get('OFFICIAL_ADMIN_EMAIL')
+            or ''
+        ).strip()
+        mail_pass = (
+            os.environ.get('MAIL_PASSWORD')
+            or os.environ.get('EMAIL_PASS')
+            or os.environ.get('SMTP_PASS')
+            or os.environ.get('GOOGLE_APP_PASSWORD')
+            or ''
+        ).strip()
+
         if mail_user and mail_pass:
             try:
                 msg = EmailMessage()
@@ -3133,7 +3146,7 @@ def api_register_send_code():
                 return jsonify({'status': 'sent', 'msg': 'Code sent to your email!'})
             except Exception as e:
                 return jsonify({'error': f'Email failed: {e}'}), 500
-        return jsonify({'status': 'sent', 'msg': f'Demo code (configure MAIL_USERNAME): {code}'})
+        return jsonify({'status': 'sent', 'msg': f'Demo code: {code}'})
 
     if kind == 'phone':
         at_key = os.environ.get('AFRICASTALKING_API_KEY', '').strip()
