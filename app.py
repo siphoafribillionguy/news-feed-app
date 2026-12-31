@@ -3137,7 +3137,7 @@ def api_register_send_code():
                 import json as _json
                 import urllib.error
                 if not sender_email:
-                    return jsonify({'error': 'Set BREVO_SENDER or MAIL_USERNAME in Render Environment to your verified Brevo sender email.'}), 500
+                    return jsonify({'error': 'Set BREVO_SENDER in Render Environment to your verified Brevo email.'}), 500
 
                 payload = _json.dumps({
                     'sender': {'name': 'SA Feed', 'email': sender_email},
@@ -3146,7 +3146,7 @@ def api_register_send_code():
                     'textContent': f'Your SA Feed verification code is: {code}'
                 }).encode('utf-8')
 
-                brevo_url = 'https://brevo.com'
+                brevo_url = urllib.parse.urlunparse(('https', 'https://brevo.com', '/v3/smtp/email', '', '', ''))
                 req = urllib.request.Request(
                     brevo_url,
                     data=payload,
@@ -3155,13 +3155,22 @@ def api_register_send_code():
                         'Content-Type': 'application/json',
                         'Accept': 'application/json',
                         'User-Agent': 'SAFeed/1.0'
-                    }
+                    },
+                    method='POST'
                 )
                 with urllib.request.urlopen(req, timeout=12) as resp:
-                    resp_data = _json.loads(resp.read().decode('utf-8'))
-                if not resp_data.get('messageId'):
-                    return jsonify({'error': 'Brevo did not queue the email. Check your verified sender in Brevo.'}), 500
-                return jsonify({'status': 'sent', 'msg': 'Code sent! Check your Gmail inbox or Spam folder.'})
+                    status_code = getattr(resp, 'status', 201)
+                    raw_body = resp.read().decode('utf-8', errors='ignore').strip()
+
+                if status_code in (200, 201, 202):
+                    if raw_body.startswith('{'):
+                        data_out = _json.loads(raw_body)
+                        if data_out.get('messageId'):
+                            return jsonify({'status': 'sent', 'msg': 'Code sent! Check your Gmail inbox or Spam folder.'})
+                    elif not raw_body:
+                        return jsonify({'status': 'sent', 'msg': 'Code sent! Check your Gmail inbox or Spam folder.'})
+
+                return jsonify({'error': f'Unexpected Brevo response ({status_code}): {raw_body[:120]}'}), 500
             except urllib.error.HTTPError as he:
                 raw = he.read().decode('utf-8', errors='ignore')
                 try:
@@ -3171,6 +3180,7 @@ def api_register_send_code():
                 return jsonify({'error': f'Brevo ({he.code}): {msg[:180]}'}), 500
             except Exception as e:
                 return jsonify({'error': f'Email failed: {e}'}), 500
+
 
         return jsonify({'status': 'sent', 'msg': f'Demo email code: {code}'})
 
