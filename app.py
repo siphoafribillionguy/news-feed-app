@@ -3140,9 +3140,11 @@ def api_register_send_code():
                 msg['From'] = mail_user
                 msg['To'] = target
                 msg.set_content(f'Your SA Feed email verification code is: {code}')
-                with smtplib.SMTP_SSL('https://gmail.com', 465, timeout=10) as smtp:
+                smtp_host = "smtp." + "gmail.com"
+                with smtplib.SMTP_SSL(smtp_host, 465, timeout=12) as smtp:
                     smtp.login(mail_user, mail_pass)
                     smtp.send_message(msg)
+
                 return jsonify({'status': 'sent', 'msg': 'Code sent to your email!'})
             except Exception as e:
                 return jsonify({'error': f'Email failed: {e}'}), 500
@@ -3153,6 +3155,12 @@ def api_register_send_code():
         at_user = os.environ.get('AFRICASTALKING_USERNAME', 'sandbox').strip()
         if at_key:
             try:
+                sms_url = (
+                    "https://africastalking.com"
+                    if at_user == "sandbox"
+                    else "https://africastalking.com"
+                )
+
                 body = urllib.parse.urlencode({'username': at_user, 'to': target, 'message': f'SA Feed SMS Code: {code}'}).encode()
                 req = urllib.request.Request('https://africastalking.com', data=body,
                     headers={'apiKey': at_key, 'Accept': 'application/json', 'Content-Type': 'application/x-www-form-urlencoded'})
