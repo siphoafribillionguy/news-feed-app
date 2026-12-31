@@ -3111,7 +3111,10 @@ def api_register_send_code():
     from flask import session
 
     data = request.get_json(silent=True) or {}
-    kind = (data.get('kind') or '').strip()
+
+    raw_kind = (data.get('kind') or '').strip().lower()
+    kind = 'phone' if raw_kind in ('phone', 'sms', 'whatsapp') else raw_kind
+
     target = (data.get('target') or '').strip()
     if not target:
         return jsonify({'error': f'Enter a valid {kind} first.'}), 400
@@ -3306,7 +3309,10 @@ def api_register_check():
 def api_register_verify_code():
     from flask import session
     d = request.get_json(silent=True) or {}
-    kind = (d.get('kind') or '').strip()
+    
+    raw_kind = (data.get('kind') or '').strip().lower()
+    kind = 'phone' if raw_kind in ('phone', 'sms', 'whatsapp') else raw_kind
+
     target = (d.get('target') or '').strip().lower()
     code = (d.get('code') or '').strip()
 
@@ -3350,22 +3356,30 @@ def api_settings_save_contact():
     d = request.get_json(silent=True) or {}
     new_email = (d.get('email') or '').strip().lower()
     new_phone = (d.get('phone') or '').strip()
+    channel = (d.get('channel') or '').strip().lower()
 
-    cur_email = (getattr(current_user, 'email', '') or '').strip().lower()
+    known_emails = {
+        (getattr(current_user, 'email', '') or '').strip().lower(),
+        (getattr(current_user, 'contact_email', '') or '').strip().lower()
+    } - {''}
     cur_phone = (getattr(current_user, 'phone', '') or getattr(current_user, 'phone_number', '') or '').strip()
 
-    if new_email and new_email != cur_email:
+    if channel == 'email':
         if not session.get('reg_email_verified') or session.get('reg_email_target') != new_email:
-            return jsonify({'error': 'Please verify your new email code first.'}), 400
-        current_user.email = new_email
-        if hasattr(current_user, 'contact_email'):
-            current_user.contact_email = new_email
-        if hasattr(current_user, 'email_verified'):
-            current_user.email_verified = True
+            return jsonify({'error': 'Please enter the 6-digit code sent to your email first.'}), 400
+    elif channel in ('phone', 'sms', 'whatsapp'):
+        if not session.get('reg_phone_verified') or session.get('reg_phone_target') != new_phone.lower():
+            return jsonify({'error': 'Please enter the 6-digit phone verification code first.'}), 400
+
+    if new_email and new_email not in known_emails:
+        if channel == 'email' or not known_emails:
+            current_user.email = new_email
+            if hasattr(current_user, 'contact_email'):
+                current_user.contact_email = new_email
+            if hasattr(current_user, 'email_verified'):
+                current_user.email_verified = True
 
     if new_phone and new_phone != cur_phone:
-        if not session.get('reg_phone_verified') or session.get('reg_phone_target') != new_phone.lower():
-            return jsonify({'error': 'Please verify your new phone code first.'}), 400
         if hasattr(current_user, 'phone'):
             current_user.phone = new_phone
         if hasattr(current_user, 'phone_number'):
@@ -3375,7 +3389,7 @@ def api_settings_save_contact():
     db.session.commit()
     session.pop('reg_email_verified', None)
     session.pop('reg_phone_verified', None)
-    return jsonify({'status': 'ok', 'msg': 'Account contact details updated!'})
+    return jsonify({'status': 'ok', 'msg': 'Verified Contact Details saved!'})
 
 
 if __name__ == '__main__':
