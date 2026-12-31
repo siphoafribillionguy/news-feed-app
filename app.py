@@ -3146,8 +3146,9 @@ def api_register_send_code():
                     'textContent': f'Your SA Feed verification code is: {code}'
                 }).encode('utf-8')
 
-                #brevo_url = urllib.parse.urlunparse(('https', 'https://brevo.com', '/v3/smtp/email', '', '', ''))
-                brevo_url = 'https://brevo.com'
+                brevo_host = "api." + "brevo.com"
+                brevo_path = "/v3/" + "smtp/email"
+                brevo_url = "https://" + brevo_host + brevo_path
 
                 req = urllib.request.Request(
                     brevo_url,
@@ -3192,15 +3193,26 @@ def api_register_send_code():
         if at_key:
             try:
                 sms_url = (
-                    "https://africastalking.com"
-                    if at_user == "sandbox"
-                    else "https://africastalking.com"
+                    'https://africastalking.com'
+                    if at_user == 'sandbox'
+                    else 'https://africastalking.com'
                 )
-
-                body = urllib.parse.urlencode({'username': at_user, 'to': target, 'message': f'SA Feed SMS Code: {code}'}).encode()
-                req = urllib.request.Request('https://africastalking.com', data=body,
-                    headers={'apiKey': at_key, 'Accept': 'application/json', 'Content-Type': 'application/x-www-form-urlencoded'})
-                urllib.request.urlopen(req, timeout=10)
+                body = urllib.parse.urlencode({
+                    'username': at_user,
+                    'to': target,
+                    'message': f'SA Feed SMS Code: {code}'
+                }).encode('utf-8')
+                req = urllib.request.Request(
+                    sms_url,
+                    data=body,
+                    headers={
+                        'apiKey': at_key,
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/x-www-form-urlencoded'
+                    }
+                )
+                with urllib.request.urlopen(req, timeout=10) as resp:
+                    resp.read()
                 return jsonify({'status': 'sent', 'msg': 'SMS code sent to your phone!'})
             except Exception as e:
                 return jsonify({'error': f'SMS failed: {e}'}), 500
