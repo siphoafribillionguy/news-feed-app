@@ -3118,37 +3118,49 @@ def api_register_send_code():
     session[f'reg_{kind}_target'] = target.lower()
 
     if kind == 'email':
-        mail_user = (
-            os.environ.get('MAIL_USERNAME')
+        brevo_key = (
+            os.environ.get('BREVO_API_KEY')
+            or os.environ.get('BREVO_KEY')
+            or os.environ.get('SENDINBLUE_API_KEY')
+            or ''
+        ).strip()
+        sender_email = (
+            os.environ.get('BREVO_SENDER')
+            or os.environ.get('MAIL_USERNAME')
             or os.environ.get('EMAIL_USER')
-            or os.environ.get('SMTP_USER')
             or os.environ.get('OFFICIAL_ADMIN_EMAIL')
             or ''
         ).strip()
-        mail_pass = (
-            os.environ.get('MAIL_PASSWORD')
-            or os.environ.get('EMAIL_PASS')
-            or os.environ.get('SMTP_PASS')
-            or os.environ.get('GOOGLE_APP_PASSWORD')
-            or ''
-        ).strip()
 
-        if mail_user and mail_pass:
+        if brevo_key:
             try:
-                msg = EmailMessage()
-                msg['Subject'] = f'SA Feed Verification Code: {code}'
-                msg['From'] = mail_user
-                msg['To'] = target
-                msg.set_content(f'Your SA Feed email verification code is: {code}')
-                smtp_host = "smtp." + "gmail.com"
-                with smtplib.SMTP_SSL(smtp_host, 465, timeout=12) as smtp:
-                    smtp.login(mail_user, mail_pass)
-                    smtp.send_message(msg)
-
-                return jsonify({'status': 'sent', 'msg': 'Code sent to your email!'})
+                import json as _json
+                import urllib.error
+                payload = _json.dumps({
+                    'sender': {'name': 'SA Feed', 'email': sender_email or target},
+                    'to': [{'email': target}],
+                    'subject': f'SA Feed Verification Code: {code}',
+                    'textContent': f'Your SA Feed email verification code is: {code}'
+                }).encode('utf-8')
+                req = urllib.request.Request(
+                    'https://brevo.com',
+                    data=payload,
+                    headers={
+                        'api-key': brevo_key,
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    }
+                )
+                with urllib.request.urlopen(req, timeout=12) as resp:
+                    resp.read()
+                return jsonify({'status': 'sent', 'msg': 'Code sent to your Gmail via Brevo!'})
+            except urllib.error.HTTPError as he:
+                err_txt = he.read().decode('utf-8', errors='ignore')[:160]
+                return jsonify({'error': f'Brevo error ({he.code}): {err_txt}'}), 500
             except Exception as e:
                 return jsonify({'error': f'Email failed: {e}'}), 500
-        return jsonify({'status': 'sent', 'msg': f'Demo code: {code}'})
+
+        return jsonify({'status': 'sent', 'msg': f'Demo email code: {code}'})
 
     if kind == 'phone':
         at_key = os.environ.get('AFRICASTALKING_API_KEY', '').strip()
@@ -3225,3 +3237,5 @@ if __name__ == '__main__':
 
 #perfect. on full screen disable edit and delete button of the specific post for admin, also disable like and comment button for both admin and user. but enabled all of them upon closing full screen.
 #The three recent stories ive posted are showing in story but going beyond the bottom line, they are in egg form not circular. Also add a three finger scroll down feature to refresh homepage. 
+
+#1. Create a free account on Africa's Talking and go to Settings > API Key to copy your key.
