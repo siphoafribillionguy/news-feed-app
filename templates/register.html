@@ -18,6 +18,15 @@
         .btn-signup:hover { background: #36a420; }
         .login-link { display: block; text-align: center; margin-top: 16px; color: #0866ff; text-decoration: none; font-size: 14px; font-weight: 600; }
         .error { background: #ffebe9; color: #e41e3f; padding: 10px; border-radius: 6px; font-size: 14px; margin-bottom: 12px; text-align: center; }
+        button:not([disabled]), .btn {
+          box-shadow: 0 3px 0 rgba(15, 23, 42, 0.16), 0 6px 12px rgba(8, 102, 255, 0.16) !important;
+          transition: transform 0.12s ease, box-shadow 0.12s ease !important;
+        }
+        button:not([disabled]):active, .btn:active {
+          transform: translateY(2px) scale(0.98) !important;
+          box-shadow: 0 1px 0 rgba(15, 23, 42, 0.18) !important;
+        }
+
     </style>
 </head>
 <body>
@@ -396,7 +405,7 @@
   };
 
 
-  window.submitCompleteRegistration = async function() {
+    window.submitCompleteRegistration = async function() {
     window.saveRegState();
     const s = window.saReg, msgBox = document.getElementById('reg-modal-msg'), btn = document.getElementById('reg-finish-btn');
     btn.disabled = true; btn.innerText = 'Creating Account...';
@@ -406,13 +415,24 @@
     });
     const out = await r.json();
     if (r.ok && out.redirect) {
-      try { sessionStorage.removeItem(window.saStateKey); } catch (e) {}
+      try {
+        if (window.PasswordCredential && navigator.credentials) {
+          const cred = new PasswordCredential({
+            id: s.username,
+            password: s.password,
+            name: `${s.fname.trim()} ${s.lname.trim()}`.trim() || s.username
+          });
+          await navigator.credentials.store(cred);
+        }
+        sessionStorage.removeItem(window.saStateKey);
+      } catch (e) {}
       window.location.href = out.redirect;
     } else {
       msgBox.innerText = out.error || 'Verification failed.';
       btn.disabled = false; btn.innerText = '✅ Verify & Create Account';
     }
   };
+
 
   window.closeRegModalExplicit = function() {
     window.saReg.open = false;
