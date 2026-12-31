@@ -52,7 +52,7 @@
 
 
             <!--<button type="submit" class="btn-signup">Sign Up</button>-->
-            <button type="button" onclick="startRegStepOne(event)" class="btn">Sign Up</button>
+            <button type="button" onclick="startRegStepOne(event)" class="btn-signup">Sign Up</button>
 
         </form>
         <div style="margin: 14px 0; text-align: center; color: #65676b; font-size: 13px;">or</div>
@@ -222,388 +222,197 @@
 </div>
 
 <script>
-  document.addEventListener('DOMContentLoaded', function() {
-    const CSRF = '{{ csrf_token() }}';
-    const STATE_KEY = 'saRegModalDraft_v3';
+  window.CSRF = '{{ csrf_token() }}';
+  window.saStateKey = 'saRegModalDraft_v5';
+  window.saReg = {
+    open: false, username: '', password: '', fname: '', lname: '',
+    day: '15', month: '06', year: '2000',
+    email: '', emailFree: false, emailSent: false, emailVerified: false, ecode: '',
+    phone: '', phoneFree: false, phoneSent: false, phoneVerified: false, pcode: ''
+  };
+
+  window.saveRegState = function() {
+    const g = id => document.getElementById(id)?.value || '';
+    Object.assign(window.saReg, {
+      fname: g('reg-fname'), lname: g('reg-lname'),
+      email: g('reg-email'), ecode: g('reg-email-code'),
+      phone: g('reg-phone'), pcode: g('reg-phone-code')
+    });
+    try { sessionStorage.setItem(window.saStateKey, JSON.stringify(window.saReg)); } catch (e) {}
+  };
+
+  window.buildSliders = function() {
     const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-    let state = {
-      open: false, username: '', password: '', fname: '', lname: '',
-      day: '15', month: '06', year: '2000',
-      email: '', emailFree: false, emailSent: false, emailVerified: false, ecode: '',
-      phone: '', phoneFree: false, phoneSent: false, phoneVerified: false, pcode: ''
-    };
-    let emailTimer = null, phoneTimer = null;
+    const dBox = document.getElementById('slider-bday'), mBox = document.getElementById('slider-bmonth'), yBox = document.getElementById('slider-byear');
+    if (!dBox) return;
+    dBox.innerHTML = Array.from({ length: 31 }, (_, i) => {
+      const v = String(i + 1).padStart(2, '0');
+      return `<button type="button" onclick="pickSlide('day','${v}',this)" class="sa-slide-pill ${window.saReg.day === v ? 'active' : ''}">${i + 1}</button>`;
+    }).join('');
+    mBox.innerHTML = MONTHS.map((m, i) => {
+      const v = String(i + 1).padStart(2, '0');
+      return `<button type="button" onclick="pickSlide('month','${v}',this)" class="sa-slide-pill ${window.saReg.month === v ? 'active' : ''}">${m}</button>`;
+    }).join('');
+    let yrs = '';
+    for (let y = 2012; y >= 1935; y--) yrs += `<button type="button" onclick="pickSlide('year','${y}',this)" class="sa-slide-pill ${window.saReg.year === String(y) ? 'active' : ''}">${y}</button>`;
+    yBox.innerHTML = yrs;
+    document.getElementById('reg-bday-preview').innerText = `${window.saReg.day} ${MONTHS[Number(window.saReg.month) - 1]} ${window.saReg.year}`;
+  };
 
-        // Global handler called directly by the Sign Up button & capture-phase listeners
-    window.startRegStepOne = async function(e) {
-      if (e) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-      }
-      const passInput = document.querySelector('input[type="password"]');
-      const regForm = passInput ? passInput.closest('form') : document.querySelector('form');
-      const uInp = (regForm || document).querySelector('input[name="username"], input[type="text"]');
-      const u = (uInp?.value || '').trim();
-      const p = (passInput?.value || '').trim();
+  window.pickSlide = function(k, v, btn) {
+    window.saReg[k] = v;
+    btn.parentElement.querySelectorAll('.sa-slide-pill').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    window.buildSliders();
+    window.saveRegState();
+  };
 
-      if (!u || p.length < 4) {
-        alert('Please enter a username and a password (at least 4 characters).');
-        return false;
-      }
+  window.startRegStepOne = async function(e) {
+    if (e) { e.preventDefault(); e.stopImmediatePropagation(); }
+    const passInp = document.querySelector('input[type="password"]');
+    const form = passInp ? passInp.closest('form') : document.querySelector('form');
+    const u = ((form || document).querySelector('input[name="username"], input[type="text"]')?.value || '').trim();
+    const p = (passInp?.value || '').trim();
+    if (!u || p.length < 4) { alert('Enter a username and a password (at least 4 characters).'); return false; }
 
-      const subBtn = (regForm || document).querySelector('button[onclick*="startRegStepOne"], button[type="submit"], input[type="submit"]');
-      const origTxt = subBtn ? (subBtn.innerText || subBtn.value) : '';
-      if (subBtn) {
-        subBtn.disabled = true;
-        if (subBtn.innerText) subBtn.innerText = 'Checking username...';
-      }
+    const res = await fetch('/api/register/check', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.CSRF },
+      body: JSON.stringify({ field: 'username', value: u })
+    });
+    const chk = await res.json();
+    if (!chk.available) { alert(chk.error || 'Username already taken.'); return false; }
 
-      try {
-        const res = await fetch('/api/register/check', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
-          body: JSON.stringify({ field: 'username', value: u })
-        });
-        const chk = await res.json();
-        if (!chk.available) {
-          alert(chk.error || 'Username is already taken. Please choose another.');
-          return false;
-        }
-        state.username = u;
-        state.password = p;
-        state.open = true;
-        window.saveRegState();
-        buildSliders();
-        syncVisibility();
-        document.getElementById('reg-details-modal').style.display = 'flex';
-      } finally {
-        if (subBtn) {
-          subBtn.disabled = false;
-          if (subBtn.innerText) subBtn.innerText = origTxt;
-        }
-      }
-      return false;
-    };
+    Object.assign(window.saReg, { username: u, password: p, open: true });
+    window.saveRegState();
+    window.buildSliders();
+    if (window.syncRegVis) window.syncRegVis();
+    document.getElementById('reg-details-modal').style.display = 'flex';
+    return false;
+  };
+</script>
+<script>
+  window.syncRegVis = function() {
+    const s = window.saReg;
+    const setShow = (id, show, mode = 'block') => { const el = document.getElementById(id); if (el) el.style.display = show ? mode : 'none'; };
+    setShow('btn-send-email-code', s.emailFree, 'inline-block');
+    setShow('reg-email-code', s.emailSent);
+    setShow('reg-phone-card', s.emailVerified);
+    setShow('btn-send-phone-code', s.phoneFree, 'inline-block');
+    setShow('reg-phone-code', s.phoneSent);
+    setShow('reg-finish-btn', s.phoneVerified);
+  };
 
-    // Intercept Enter-key submits or any submit button inside the registration form
-    document.addEventListener('submit', function(e) {
-      if (e.target && e.target.querySelector('input[type="password"]')) {
-        window.startRegStepOne(e);
-      }
-    }, true);
+  let emT = null, phT = null;
+  window.onEmailTyped = function() {
+    window.saveRegState();
+    window.saReg.emailFree = window.saReg.emailVerified = false;
+    window.syncRegVis();
+    const st = document.getElementById('reg-email-status');
+    clearTimeout(emT);
+    if (!window.saReg.email.includes('@')) { st.innerText = ''; return; }
+    emT = setTimeout(async () => {
+      const r = await fetch('/api/register/check', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.CSRF }, body: JSON.stringify({ field: 'email', value: window.saReg.email.trim() }) });
+      const d = await r.json();
+      window.saReg.emailFree = !!d.available;
+      st.style.color = d.available ? '#16a34a' : '#dc2626';
+      st.innerText = d.available ? '✅ Email available' : (d.error || 'Email taken');
+      window.syncRegVis(); window.saveRegState();
+    }, 350);
+  };
 
-    function syncVisibility() {
-      const btnEmail = document.getElementById('btn-send-email-code');
-      const btnPhone = document.getElementById('btn-send-phone-code');
-      if (btnEmail) {
-        btnEmail.style.display = state.emailFree ? 'inline-block' : 'none';
-        if (state.emailSent && !btnEmail.dataset.counting) btnEmail.innerText = 'Resend';
-      }
-      document.getElementById('reg-email-code').style.display = state.emailSent ? 'block' : 'none';
-      document.getElementById('reg-phone-card').style.display = state.emailVerified ? 'block' : 'none';
-      if (btnPhone) {
-        btnPhone.style.display = state.phoneFree ? 'inline-block' : 'none';
-        if (state.phoneSent && !btnPhone.dataset.counting) btnPhone.innerText = 'Resend';
-      }
-      document.getElementById('reg-phone-code').style.display = state.phoneSent ? 'block' : 'none';
-      document.getElementById('reg-finish-btn').style.display = state.phoneVerified ? 'block' : 'none';
+  window.onEmailCodeTyped = async function() {
+    window.saveRegState();
+    if (window.saReg.ecode.trim().length < 6) return;
+    const st = document.getElementById('reg-email-status');
+    const r = await fetch('/api/register/verify-code', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.CSRF }, body: JSON.stringify({ kind: 'email', target: window.saReg.email.trim(), code: window.saReg.ecode.trim() }) });
+    const d = await r.json();
+    window.saReg.emailVerified = !!d.valid;
+    st.style.color = d.valid ? '#16a34a' : '#dc2626';
+    st.innerText = d.valid ? '✅ Email verified!' : (d.error || 'Wrong code');
+    window.syncRegVis(); window.saveRegState();
+  };
+
+  window.onPhoneTyped = function() {
+    window.saveRegState();
+    window.saReg.phoneFree = window.saReg.phoneVerified = false;
+    window.syncRegVis();
+    const st = document.getElementById('reg-phone-status');
+    clearTimeout(phT);
+    if (window.saReg.phone.replace(/\D/g, '').length < 9) { st.innerText = ''; return; }
+    phT = setTimeout(async () => {
+      const r = await fetch('/api/register/check', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.CSRF }, body: JSON.stringify({ field: 'phone', value: window.saReg.phone.trim() }) });
+      const d = await r.json();
+      window.saReg.phoneFree = !!d.available;
+      st.style.color = d.available ? '#16a34a' : '#dc2626';
+      st.innerText = d.available ? '✅ Phone available' : (d.error || 'Phone taken');
+      window.syncRegVis(); window.saveRegState();
+    }, 350);
+  };
+
+  window.onPhoneCodeTyped = async function() {
+    window.saveRegState();
+    if (window.saReg.pcode.trim().length < 6) return;
+    const st = document.getElementById('reg-phone-status');
+    const r = await fetch('/api/register/verify-code', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.CSRF }, body: JSON.stringify({ kind: 'phone', target: window.saReg.phone.trim(), code: window.saReg.pcode.trim() }) });
+    const d = await r.json();
+    window.saReg.phoneVerified = !!d.valid;
+    st.style.color = d.valid ? '#16a34a' : '#dc2626';
+    st.innerText = d.valid ? '✅ Phone verified!' : (d.error || 'Wrong SMS code');
+    window.syncRegVis(); window.saveRegState();
+  };
+</script>
+<script>
+  window.sendRegOtp = async function(kind, btn) {
+    window.saveRegState();
+    const target = (kind === 'email' ? window.saReg.email : window.saReg.phone).trim();
+    const st = document.getElementById(kind === 'email' ? 'reg-email-status' : 'reg-phone-status');
+    btn.disabled = true; btn.innerText = 'Sending...';
+    const r = await fetch('/api/register/send-code', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.CSRF }, body: JSON.stringify({ kind, target }) });
+    const d = await r.json();
+    st.style.color = r.ok ? '#0866ff' : '#dc2626';
+    st.innerText = d.msg || d.error || 'Sent';
+    btn.disabled = false; btn.innerText = 'Resend';
+    if (r.ok) {
+      if (kind === 'email') window.saReg.emailSent = true; else window.saReg.phoneSent = true;
+      window.syncRegVis(); window.saveRegState();
     }
+  };
 
-    function startResendCooldown(btn) {
-      let sec = 30;
-      btn.disabled = true;
-      btn.dataset.counting = '1';
-      btn.style.background = '#64748b';
-      btn.innerText = `Resend (${sec}s)`;
-      const iv = setInterval(() => {
-        sec -= 1;
-        if (sec <= 0) {
-          clearInterval(iv);
-          delete btn.dataset.counting;
-          btn.disabled = false;
-          btn.style.background = '#0866ff';
-          btn.innerText = 'Resend';
-        } else {
-          btn.innerText = `Resend (${sec}s)`;
-        }
-      }, 1000);
-    }
-
-    window.saveRegState = function() {
-      state.fname = document.getElementById('reg-fname')?.value || '';
-      state.lname = document.getElementById('reg-lname')?.value || '';
-      state.email = document.getElementById('reg-email')?.value || '';
-      state.ecode = document.getElementById('reg-email-code')?.value || '';
-      state.phone = document.getElementById('reg-phone')?.value || '';
-      state.pcode = document.getElementById('reg-phone-code')?.value || '';
-      try { sessionStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {}
-    };
-
-    function buildSliders() {
-      const dBox = document.getElementById('slider-bday');
-      const mBox = document.getElementById('slider-bmonth');
-      const yBox = document.getElementById('slider-byear');
-      if (!dBox) return;
-
-      dBox.innerHTML = Array.from({ length: 31 }, (_, i) => {
-        const v = String(i + 1).padStart(2, '0');
-        return `<button type="button" onclick="pickSlide('day','${v}',this)" class="sa-slide-pill ${state.day === v ? 'active' : ''}">${i + 1}</button>`;
-      }).join('');
-      mBox.innerHTML = MONTHS.map((m, i) => {
-        const v = String(i + 1).padStart(2, '0');
-        return `<button type="button" onclick="pickSlide('month','${v}',this)" class="sa-slide-pill ${state.month === v ? 'active' : ''}">${m}</button>`;
-      }).join('');
-      const yrs = [];
-      for (let y = 2012; y >= 1935; y--) yrs.push(String(y));
-      yBox.innerHTML = yrs.map(y => `<button type="button" onclick="pickSlide('year','${y}',this)" class="sa-slide-pill ${state.year === y ? 'active' : ''}">${y}</button>`).join('');
-
-      document.getElementById('reg-bday-preview').innerText = `${state.day} ${MONTHS[Number(state.month) - 1]} ${state.year}`;
-      setTimeout(() => [dBox, mBox, yBox].forEach(b => b.querySelector('.active')?.scrollIntoView({ inline: 'center', block: 'nearest' })), 60);
-    }
-
-    window.pickSlide = function(k, v, btn) {
-      state[k] = v;
-      btn.parentElement.querySelectorAll('.sa-slide-pill').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      document.getElementById('reg-bday-preview').innerText = `${state.day} ${MONTHS[Number(state.month) - 1]} ${state.year}`;
-      window.saveRegState();
-    };
-
-    // 1. Intercept the exact registration form containing the password input
-    const passInput = document.querySelector('input[type="password"]');
-    const regForm = passInput ? passInput.closest('form') : document.querySelector('form');
-    if (regForm) {
-      regForm.setAttribute('novalidate', 'novalidate');
-      regForm.addEventListener('submit', async function(e) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-
-        const uInp = regForm.querySelector('input[name="username"], input[type="text"]');
-        const u = (uInp?.value || '').trim();
-        const p = (passInput?.value || '').trim();
-        if (!u || p.length < 4) {
-          alert('Please enter a username and a password (at least 4 characters).');
-          return;
-        }
-
-        const subBtn = regForm.querySelector('button[type="submit"], input[type="submit"]');
-        const origTxt = subBtn ? (subBtn.innerText || subBtn.value) : '';
-        if (subBtn) { subBtn.disabled = true; if (subBtn.innerText) subBtn.innerText = 'Checking username...'; }
-
-        try {
-          const res = await fetch('/api/register/check', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
-            body: JSON.stringify({ field: 'username', value: u })
-          });
-          const chk = await res.json();
-          if (!chk.available) {
-            alert(chk.error || 'Username is already taken. Please choose another.');
-            return;
-          }
-          state.username = u;
-          state.password = p;
-          state.open = true;
-          window.saveRegState();
-          buildSliders();
-          syncVisibility();
-          document.getElementById('reg-details-modal').style.display = 'flex';
-        } finally {
-          if (subBtn) { subBtn.disabled = false; if (subBtn.innerText) subBtn.innerText = origTxt; }
-        }
-      }, true);
-    }
-
-    // 2. Live Email check -> show Send Code button only if not taken
-    window.onEmailTyped = function() {
-      window.saveRegState();
-      state.emailFree = false;
-      state.emailVerified = false;
-      syncVisibility();
-      const st = document.getElementById('reg-email-status');
-      const val = state.email.trim();
-      clearTimeout(emailTimer);
-      if (!val.includes('@')) { st.innerText = ''; return; }
-
-      st.style.color = '#64748b';
-      st.innerText = 'Checking email...';
-      emailTimer = setTimeout(async () => {
-        const res = await fetch('/api/register/check', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
-          body: JSON.stringify({ field: 'email', value: val })
-        });
-        const d = await res.json();
-        state.emailFree = !!d.available;
-        st.style.color = d.available ? '#16a34a' : '#dc2626';
-        st.innerText = d.available ? '✅ Email available' : (d.error || 'Email already taken');
-        syncVisibility();
-        window.saveRegState();
-      }, 350);
-    };
-
-    // 3. Verify 6-digit email code -> unlock Phone panel
-    window.onEmailCodeTyped = async function() {
-      window.saveRegState();
-      const code = state.ecode.trim();
-      if (code.length < 6) return;
-      const st = document.getElementById('reg-email-status');
-      const res = await fetch('/api/register/verify-code', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
-        body: JSON.stringify({ kind: 'email', target: state.email.trim(), code })
-      });
-      const d = await res.json();
-      if (d.valid) {
-        state.emailVerified = true;
-        st.style.color = '#16a34a';
-        st.innerText = '✅ Email verified!';
-      } else {
-        state.emailVerified = false;
-        st.style.color = '#dc2626';
-        st.innerText = d.error || 'Incorrect email code';
-      }
-      syncVisibility();
-      window.saveRegState();
-    };
-
-    // 4. Live Phone check -> show Text Code button only if not taken
-    window.onPhoneTyped = function() {
-      window.saveRegState();
-      state.phoneFree = false;
-      state.phoneVerified = false;
-      syncVisibility();
-      const st = document.getElementById('reg-phone-status');
-      const val = state.phone.trim();
-      clearTimeout(phoneTimer);
-      if (val.replace(/\D/g, '').length < 9) { st.innerText = ''; return; }
-
-      st.style.color = '#64748b';
-      st.innerText = 'Checking phone number...';
-      phoneTimer = setTimeout(async () => {
-        const res = await fetch('/api/register/check', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
-          body: JSON.stringify({ field: 'phone', value: val })
-        });
-        const d = await res.json();
-        state.phoneFree = !!d.available;
-        st.style.color = d.available ? '#16a34a' : '#dc2626';
-        st.innerText = d.available ? '✅ Phone number available' : (d.error || 'Phone number already registered');
-        syncVisibility();
-        window.saveRegState();
-      }, 350);
-    };
-
-    // 5. Verify 6-digit SMS code -> unlock Verify & Create Account button
-    window.onPhoneCodeTyped = async function() {
-      window.saveRegState();
-      const code = state.pcode.trim();
-      if (code.length < 6) return;
-      const st = document.getElementById('reg-phone-status');
-      const res = await fetch('/api/register/verify-code', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
-        body: JSON.stringify({ kind: 'phone', target: state.phone.trim(), code })
-      });
-      const d = await res.json();
-      if (d.valid) {
-      state.phoneVerified = true;
-      st.style.color = '#16a34a';
-      st.innerText = '✅ Phone verified!';
-      } else {
-      state.phoneVerified = false;
-      st.style.color = '#dc2626';
-      st.innerText = d.error || 'Incorrect SMS code';
-      }
-      syncVisibility();
-      window.saveRegState();
-      };
-      // Send or Resend OTP with 30s cooldown
-      window.sendRegOtp = async function(kind, btn) {
-      window.saveRegState();
-      const target = (kind === 'email' ? state.email : state.phone).trim();
-      const st = document.getElementById(kind === 'email' ? 'reg-email-status' : 'reg-phone-status');
-      btn.disabled = true;
-      btn.innerText = 'Sending...';
-      try {
-      const res = await fetch('/api/register/send-code', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
-      body: JSON.stringify({ kind, target })
-      });
-      const d = await res.json();
-      st.style.color = res.ok ? '#0866ff' : '#dc2626';
-      st.innerText = d.msg || d.error || 'Sent';
-      if (res.ok) {
-      if (kind === 'email') state.emailSent = true;
-      else state.phoneSent = true;
-      syncVisibility();
-      window.saveRegState();
-      startResendCooldown(btn);
-      } else {
-      btn.disabled = false;
-      btn.innerText = 'Resend';
-      }
-      } catch (e) {
-      btn.disabled = false;
-      btn.innerText = 'Resend';
-      }
-      };
-      window.submitCompleteRegistration = async function() {
-      window.saveRegState();
-      const msgBox = document.getElementById('reg-modal-msg');
-      const btn = document.getElementById('reg-finish-btn');
-      btn.disabled = true;
-      btn.innerText = 'Creating Account...';
-      try {
-      const res = await fetch('/api/register/complete', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
-      body: JSON.stringify({
-      username: state.username, password: state.password,
-      first_name: state.fname.trim(), last_name: state.lname.trim(),
-      birthdate: ${state.year}-${state.month}-${state.day},
-      email: state.email.trim(), email_code: state.ecode.trim(),
-      phone: state.phone.trim(), phone_code: state.pcode.trim()
-      })
-      });
-      const out = await res.json();
-      if (res.ok && out.redirect) {
-      try { sessionStorage.removeItem(STATE_KEY); } catch (e) {}
+  window.submitCompleteRegistration = async function() {
+    window.saveRegState();
+    const s = window.saReg, msgBox = document.getElementById('reg-modal-msg'), btn = document.getElementById('reg-finish-btn');
+    btn.disabled = true; btn.innerText = 'Creating Account...';
+    const r = await fetch('/api/register/complete', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.CSRF },
+      body: JSON.stringify({ username: s.username, password: s.password, first_name: s.fname.trim(), last_name: s.lname.trim(), birthdate: `${s.year}-${s.month}-${s.day}`, email: s.email.trim(), email_code: s.ecode.trim(), phone: s.phone.trim(), phone_code: s.pcode.trim() })
+    });
+    const out = await r.json();
+    if (r.ok && out.redirect) {
+      try { sessionStorage.removeItem(window.saStateKey); } catch (e) {}
       window.location.href = out.redirect;
-      } else {
-      msgBox.innerText = out.error || 'Could not complete registration.';
-      }
-      } finally {
-      btn.disabled = false;
-      btn.innerText = '✅ Verify & Create Account';
-      }
-      };
-      window.closeRegModalExplicit = function() {
-      state.open = false;
-      try { sessionStorage.removeItem(STATE_KEY); } catch (e) {}
-      document.getElementById('reg-details-modal').style.display = 'none';
-      };
-      document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') window.saveRegState();
-      else if (state.open) document.getElementById('reg-details-modal').style.display = 'flex';
-      });
-      // Restore modal & inputs on page load
-      try {
-      const saved = JSON.parse(sessionStorage.getItem(STATE_KEY) || 'null');
-      if (saved) state = Object.assign(state, saved);
-      } catch (e) {}
-      ['fname','lname','email','phone'].forEach(k => {
-      const el = document.getElementById(reg-${k});
-      if (el && state[k]) el.value = state[k];
-      });
-      if (state.ecode) document.getElementById('reg-email-code').value = state.ecode;
-      if (state.pcode) document.getElementById('reg-phone-code').value = state.pcode;
-      buildSliders();
-      syncVisibility();
-      if (state.open) document.getElementById('reg-details-modal').style.display = 'flex';
-      });
+    } else {
+      msgBox.innerText = out.error || 'Verification failed.';
+      btn.disabled = false; btn.innerText = '✅ Verify & Create Account';
+    }
+  };
+
+  window.closeRegModalExplicit = function() {
+    window.saReg.open = false;
+    try { sessionStorage.removeItem(window.saStateKey); } catch (e) {}
+    document.getElementById('reg-details-modal').style.display = 'none';
+  };
+
+  document.addEventListener('submit', e => { if (e.target?.querySelector('input[type="password"]')) window.startRegStepOne(e); }, true);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') window.saveRegState(); else if (window.saReg.open) document.getElementById('reg-details-modal').style.display = 'flex'; });
+
+  document.addEventListener('DOMContentLoaded', () => {
+    try { Object.assign(window.saReg, JSON.parse(sessionStorage.getItem(window.saStateKey) || '{}')); } catch (e) {}
+    const s = window.saReg;
+    const setV = (id, v) => { const el = document.getElementById(id); if (el && v) el.value = v; };
+    setV('reg-fname', s.fname); setV('reg-lname', s.lname); setV('reg-email', s.email); setV('reg-email-code', s.ecode); setV('reg-phone', s.phone); setV('reg-phone-code', s.pcode);
+    window.buildSliders(); window.syncRegVis();
+    if (s.open) document.getElementById('reg-details-modal').style.display = 'flex';
+  });
 </script>
 
 </body>
