@@ -3232,6 +3232,54 @@ def api_register_complete():
     return jsonify({'status': 'ok', 'redirect': url_for('feed')})
 
 
+@app.route('/api/register/check', methods=['POST'])
+def api_register_check():
+    d = request.get_json(silent=True) or {}
+    field = (d.get('field') or '').strip()
+    val = (d.get('value') or '').strip()
+    if not val:
+        return jsonify({'available': False, 'error': ''})
+
+    if field == 'username':
+        exists = User.query.filter(db.func.lower(User.username) == val.lower()).first()
+        return jsonify({'available': not bool(exists), 'error': 'Username is already taken.' if exists else ''})
+
+    if field == 'email':
+        if '@' not in val or '.' not in val.split('@')[-1]:
+            return jsonify({'available': False, 'error': 'Enter a valid email address.'})
+        exists = User.query.filter(db.func.lower(User.email) == val.lower()).first()
+        return jsonify({'available': not bool(exists), 'error': 'Email is already registered.' if exists else ''})
+
+    if field == 'phone':
+        digits = ''.join(ch for ch in val if ch.isdigit())
+        if len(digits) < 9:
+            return jsonify({'available': False, 'error': 'Enter a valid phone number.'})
+        tail = digits[-9:]
+        exists = False
+        for col in ('phone', 'phone_number'):
+            if hasattr(User, col):
+                hit = User.query.filter(getattr(User, col).like(f'%{tail}')).first()
+                if hit:
+                    exists = True
+                    break
+        return jsonify({'available': not bool(exists), 'error': 'Phone number is already registered.' if exists else ''})
+
+    return jsonify({'available': False, 'error': 'Invalid field'})
+
+@app.route('/api/register/verify-code', methods=['POST'])
+def api_register_verify_code():
+    from flask import session
+    d = request.get_json(silent=True) or {}
+    kind = (d.get('kind') or '').strip()
+    target = (d.get('target') or '').strip().lower()
+    code = (d.get('code') or '').strip()
+
+    if code and code == session.get(f'reg_{kind}_code') and target == session.get(f'reg_{kind}_target'):
+        session[f'reg_{kind}_verified'] = True
+        return jsonify({'valid': True})
+    return jsonify({'valid': False, 'error': f'Incorrect {kind} code. Please check and try again.'})
+
+
 if __name__ == '__main__':
     from waitress import serve
     port = int(os.environ.get("PORT", 8080))
