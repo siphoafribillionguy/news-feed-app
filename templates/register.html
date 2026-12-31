@@ -279,38 +279,53 @@
     window.saveRegState();
   };
 
-  window.startRegStepOne = async function(e) {
+   window.startRegStepOne = async function(e) {
     if (e) { e.preventDefault(); e.stopImmediatePropagation(); }
     const passInp = document.querySelector('input[type="password"]');
     const form = passInp ? passInp.closest('form') : document.querySelector('form');
     const u = ((form || document).querySelector('input[name="username"], input[type="text"]')?.value || '').trim();
     const p = (passInp?.value || '').trim();
-    if (!u || p.length < 4) { alert('Enter a username and a password (at least 4 characters).'); return false; }
 
-    const res = await fetch('/api/register/check', {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.CSRF },
-      body: JSON.stringify({ field: 'username', value: u })
+    if (!u || p.length < 4) {
+      alert('Enter a username and a password (at least 4 characters).');
+      return false;
+    }
+
+    const chkBox = (form || document).querySelector('input[type="checkbox"]');
+    const saveDev = chkBox ? !!chkBox.checked : true;
+
+    try {
+      const res = await fetch('/api/register/check', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.CSRF },
+        body: JSON.stringify({ field: 'username', value: u })
+      });
+      if (res.ok) {
+        const chk = await res.json();
+        if (!chk.available) {
+          alert(chk.error || 'Username is already taken.');
+          return false;
+        }
+      }
+    } catch (err) {}
+
+    Object.assign(window.saReg, {
+      username: u, password: p, saveDevice: saveDev, open: true,
+      emailFree: false, emailSent: false, emailVerified: false, ecode: '',
+      phoneFree: false, phoneSent: false, phoneVerified: false, pcode: ''
     });
-    const chk = await res.json();
-    if (!chk.available) { alert(chk.error || 'Username already taken.'); return false; }
 
-    const chk = document.querySelector('input[type="checkbox"]');
-    window.saReg.saveDevice = chk ? !!chk.checked : true;
+    const ec = document.getElementById('reg-email-code'); if (ec) ec.value = '';
+    const pc = document.getElementById('reg-phone-code'); if (pc) pc.value = '';
+    window.saveRegState();
+    window.buildSliders();
+    if (window.syncRegVis) window.syncRegVis();
 
-     Object.assign(window.saReg, {
-   username: u, password: p, open: true,
-   emailFree: false, emailSent: false, emailVerified: false, ecode: '',
-   phoneFree: false, phoneSent: false, phoneVerified: false, pcode: ''
- });
- const ec = document.getElementById('reg-email-code'); if (ec) ec.value = '';
- const pc = document.getElementById('reg-phone-code'); if (pc) pc.value = '';
- window.saveRegState();
- window.buildSliders();
- if (window.syncRegVis) window.syncRegVis();
- document.getElementById('reg-details-modal').style.display = 'flex';
-
+    const modal = document.getElementById('reg-details-modal');
+    if (modal) modal.style.setProperty('display', 'flex', 'important');
     return false;
   };
+
 </script>
 <script>
     window.syncRegVis = function() {
