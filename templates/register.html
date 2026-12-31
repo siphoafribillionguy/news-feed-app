@@ -51,7 +51,9 @@
 
 
 
-            <button type="submit" class="btn-signup">Sign Up</button>
+            <!--<button type="submit" class="btn-signup">Sign Up</button>-->
+            <button type="button" onclick="startRegStepOne(event)" class="btn">Sign Up</button>
+
         </form>
         <div style="margin: 14px 0; text-align: center; color: #65676b; font-size: 13px;">or</div>
            
@@ -231,6 +233,64 @@
       phone: '', phoneFree: false, phoneSent: false, phoneVerified: false, pcode: ''
     };
     let emailTimer = null, phoneTimer = null;
+
+        // Global handler called directly by the Sign Up button & capture-phase listeners
+    window.startRegStepOne = async function(e) {
+      if (e) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }
+      const passInput = document.querySelector('input[type="password"]');
+      const regForm = passInput ? passInput.closest('form') : document.querySelector('form');
+      const uInp = (regForm || document).querySelector('input[name="username"], input[type="text"]');
+      const u = (uInp?.value || '').trim();
+      const p = (passInput?.value || '').trim();
+
+      if (!u || p.length < 4) {
+        alert('Please enter a username and a password (at least 4 characters).');
+        return false;
+      }
+
+      const subBtn = (regForm || document).querySelector('button[onclick*="startRegStepOne"], button[type="submit"], input[type="submit"]');
+      const origTxt = subBtn ? (subBtn.innerText || subBtn.value) : '';
+      if (subBtn) {
+        subBtn.disabled = true;
+        if (subBtn.innerText) subBtn.innerText = 'Checking username...';
+      }
+
+      try {
+        const res = await fetch('/api/register/check', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+          body: JSON.stringify({ field: 'username', value: u })
+        });
+        const chk = await res.json();
+        if (!chk.available) {
+          alert(chk.error || 'Username is already taken. Please choose another.');
+          return false;
+        }
+        state.username = u;
+        state.password = p;
+        state.open = true;
+        window.saveRegState();
+        buildSliders();
+        syncVisibility();
+        document.getElementById('reg-details-modal').style.display = 'flex';
+      } finally {
+        if (subBtn) {
+          subBtn.disabled = false;
+          if (subBtn.innerText) subBtn.innerText = origTxt;
+        }
+      }
+      return false;
+    };
+
+    // Intercept Enter-key submits or any submit button inside the registration form
+    document.addEventListener('submit', function(e) {
+      if (e.target && e.target.querySelector('input[type="password"]')) {
+        window.startRegStepOne(e);
+      }
+    }, true);
 
     function syncVisibility() {
       const btnEmail = document.getElementById('btn-send-email-code');
@@ -445,105 +505,105 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
         body: JSON.stringify({ kind: 'phone', target: state.phone.trim(), code })
-});
-const d = await res.json();
-if (d.valid) {
-state.phoneVerified = true;
-st.style.color = '#16a34a';
-st.innerText = '✅ Phone verified!';
-} else {
-state.phoneVerified = false;
-st.style.color = '#dc2626';
-st.innerText = d.error || 'Incorrect SMS code';
-}
-syncVisibility();
-window.saveRegState();
-};
-// Send or Resend OTP with 30s cooldown
-window.sendRegOtp = async function(kind, btn) {
-window.saveRegState();
-const target = (kind === 'email' ? state.email : state.phone).trim();
-const st = document.getElementById(kind === 'email' ? 'reg-email-status' : 'reg-phone-status');
-btn.disabled = true;
-btn.innerText = 'Sending...';
-try {
-const res = await fetch('/api/register/send-code', {
-method: 'POST',
-headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
-body: JSON.stringify({ kind, target })
-});
-const d = await res.json();
-st.style.color = res.ok ? '#0866ff' : '#dc2626';
-st.innerText = d.msg || d.error || 'Sent';
-if (res.ok) {
-if (kind === 'email') state.emailSent = true;
-else state.phoneSent = true;
-syncVisibility();
-window.saveRegState();
-startResendCooldown(btn);
-} else {
-btn.disabled = false;
-btn.innerText = 'Resend';
-}
-} catch (e) {
-btn.disabled = false;
-btn.innerText = 'Resend';
-}
-};
-window.submitCompleteRegistration = async function() {
-window.saveRegState();
-const msgBox = document.getElementById('reg-modal-msg');
-const btn = document.getElementById('reg-finish-btn');
-btn.disabled = true;
-btn.innerText = 'Creating Account...';
-try {
-const res = await fetch('/api/register/complete', {
-method: 'POST',
-headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
-body: JSON.stringify({
-username: state.username, password: state.password,
-first_name: state.fname.trim(), last_name: state.lname.trim(),
-birthdate: ${state.year}-${state.month}-${state.day},
-email: state.email.trim(), email_code: state.ecode.trim(),
-phone: state.phone.trim(), phone_code: state.pcode.trim()
-})
-});
-const out = await res.json();
-if (res.ok && out.redirect) {
-try { sessionStorage.removeItem(STATE_KEY); } catch (e) {}
-window.location.href = out.redirect;
-} else {
-msgBox.innerText = out.error || 'Could not complete registration.';
-}
-} finally {
-btn.disabled = false;
-btn.innerText = '✅ Verify & Create Account';
-}
-};
-window.closeRegModalExplicit = function() {
-state.open = false;
-try { sessionStorage.removeItem(STATE_KEY); } catch (e) {}
-document.getElementById('reg-details-modal').style.display = 'none';
-};
-document.addEventListener('visibilitychange', () => {
-if (document.visibilityState === 'hidden') window.saveRegState();
-else if (state.open) document.getElementById('reg-details-modal').style.display = 'flex';
-});
-// Restore modal & inputs on page load
-try {
-const saved = JSON.parse(sessionStorage.getItem(STATE_KEY) || 'null');
-if (saved) state = Object.assign(state, saved);
-} catch (e) {}
-['fname','lname','email','phone'].forEach(k => {
-const el = document.getElementById(reg-${k});
-if (el && state[k]) el.value = state[k];
-});
-if (state.ecode) document.getElementById('reg-email-code').value = state.ecode;
-if (state.pcode) document.getElementById('reg-phone-code').value = state.pcode;
-buildSliders();
-syncVisibility();
-if (state.open) document.getElementById('reg-details-modal').style.display = 'flex';
-});
+      });
+      const d = await res.json();
+      if (d.valid) {
+      state.phoneVerified = true;
+      st.style.color = '#16a34a';
+      st.innerText = '✅ Phone verified!';
+      } else {
+      state.phoneVerified = false;
+      st.style.color = '#dc2626';
+      st.innerText = d.error || 'Incorrect SMS code';
+      }
+      syncVisibility();
+      window.saveRegState();
+      };
+      // Send or Resend OTP with 30s cooldown
+      window.sendRegOtp = async function(kind, btn) {
+      window.saveRegState();
+      const target = (kind === 'email' ? state.email : state.phone).trim();
+      const st = document.getElementById(kind === 'email' ? 'reg-email-status' : 'reg-phone-status');
+      btn.disabled = true;
+      btn.innerText = 'Sending...';
+      try {
+      const res = await fetch('/api/register/send-code', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+      body: JSON.stringify({ kind, target })
+      });
+      const d = await res.json();
+      st.style.color = res.ok ? '#0866ff' : '#dc2626';
+      st.innerText = d.msg || d.error || 'Sent';
+      if (res.ok) {
+      if (kind === 'email') state.emailSent = true;
+      else state.phoneSent = true;
+      syncVisibility();
+      window.saveRegState();
+      startResendCooldown(btn);
+      } else {
+      btn.disabled = false;
+      btn.innerText = 'Resend';
+      }
+      } catch (e) {
+      btn.disabled = false;
+      btn.innerText = 'Resend';
+      }
+      };
+      window.submitCompleteRegistration = async function() {
+      window.saveRegState();
+      const msgBox = document.getElementById('reg-modal-msg');
+      const btn = document.getElementById('reg-finish-btn');
+      btn.disabled = true;
+      btn.innerText = 'Creating Account...';
+      try {
+      const res = await fetch('/api/register/complete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+      body: JSON.stringify({
+      username: state.username, password: state.password,
+      first_name: state.fname.trim(), last_name: state.lname.trim(),
+      birthdate: ${state.year}-${state.month}-${state.day},
+      email: state.email.trim(), email_code: state.ecode.trim(),
+      phone: state.phone.trim(), phone_code: state.pcode.trim()
+      })
+      });
+      const out = await res.json();
+      if (res.ok && out.redirect) {
+      try { sessionStorage.removeItem(STATE_KEY); } catch (e) {}
+      window.location.href = out.redirect;
+      } else {
+      msgBox.innerText = out.error || 'Could not complete registration.';
+      }
+      } finally {
+      btn.disabled = false;
+      btn.innerText = '✅ Verify & Create Account';
+      }
+      };
+      window.closeRegModalExplicit = function() {
+      state.open = false;
+      try { sessionStorage.removeItem(STATE_KEY); } catch (e) {}
+      document.getElementById('reg-details-modal').style.display = 'none';
+      };
+      document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') window.saveRegState();
+      else if (state.open) document.getElementById('reg-details-modal').style.display = 'flex';
+      });
+      // Restore modal & inputs on page load
+      try {
+      const saved = JSON.parse(sessionStorage.getItem(STATE_KEY) || 'null');
+      if (saved) state = Object.assign(state, saved);
+      } catch (e) {}
+      ['fname','lname','email','phone'].forEach(k => {
+      const el = document.getElementById(reg-${k});
+      if (el && state[k]) el.value = state[k];
+      });
+      if (state.ecode) document.getElementById('reg-email-code').value = state.ecode;
+      if (state.pcode) document.getElementById('reg-phone-code').value = state.pcode;
+      buildSliders();
+      syncVisibility();
+      if (state.open) document.getElementById('reg-details-modal').style.display = 'flex';
+      });
 </script>
 
 </body>
