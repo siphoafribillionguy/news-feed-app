@@ -2936,9 +2936,11 @@ def _ensure_facebook_col():
         db.session.rollback()
 
 def _public_callback_url(endpoint):
-    fwd_host = request.headers.get('X-Forwarded-Host') or os.environ.get('PUBLIC_APP_DOMAIN') or request.host
-    proto = request.headers.get('X-Forwarded-Proto', 'https')
-    return f"{proto}://{fwd_host}{url_for(endpoint)}"
+    explicit = os.environ.get('FACEBOOK_REDIRECT_URI', '').strip()
+    if explicit and endpoint == 'facebook_callback':
+        return explicit
+    domain = os.environ.get('PUBLIC_APP_DOMAIN', 'safeed.bncryptospace.workers.dev').strip()
+    return f"https://{domain}{url_for(endpoint)}"
 
 @app.route('/auth/facebook')
 def facebook_login():
@@ -3067,10 +3069,16 @@ def facebook_callback():
         return redirect(url_for('feed'))
     except urllib.error.HTTPError as he:
         db.session.rollback()
-        err_body = he.read().decode('utf-8', errors='ignore')[:180]
-        app.logger.error(f"Facebook OAuth HTTPError: {err_body}")
-        flash(f"Facebook login error ({he.code}): {err_body}")
+        raw = he.read().decode('utf-8', errors='ignore')
+        try:
+            msg = _json.loads(raw).get('error', {}).get('message') or raw
+        except Exception:
+            msg = raw
+        app.logger.error(f"Facebook OAuth 400: {msg}")
+        flash(f"Facebook error: {msg}")
         return redirect(url_for('login'))
+
+
     except Exception as e:
         db.session.rollback()
         app.logger.error(f"Facebook OAuth Exception: {e}")
