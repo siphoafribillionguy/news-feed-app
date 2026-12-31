@@ -64,12 +64,15 @@ app.config.update(
 csrf = CSRFProtect(app)
 
 # 3. Enable Rate Limiting (Blocks Brute-Force & Spam Bots)
-limiter = Limiter(
-    get_remote_address,
-    app=app,
-    #default_limits=["300 per day", "60 per hour"],
-    storage_uri="memory://"
-)
+def _real_client_ip():
+    return (
+        request.headers.get('CF-Connecting-IP')
+        or (request.headers.get('X-Forwarded-For') or '').split(',')[0].strip()
+        or request.remote_addr
+    )
+
+limiter = Limiter(key_func=_real_client_ip, app=app, default_limits=["300 per minute"])
+
 
 # 4. Add Browser Security Headers
 
@@ -607,7 +610,7 @@ def register():
     return render_template('register.html')
 
 @app.route('/login', methods=['GET', 'POST'])
-@limiter.limit("10 per minute")
+@limiter.limit("25 per minute", methods=["POST"])
 def login():
     if request.method == 'POST':
         ident = (request.form.get('username') or '').strip()
