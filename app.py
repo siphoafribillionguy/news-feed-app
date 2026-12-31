@@ -3088,6 +3088,110 @@ def facebook_callback():
 with app.app_context():
     _ensure_facebook_col()
 
+def _ensure_reg_extra_cols():
+    for sql in [
+        "ALTER TABLE users ADD COLUMN first_name VARCHAR(80) DEFAULT ''",
+        "ALTER TABLE users ADD COLUMN last_name VARCHAR(80) DEFAULT ''",
+        "ALTER TABLE users ADD COLUMN birthdate VARCHAR(20) DEFAULT ''",
+        "ALTER TABLE users ADD COLUMN phone_verified BOOLEAN DEFAULT FALSE"
+    ]:
+        try:
+            db.session.execute(db.text(sql))
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+
+@app.route('/api/register/send-code', methods=['POST'])
+def api_register_send_code():
+    import random, smtplib, urllib.parse, urllib.request
+    from email.message import EmailMessage
+    from flask import session
+
+    data = request.get_json(silent=True) or {}
+    kind = (data.get('kind') or '').strip()
+    target = (data.get('target') or '').strip()
+    if not target:
+        return jsonify({'error': f'Enter a valid {kind} first.'}), 400
+
+    code = f"{random.randint(100000, 999999)}"
+    session[f'reg_{kind}_code'] = code
+    session[f'reg_{kind}_target'] = target.lower()
+
+    if kind == 'email':
+        mail_user = os.environ.get('MAIL_USERNAME', '').strip()
+        mail_pass = os.environ.get('MAIL_PASSWORD', '').strip()
+        if mail_user and mail_pass:
+            try:
+                msg = EmailMessage()
+                msg['Subject'] = f'SA Feed Verification Code: {code}'
+                msg['From'] = mail_user
+                msg['To'] = target
+                msg.set_content(f'Your SA Feed email verification code is: {code}')
+                with smtplib.SMTP_SSL('https://gmail.com', 465, timeout=10) as smtp:
+                    smtp.login(mail_user, mail_pass)
+                    smtp.send_message(msg)
+                return jsonify({'status': 'sent', 'msg': 'Code sent to your email!'})
+            except Exception as e:
+                return jsonify({'error': f'Email failed: {e}'}), 500
+        return jsonify({'status': 'sent', 'msg': f'Demo code (configure MAIL_USERNAME): {code}'})
+
+    if kind == 'phone':
+        at_key = os.environ.get('AFRICASTALKING_API_KEY', '').strip()
+        at_user = os.environ.get('AFRICASTALKING_USERNAME', 'sandbox').strip()
+        if at_key:
+            try:
+                body = urllib.parse.urlencode({'username': at_user, 'to': target, 'message': f'SA Feed SMS Code: {code}'}).encode()
+                req = urllib.request.Request('https://africastalking.com', data=body,
+                    headers={'apiKey': at_key, 'Accept': 'application/json', 'Content-Type': 'application/x-www-form-urlencoded'})
+                urllib.request.urlopen(req, timeout=10)
+                return jsonify({'status': 'sent', 'msg': 'SMS code sent to your phone!'})
+            except Exception as e:
+                return jsonify({'error': f'SMS failed: {e}'}), 500
+        return jsonify({'status': 'sent', 'msg': f'Demo SMS code (add AFRICASTALKING_API_KEY): {code}'})
+
+    return jsonify({'error': 'Invalid type'}), 400
+
+@app.route('/api/register/complete', methods=['POST'])
+def api_register_complete():
+    from flask import session
+    from werkzeug.security import generate_password_hash
+
+    _ensure_reg_extra_cols()
+    d = request.get_json(silent=True) or {}
+    username = (d.get('username') or '').strip()
+    password = (d.get('password') or '').strip()
+    first_name = (d.get('first_name') or '').strip()
+    last_name = (d.get('last_name') or '').strip()
+    birthdate = (d.get('birthdate') or '').strip()
+    email = (d.get('email') or '').strip().lower()
+    phone = (d.get('phone') or '').strip()
+    email_code = (d.get('email_code') or '').strip()
+    phone_code = (d.get('phone_code') or '').strip()
+
+    if not all([username, password, first_name, last_name, birthdate, email, phone]):
+        return jsonify({'error': 'Please fill in all fields.'}), 400
+    if email_code != session.get('reg_email_code') or email != session.get('reg_email_target'):
+        return jsonify({'error': 'Invalid email verification code.'}), 400
+    if phone_code != session.get('reg_phone_code') or phone.lower() != session.get('reg_phone_target'):
+        return jsonify({'error': 'Invalid phone SMS verification code.'}), 400
+    if User.query.filter((db.func.lower(User.username) == username.lower()) | (db.func.lower(User.email) == email)).first():
+        return jsonify({'error': 'Username or email is already registered.'}), 400
+
+    u = User(username=username, email=email, password_hash=generate_password_hash(password), avatar_url='/static/icon-192.png')
+    if hasattr(u, 'phone'): u.phone = phone
+    if hasattr(u, 'phone_number'): u.phone_number = phone
+    if hasattr(u, 'email_verified'): u.email_verified = True
+    db.session.add(u)
+    db.session.commit()
+
+    db.session.execute(
+        db.text("UPDATE users SET first_name=:fn, last_name=:ln, birthdate=:bd, phone_verified=:pv WHERE id=:id"),
+        {'fn': first_name, 'ln': last_name, 'bd': birthdate, 'pv': True, 'id': u.id}
+    )
+    db.session.commit()
+    login_user(u, remember=True)
+    return jsonify({'status': 'ok', 'redirect': url_for('feed')})
+
 
 if __name__ == '__main__':
     from waitress import serve
