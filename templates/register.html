@@ -18,14 +18,17 @@
         .btn-signup:hover { background: #36a420; }
         .login-link { display: block; text-align: center; margin-top: 16px; color: #0866ff; text-decoration: none; font-size: 14px; font-weight: 600; }
         .error { background: #ffebe9; color: #e41e3f; padding: 10px; border-radius: 6px; font-size: 14px; margin-bottom: 12px; text-align: center; }
-        button:not([disabled]), .btn {
-          box-shadow: 0 3px 0 rgba(15, 23, 42, 0.16), 0 6px 12px rgba(8, 102, 255, 0.16) !important;
+         form button[type="submit"],
+        form button[onclick*="startRegStepOne"] {
+          box-shadow: 0 3px 0 rgba(15, 23, 42, 0.18), 0 6px 14px rgba(8, 102, 255, 0.22) !important;
           transition: transform 0.12s ease, box-shadow 0.12s ease !important;
         }
-        button:not([disabled]):active, .btn:active {
+        form button[type="submit"]:active,
+        form button[onclick*="startRegStepOne"]:active {
           transform: translateY(2px) scale(0.98) !important;
-          box-shadow: 0 1px 0 rgba(15, 23, 42, 0.18) !important;
+          box-shadow: 0 1px 0 rgba(15, 23, 42, 0.2) !important;
         }
+
 
     </style>
 </head>
@@ -291,25 +294,36 @@
     const chk = await res.json();
     if (!chk.available) { alert(chk.error || 'Username already taken.'); return false; }
 
-    Object.assign(window.saReg, { username: u, password: p, open: true });
-    window.saveRegState();
-    window.buildSliders();
-    if (window.syncRegVis) window.syncRegVis();
-    document.getElementById('reg-details-modal').style.display = 'flex';
+     Object.assign(window.saReg, {
+   username: u, password: p, open: true,
+   emailFree: false, emailSent: false, emailVerified: false, ecode: '',
+   phoneFree: false, phoneSent: false, phoneVerified: false, pcode: ''
+ });
+ const ec = document.getElementById('reg-email-code'); if (ec) ec.value = '';
+ const pc = document.getElementById('reg-phone-code'); if (pc) pc.value = '';
+ window.saveRegState();
+ window.buildSliders();
+ if (window.syncRegVis) window.syncRegVis();
+ document.getElementById('reg-details-modal').style.display = 'flex';
+
     return false;
   };
 </script>
 <script>
-  window.syncRegVis = function() {
+    window.syncRegVis = function() {
     const s = window.saReg;
-    const setShow = (id, show, mode = 'block') => { const el = document.getElementById(id); if (el) el.style.display = show ? mode : 'none'; };
+    const setShow = (id, show, mode = 'block') => {
+      const el = document.getElementById(id);
+      if (el) el.style.setProperty('display', show ? mode : 'none', 'important');
+    };
     setShow('btn-send-email-code', s.emailFree, 'inline-block');
-    setShow('reg-email-code', s.emailSent);
-    setShow('reg-phone-card', s.emailVerified);
+    setShow('reg-email-code', s.emailSent, 'block');
+    setShow('reg-phone-card', s.emailVerified, 'block');
     setShow('btn-send-phone-code', s.phoneFree, 'inline-block');
-    setShow('reg-phone-code', s.phoneSent);
-    setShow('reg-finish-btn', s.phoneVerified);
+    setShow('reg-phone-code', s.phoneSent, 'block');
+    setShow('reg-finish-btn', s.phoneVerified, 'block');
   };
+
 
   let emT = null, phT = null;
   window.onEmailTyped = function() {
