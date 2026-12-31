@@ -2996,6 +2996,7 @@ def facebook_callback():
         redirect_uri = _public_callback_url('facebook_callback')
 
         # 1. Exchange authorization code for access token
+                # 1. Exchange authorization code for access token
         token_params = urllib.parse.urlencode({
             'client_id': app_id,
             'redirect_uri': redirect_uri,
@@ -3019,6 +3020,7 @@ def facebook_callback():
         req2 = urllib.request.Request(me_url, headers={'User-Agent': 'SAFeed/1.0'})
         with urllib.request.urlopen(req2, timeout=15) as resp:
             fb_user = _json.loads(resp.read().decode('utf-8'))
+
 
         fb_id = str(fb_user.get('id') or '').strip()
         fb_name = (fb_user.get('name') or 'Member').strip()
