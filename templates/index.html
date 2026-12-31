@@ -10163,28 +10163,60 @@
       }
     });
 
+        // Restore open Settings verification state ONLY if an active edit/OTP session exists
     document.addEventListener('DOMContentLoaded', () => {
+      // 1. Keep Prayer & Counselling verification button labeled as "Register Phone"
+      document.querySelectorAll('button, a').forEach(el => {
+        if (/prayer|counselling/i.test(el.closest('.card')?.innerText || '')) {
+          if (/verify|add phone|add contact|register contact/i.test(el.innerText || '')) {
+            el.innerText = 'Register Phone';
+          }
+        }
+      });
+
+      // 2. Restore Settings draft without blanking server-loaded email/phone or skipping step-by-step checks
       try {
         const draft = JSON.parse(sessionStorage.getItem(SET_KEY) || 'null');
-        if (draft && draft.open) {
-          const emInp = document.getElementById('reg-email-input');
-          const phInp = document.getElementById('reg-phone-input');
-          const chSel = document.getElementById('reg-verify-channel');
-          if (emInp) { emInp.value = draft.email; emInp.removeAttribute('readonly'); emInp.style.background = '#fff'; }
-          if (phInp) { phInp.value = draft.phone; phInp.removeAttribute('readonly'); phInp.style.background = '#fff'; }
-          if (chSel && draft.channel) chSel.value = draft.channel;
-          const ctrl = document.getElementById('contact-verify-controls');
-          if (ctrl) ctrl.style.display = 'flex';
+        if (!draft || !draft.open) return;
+
+        const emInp = document.getElementById('reg-email-input');
+        const phInp = document.getElementById('reg-phone-input');
+        const chSel = document.getElementById('reg-verify-channel');
+
+        if (emInp) {
+          if (draft.email) emInp.value = draft.email;
+          emInp.removeAttribute('readonly');
+          emInp.style.background = '#ffffff';
+        }
+        if (phInp) {
+          if (draft.phone) phInp.value = draft.phone;
+          phInp.removeAttribute('readonly');
+          phInp.style.background = '#ffffff';
+        }
+        if (chSel && draft.channel) chSel.value = draft.channel;
+
+        const ctrl = document.getElementById('contact-verify-controls');
+        if (ctrl) ctrl.style.display = 'flex';
+
+        if (draft.otpShown) {
           const sendBtn = document.getElementById('btn-send-otp');
-          if (sendBtn) { sendBtn.style.display = 'inline-block'; if (draft.otpShown) sendBtn.innerText = 'Resend'; }
-          if (draft.otpShown) {
-            document.getElementById('otp-verify-row').style.display = 'flex';
-            const otpInp = document.getElementById('reg-otp-input');
-            if (otpInp && draft.otp) { otpInp.value = draft.otp; window.checkContactOtpMatch(); }
+          if (sendBtn) {
+            sendBtn.style.display = 'inline-block';
+            sendBtn.innerText = 'Resend';
           }
+          document.getElementById('otp-verify-row').style.display = 'flex';
+          const otpInp = document.getElementById('reg-otp-input');
+          if (otpInp && draft.otp) {
+            otpInp.value = draft.otp;
+            window.checkContactOtpMatch();
+          }
+        } else {
+          // Run step-by-step availability check so Send Code only shows if changed & available
+          window.checkSettingsContactAvailability();
         }
       } catch (e) {}
     });
+
   })();
 </script>
 
