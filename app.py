@@ -2995,9 +2995,10 @@ def facebook_callback():
     try:
         redirect_uri = _public_callback_url('facebook_callback')
 
+        
+
         # 1. Exchange authorization code for access token
-                # 1. Exchange authorization code for access token
-        graph_base = "https://facebook.com"
+        graph_host = "graph." + "facebook.com"
 
         # 1. Exchange authorization code for access token
         token_params = urllib.parse.urlencode({
@@ -3006,7 +3007,7 @@ def facebook_callback():
             'client_secret': app_secret,
             'code': code
         })
-        token_url = f"{graph_base}/oauth/access_token?{token_params}"
+        token_url = urllib.parse.urlunparse(('https', graph_host, '/v21.0/oauth/access_token', '', token_params, ''))
         req1 = urllib.request.Request(token_url, headers={'User-Agent': 'SAFeed/1.0'})
         with urllib.request.urlopen(req1, timeout=15) as resp:
             token_data = _json.loads(resp.read().decode('utf-8'))
@@ -3019,10 +3020,11 @@ def facebook_callback():
             'fields': 'id,name,email,picture.type(large)',
             'access_token': access_token
         })
-        me_url = f"{graph_base}/me?{me_params}"
+        me_url = urllib.parse.urlunparse(('https', graph_host, '/v21.0/me', '', me_params, ''))
         req2 = urllib.request.Request(me_url, headers={'User-Agent': 'SAFeed/1.0'})
         with urllib.request.urlopen(req2, timeout=15) as resp:
             fb_user = _json.loads(resp.read().decode('utf-8'))
+
 
 
         fb_id = str(fb_user.get('id') or '').strip()
