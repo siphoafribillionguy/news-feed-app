@@ -4029,6 +4029,16 @@ def api_ads_delete():
     db.session.execute(db.text("DELETE FROM gospel_ads WHERE id = :id"), {'id': ad_id})
     db.session.commit()
     return jsonify({'status': 'ok', 'msg': 'Ad deleted permanently.'})
+
+@app.route('/api/ads/delete-ministry', methods=['POST'])
+@login_required
+def api_ads_delete_ministry():
+    _ensure_ads_tables()
+    db.session.execute(db.text("DELETE FROM gospel_ads WHERE user_id = :uid"), {'uid': current_user.id})
+    db.session.execute(db.text("DELETE FROM ministry_profiles WHERE user_id = :uid"), {'uid': current_user.id})
+    db.session.commit()
+    return jsonify({'status': 'ok', 'msg': 'Ministry account deleted.'})
+
 @app.route('/api/ads/resend-receipt', methods=['POST'])
 @login_required
 def api_ads_resend_receipt():

@@ -137,6 +137,10 @@
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
         <span>New Ad</span>
       </button>
+        <button type="button" onclick="deleteMyMinistry(this)" style="width:100%;margin-top:8px;padding:10px;border-radius:12px;border:1px solid #fecaca;background:#fef2f2;color:#dc2626;font-size:12.5px;font-weight:800;cursor:pointer;">
+          🗑️ Delete Ministry Account
+        </button>
+
       {% endif %}
     </div>
 
@@ -714,6 +718,22 @@
     const d = await r.json();
     if (r.ok) window.location.reload();
     else { alert(d.error || 'Could not delete ad.'); btn.disabled = false; }
+  }
+  async function deleteMyMinistry(btn) {
+    if (!confirm('Delete your ministry account and its ads permanently?')) return;
+    btn.disabled = true;
+    btn.innerText = 'Deleting...';
+    const r = await fetch('/api/ads/delete-ministry', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF }
+    });
+    if (r.ok) {
+      window.location.reload();
+    } else {
+      alert('Could not delete ministry.');
+      btn.disabled = false;
+      btn.innerText = '🗑️ Delete Ministry Account';
+    }
   }
 
 </script>
