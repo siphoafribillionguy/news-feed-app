@@ -3255,12 +3255,18 @@ def api_register_complete():
     if User.query.filter((db.func.lower(User.username) == username.lower()) | (db.func.lower(User.email) == email)).first():
         return jsonify({'error': 'Username or email is already registered.'}), 400
 
+    is_first_user = (User.query.count() == 0)
+    admin_em = (os.environ.get('OFFICIAL_ADMIN_EMAIL') or '').strip().lower()
+
     u = User(username=username, email=email, password_hash=generate_password_hash(password), avatar_url='/static/icon-192.png')
+    if hasattr(u, 'is_admin'):
+        u.is_admin = bool(is_first_user or (admin_em and email == admin_em))
     if hasattr(u, 'phone'): u.phone = phone
     if hasattr(u, 'phone_number'): u.phone_number = phone
     if hasattr(u, 'email_verified'): u.email_verified = True
     db.session.add(u)
     db.session.commit()
+
 
     db.session.execute(
         db.text("UPDATE users SET first_name=:fn, last_name=:ln, birthdate=:bd, phone_verified=:pv WHERE id=:id"),
@@ -3269,6 +3275,17 @@ def api_register_complete():
     db.session.commit()
     login_user(u, remember=True)
     return jsonify({'status': 'ok', 'redirect': url_for('feed')})
+
+with app.app_context():
+    _ensure_reg_extra_cols()
+    try:
+        if not User.query.filter_by(is_admin=True).first():
+            first_u = User.query.order_by(User.id.asc()).first()
+            if first_u:
+                first_u.is_admin = True
+                db.session.commit()
+    except Exception:
+        db.session.rollback()
 
 
 @app.route('/api/register/check', methods=['POST'])
@@ -3357,6 +3374,7 @@ def api_settings_check_contact():
 @login_required
 def api_settings_save_contact():
     from flask import session
+    _ensure_reg_extra_cols()
     d = request.get_json(silent=True) or {}
     new_email = (d.get('email') or '').strip().lower()
     new_phone = (d.get('phone') or '').strip()
@@ -3388,7 +3406,13 @@ def api_settings_save_contact():
             current_user.phone = new_phone
         if hasattr(current_user, 'phone_number'):
             current_user.phone_number = new_phone
-        db.session.execute(db.text("UPDATE users SET phone_verified = :pv WHERE id = :id"), {'pv': True, 'id': current_user.id})
+        db.session.commit()
+        try:
+            db.session.execute(db.text("UPDATE users SET phone_verified = :pv WHERE id = :id"), {'pv': True, 'id': current_user.id})
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+
 
     db.session.commit()
     session.pop('reg_email_verified', None)
@@ -3396,13 +3420,20 @@ def api_settings_save_contact():
     return jsonify({'status': 'ok', 'msg': 'Verified Contact Details saved!'})
 
 
+# if __name__ == '__main__':
+#     from waitress import serve
+#     port = int(os.environ.get("PORT", 8080))
+#     print(f"Production server running on port {port}")
+#     serve(app, host='0.0.0.0', port=port, threads=8)
+
+# if __name__ == '__main__':
+#     from waitress import serve
+#     port = int(os.environ.get('PORT', 10000))
+#     serve(app, host='0.0.0.0', port=port, threads=8)
+
 if __name__ == '__main__':
     from waitress import serve
-    port = int(os.environ.get("PORT", 8080))
-    print(f"Production server running on port {port}")
-    serve(app, host='0.0.0.0', port=port, threads=8)
-
-
+    serve(app, host='0.0.0.0', port=int(os.environ.get('PORT', 10000)), threads=8)
 
 
 #perfect. on full screen disable edit and delete button of the specific post for admin, also disable like and comment button for both admin and user. but enabled all of them upon closing full screen.
