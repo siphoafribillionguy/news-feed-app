@@ -162,7 +162,7 @@
       
         
             <div style="font-size:11.5px;font-weight:800;color:#334155;">🧩 How Should Users Know You? (Multi-select)</div>
-        
+        <div>
             <div class="win-tile" data-tag="Church / Assembly" onclick="this.classList.toggle('active')"><span class="win-ico" style="background:#0078d4;">⛪</span><b style="font-size:11px;">Church</b></div>
             <div class="win-tile" data-tag="Crusade & Revival" onclick="this.classList.toggle('active')"><span class="win-ico" style="background:#7c3aed;">🔥</span><b style="font-size:11px;">Crusades</b></div>
             <div class="win-tile" data-tag="Gospel Music" onclick="this.classList.toggle('active')"><span class="win-ico" style="background:#db2777;">🎵</span><b style="font-size:11px;">Worship</b></div>
@@ -480,40 +480,56 @@
     document.getElementById('ext-total-usd').innerText = (d * 30).toLocaleString();
   }
 
-  async function submitMinistryProfile() {
+    async function submitMinistryProfile() {
     const msg = document.getElementById('min-form-msg');
+    const btn = document.getElementById('btn-submit-ministry');
     const tags = Array.from(document.querySelectorAll('#win-pane-reg .win-tile.active')).map(t => t.dataset.tag);
-    const name = document.getElementById('min-name').value.trim();
+    const name = (document.getElementById('min-name')?.value || '').trim();
+
     if (!name || !tags.length) {
-      msg.innerText = 'Enter ministry name and select at least one category tile.';
+      if (msg) msg.innerText = 'Enter your ministry name and tap at least one category tile.';
       return;
     }
     if (!minOk.email || !minOk.phone) {
-      msg.innerText = 'Complete 2-step verification for both email and phone first.';
+      if (msg) msg.innerText = 'Complete 2-step verification for both ministry email and phone first.';
       return;
     }
 
-    const r = await fetch('/api/ads/register-ministry', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
-      body: JSON.stringify({
-        name, tags,
-        location: document.getElementById('min-loc').value.trim(),
-        branches: document.getElementById('min-branches').value,
-        description: document.getElementById('min-desc').value.trim(),
-        apply_badge: document.getElementById('min-badge-opt').checked,
-        email: document.getElementById('min-email').value.trim(),
-        phone: document.getElementById('min-phone').value.trim()
-      })
-    });
-    const out = await r.json();
-    if (r.ok) {
-      msg.innerText = '';
-      openAdModal();
-    } else {
-      msg.innerText = out.error || 'Could not save ministry.';
+    if (btn) { btn.disabled = true; btn.innerText = 'Saving Ministry...'; }
+    if (msg) { msg.style.color = '#0078d4'; msg.innerText = 'Saving ministry details...'; }
+
+    try {
+      const r = await fetch('/api/ads/register-ministry', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+        body: JSON.stringify({
+          name,
+          tags,
+          location: (document.getElementById('min-loc')?.value || '').trim(),
+          branches: document.getElementById('min-branches')?.value || 1,
+          description: (document.getElementById('min-desc')?.value || '').trim(),
+          apply_badge: !!document.getElementById('min-badge-opt')?.checked,
+          email: (document.getElementById('min-email')?.value || '').trim(),
+          phone: (document.getElementById('min-phone')?.value || '').trim()
+        })
+      });
+      const raw = await r.text();
+      let out = {};
+      try { out = JSON.parse(raw); } catch (e) { out = { error: `Server error (${r.status})` }; }
+
+      if (r.ok) {
+        if (msg) msg.innerText = '';
+        openAdModal();
+      } else {
+        if (msg) { msg.style.color = '#dc2626'; msg.innerText = out.error || 'Could not save ministry.'; }
+      }
+    } catch (err) {
+      if (msg) { msg.style.color = '#dc2626'; msg.innerText = 'Network error: ' + err.message; }
+    } finally {
+      if (btn) { btn.disabled = false; btn.innerText = 'Continue to Ad Creation →'; }
     }
   }
+
 
   async function submitCampaignAd(btn) {
     const msg = document.getElementById('ad-modal-msg');
