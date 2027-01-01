@@ -3776,7 +3776,7 @@ def _send_ad_brevo_email(to_email, subject, body_text):
             'subject': subject,
             'textContent': body_text
         }).encode('utf-8')
-        brevo_api_url = "https://" + "https://brevo.com" + "/v3/smtp/email"
+        brevo_api_url = 'https://brevo.com'
         req = urllib.request.Request(
             brevo_api_url,
             data=payload,
@@ -3787,6 +3787,7 @@ def _send_ad_brevo_email(to_email, subject, body_text):
                 'User-Agent': 'SAFeed/1.0'
             }
         )
+
 
 
         with urllib.request.urlopen(req, timeout=12) as resp:
