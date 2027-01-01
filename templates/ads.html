@@ -225,21 +225,49 @@
     </div>
 
     <!-- TAB 2: Active Campaigns & Extend Days -->
-    <div id="win-pane-ads" class="win-panel" style="display:none;">
-      <div style="font-size:14.5px;font-weight:900;margin-bottom:8px;">📊 Your Active &amp; Recent Ads</div>
-      {% if my_ads %}
-        {% for ad in my_ads %}
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;border-radius:14px;background:#fff;border:1px solid #e2e8f0;margin-bottom:8px;">
-          <div style="min-width:0;">
-            <div style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ ad.title }}</div>
-            <div style="font-size:11px;font-weight:700;color:#0078d4;">{{ ad.tier|title }} • {{ ad.days_left }} days left</div>
-          </div>
-          ⏳ Extend
+    <!-- TAB 2: Active Campaigns, Admin Approval Queue & Resend Receipt -->
+<div id="win-pane-ads" class="win-panel" style="display:none;">
+  {% if pending_ads %}
+  <div style="background:#fffbeb;border:1.5px solid #fcd34d;border-radius:16px;padding:10px;margin-bottom:12px;">
+    <div style="font-size:13px;font-weight:900;color:#92400e;margin-bottom:6px;">🛡️ Admin Payment Queue ({{ pending_ads|length }})</div>
+    {% for p in pending_ads %}
+    <div style="background:#fff;border:1px solid #fde68a;border-radius:12px;padding:9px;margin-bottom:6px;">
+      <div style="font-size:12.5px;font-weight:800;color:#0f172a;">{{ p.title }} <small style="color:#0078d4;">({{ p.ministry_name }})</small></div>
+      <div style="font-size:11px;font-weight:700;color:#475569;margin:3px 0 6px;">
+        {{ p.payment_method|upper }} • TxID: <b>{{ p.payment_ref }}</b> • ${{ p.amount_usd }} ({{ p.total_days }}d)
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button type="button" onclick="reviewAdTx({{ p.id }}, 'approve', this)" style="flex:1;padding:6px;border-radius:9px;border:none;background:#16a34a;color:#fff;font-size:11px;font-weight:800;cursor:pointer;">✅ Approve</button>
+        <button type="button" onclick="reviewAdTx({{ p.id }}, 'reject', this)" style="padding:6px 10px;border-radius:9px;border:none;background:#fee2e2;color:#dc2626;font-size:11px;font-weight:800;cursor:pointer;">✕ Reject</button>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+    <div style="font-size:14.5px;font-weight:900;margin-bottom:8px;">📊 Your Campaigns &amp; Receipts</div>
+  {% if my_ads %}
+    {% for ad in my_ads %}
+    <div style="padding:10px;border-radius:14px;background:#fff;border:1px solid #e2e8f0;margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+        <div style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ ad.title }}</div>
+        <span style="font-size:10px;font-weight:900;padding:2px 7px;border-radius:7px;background:{{ '#dcfce7' if ad.status == 'active' else '#fef3c7' }};color:{{ '#166534' if ad.status == 'active' else '#92400e' }};">
+          {{ 'LIVE' if ad.status == 'active' else 'PENDING TXID' }}
+        </span>
+      </div>
+      <div style="font-size:11px;font-weight:700;color:#64748b;margin:4px 0 7px;">
+        {{ ad.tier|title }} • {{ ad.days_left }}d left • TxID: <b>{{ ad.payment_ref }}</b>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button type="button" onclick="openExtendModal({{ ad.id }}, '{{ ad.title|e }}')" style="flex:1;padding:7px;border-radius:9px;border:none;background:#16a34a;color:#fff;font-size:11px;font-weight:800;cursor:pointer;">⏳ Extend</button>
+        <button type="button" onclick="resendAdReceipt({{ ad.id }}, this)" style="padding:7px 10px;border-radius:9px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:11px;font-weight:800;cursor:pointer;">📧 Resend Receipt</button>
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div style="text-align:center;padding:18px 10px;color:#64748b;font-size:12.5px;font-weight:700;">No ads launched yet. Tap <b>+ New Ad</b> above to create one!</div>
+  {% endif %}
+</div>
 
-        {% endfor %}
-        {% else %}
-        No ads launched yet. Tap + New Ad above to create your first campaign!
-        {% endif %}
         <!-- Ad Creation Modal -->
   <div id="ad-create-modal" class="win-modal">
     <div class="win-modal-sheet">
@@ -541,7 +569,7 @@
   }
 
 
-  async function submitCampaignAd(btn) {
+    async function submitCampaignAd(btn) {
     const msg = document.getElementById('ad-modal-msg');
     const link = document.getElementById('ad-ext-link').value.trim();
     if (/(porn|xxx|sex|casino|bet|spam)/i.test(link)) {
@@ -565,14 +593,15 @@
     const out = await r.json();
     btn.disabled = false;
     if (r.ok) {
-      alert('✅ Ad submitted! Confirmation email sent.');
+      alert('✅ Submitted for TxID approval! ' + (out.email_msg || ''));
       window.location.reload();
     } else {
       msg.innerText = out.error || 'Ad submission failed.';
     }
   }
 
-  async function submitExtendAd(btn) {
+
+    async function submitExtendAd(btn) {
     if (!activeExtId) return;
     btn.disabled = true;
     const r = await fetch('/api/ads/extend', {
@@ -584,12 +613,43 @@
         payment_ref: document.getElementById('ext-pay-ref').value.trim()
       })
     });
+    const out = await r.json();
     btn.disabled = false;
     if (r.ok) {
-      alert('✅ Ad extended! Updated schedule emailed.');
+      alert('✅ Extension submitted for TxID approval! ' + (out.email_msg || ''));
       window.location.reload();
+    } else {
+      alert(out.error || 'Extension failed.');
     }
   }
+
+
+    async function reviewAdTx(adId, action, btn) {
+    btn.disabled = true;
+    const r = await fetch('/api/ads/approve', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+      body: JSON.stringify({ ad_id: adId, action })
+    });
+    const d = await r.json();
+    alert(d.msg || d.error || 'Updated');
+    if (r.ok) window.location.reload();
+  }
+
+  async function resendAdReceipt(adId, btn) {
+    btn.disabled = true;
+    btn.innerText = 'Sending...';
+    const r = await fetch('/api/ads/resend-receipt', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+      body: JSON.stringify({ ad_id: adId })
+    });
+    const d = await r.json();
+    btn.disabled = false;
+    btn.innerText = '📧 Resend Receipt';
+    alert(d.msg || d.error || 'Done');
+  }
+
 </script>
 </body>
 </html>

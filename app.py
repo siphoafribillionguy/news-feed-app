@@ -3436,113 +3436,113 @@ def api_settings_save_contact():
     return jsonify({'status': 'ok', 'msg': 'Verified Contact Details saved!'})
 
 
-def _ensure_ads_tables():
-    stmts = [
-        """CREATE TABLE IF NOT EXISTS ministry_profiles (
-            id SERIAL PRIMARY KEY,
-            user_id INTEGER NOT NULL,
-            ministry_name VARCHAR(150) NOT NULL,
-            categories TEXT DEFAULT '',
-            location VARCHAR(150) DEFAULT '',
-            branches INTEGER DEFAULT 1,
-            email VARCHAR(150) DEFAULT '',
-            phone VARCHAR(50) DEFAULT '',
-            description TEXT DEFAULT '',
-            badge_applied BOOLEAN DEFAULT FALSE,
-            verified_badge BOOLEAN DEFAULT FALSE,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )""",
-        """CREATE TABLE IF NOT EXISTS ministry_ads (
-            id SERIAL PRIMARY KEY,
-            ministry_id INTEGER NOT NULL,
-            user_id INTEGER NOT NULL,
-            ad_kind VARCHAR(80) DEFAULT 'Crusade Banner',
-            title VARCHAR(160) NOT NULL,
-            caption TEXT DEFAULT '',
-            banner_url TEXT DEFAULT '',
-            external_url TEXT DEFAULT '',
-            tier VARCHAR(30) DEFAULT 'community',
-            days_total INTEGER DEFAULT 5,
-            amount_usd INTEGER DEFAULT 150,
-            payment_method VARCHAR(40) DEFAULT 'Airtel Money',
-            payment_ref VARCHAR(120) DEFAULT '',
-            status VARCHAR(30) DEFAULT 'active',
-            reminders_sent INTEGER DEFAULT 0,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            expires_at TIMESTAMP NOT NULL
-        )"""
-    ]
-    for s in stmts:
-        try:
-            db.session.execute(db.text(s))
-            db.session.commit()
-        except Exception:
-            db.session.rollback()
+# def _ensure_ads_tables():
+#     stmts = [
+#         """CREATE TABLE IF NOT EXISTS ministry_profiles (
+#             id SERIAL PRIMARY KEY,
+#             user_id INTEGER NOT NULL,
+#             ministry_name VARCHAR(150) NOT NULL,
+#             categories TEXT DEFAULT '',
+#             location VARCHAR(150) DEFAULT '',
+#             branches INTEGER DEFAULT 1,
+#             email VARCHAR(150) DEFAULT '',
+#             phone VARCHAR(50) DEFAULT '',
+#             description TEXT DEFAULT '',
+#             badge_applied BOOLEAN DEFAULT FALSE,
+#             verified_badge BOOLEAN DEFAULT FALSE,
+#             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+#         )""",
+#         """CREATE TABLE IF NOT EXISTS ministry_ads (
+#             id SERIAL PRIMARY KEY,
+#             ministry_id INTEGER NOT NULL,
+#             user_id INTEGER NOT NULL,
+#             ad_kind VARCHAR(80) DEFAULT 'Crusade Banner',
+#             title VARCHAR(160) NOT NULL,
+#             caption TEXT DEFAULT '',
+#             banner_url TEXT DEFAULT '',
+#             external_url TEXT DEFAULT '',
+#             tier VARCHAR(30) DEFAULT 'community',
+#             days_total INTEGER DEFAULT 5,
+#             amount_usd INTEGER DEFAULT 150,
+#             payment_method VARCHAR(40) DEFAULT 'Airtel Money',
+#             payment_ref VARCHAR(120) DEFAULT '',
+#             status VARCHAR(30) DEFAULT 'active',
+#             reminders_sent INTEGER DEFAULT 0,
+#             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+#             expires_at TIMESTAMP NOT NULL
+#         )"""
+#     ]
+#     for s in stmts:
+#         try:
+#             db.session.execute(db.text(s))
+#             db.session.commit()
+#         except Exception:
+#             db.session.rollback()
 
-def _is_safe_gospel_url(url):
-    u = (url or '').strip().lower()
-    if not u:
-        return True
-    if not (u.startswith('https://') or u.startswith('http://')):
-        return False
-    blocked = ('porn', 'xxx', 'sex', 'nude', 'escort', 'casino', 'betting', '1xbet', 'onlyfans', 'xnxx', 'xvideos', 'gamble', 'adult')
-    return not any(w in u for w in blocked)
+# def _is_safe_gospel_url(url):
+#     u = (url or '').strip().lower()
+#     if not u:
+#         return True
+#     if not (u.startswith('https://') or u.startswith('http://')):
+#         return False
+#     blocked = ('porn', 'xxx', 'sex', 'nude', 'escort', 'casino', 'betting', '1xbet', 'onlyfans', 'xnxx', 'xvideos', 'gamble', 'adult')
+#     return not any(w in u for w in blocked)
 
-def _send_brevo_notice(to_email, subject, body_text):
-    import json as _json, urllib.request
-    brevo_key = (os.environ.get('BREVO_API_KEY') or os.environ.get('BREVO_KEY') or '').strip()
-    sender = (os.environ.get('BREVO_SENDER') or os.environ.get('MAIL_USERNAME') or '').strip()
-    if not (brevo_key and sender and to_email):
-        return False
-    try:
-        payload = _json.dumps({
-            'sender': {'name': 'SA Feed Kingdom Ads', 'email': sender},
-            'to': [{'email': to_email}],
-            'subject': subject,
-            'textContent': body_text
-        }).encode('utf-8')
-        req = urllib.request.Request(
-            'https://brevo.com', data=payload,
-            headers={'api-key': brevo_key, 'Content-Type': 'application/json', 'Accept': 'application/json', 'User-Agent': 'SAFeed/1.0'}
-        )
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            resp.read()
-        return True
-    except Exception:
-        return False
+# def _send_brevo_notice(to_email, subject, body_text):
+#     import json as _json, urllib.request
+#     brevo_key = (os.environ.get('BREVO_API_KEY') or os.environ.get('BREVO_KEY') or '').strip()
+#     sender = (os.environ.get('BREVO_SENDER') or os.environ.get('MAIL_USERNAME') or '').strip()
+#     if not (brevo_key and sender and to_email):
+#         return False
+#     try:
+#         payload = _json.dumps({
+#             'sender': {'name': 'SA Feed Kingdom Ads', 'email': sender},
+#             'to': [{'email': to_email}],
+#             'subject': subject,
+#             'textContent': body_text
+#         }).encode('utf-8')
+#         req = urllib.request.Request(
+#             'https://brevo.com', data=payload,
+#             headers={'api-key': brevo_key, 'Content-Type': 'application/json', 'Accept': 'application/json', 'User-Agent': 'SAFeed/1.0'}
+#         )
+#         with urllib.request.urlopen(req, timeout=10) as resp:
+#             resp.read()
+#         return True
+#     except Exception:
+#         return False
 
-def _process_ad_5day_reminders():
-    import datetime
-    try:
-        _ensure_ads_tables()
-        now = datetime.datetime.utcnow()
-        rows = db.session.execute(db.text("""
-            SELECT a.id, a.title, a.days_total, a.reminders_sent, a.created_at, a.expires_at, m.email, m.ministry_name
-            FROM ministry_ads a JOIN ministry_profiles m ON a.ministry_id = m.id
-            WHERE a.status = 'active'
-        """)).fetchall()
-        domain = os.environ.get('PUBLIC_APP_DOMAIN', 'safeed.bncryptospace.workers.dev').strip()
-        for r in rows:
-            ad_id, title, days_tot, sent_cnt, c_at, exp_at, em, m_name = r
-            elapsed_days = max(0, (now - c_at).days)
-            due_count = elapsed_days // 5
-            if due_count > sent_cnt and due_count >= 1:
-                rem_days = max(0, (exp_at - now).days)
-                if rem_days == 0 or now >= exp_at:
-                    status_line = f'Your ad "{title}" finishes today! Would you like to extend it?'
-                else:
-                    status_line = f'{rem_days} days remaining on your ad "{title}". Would you like to extend?'
-                body = (
-                    f"Hello {m_name},\n\n{status_line}\n"
-                    f"Extend for 10, 15, 20, 30, 60, 90, 120, or 365 days (or custom days at $30/day) here:\n"
-                    f"https://{domain}/ads?extend={ad_id}\n\nGod bless your ministry,\nSA Feed Team"
-                )
-                _send_brevo_notice(em, f"SA Feed Ad Update: {title}", body)
-                new_status = 'expired' if now >= exp_at else 'active'
-                db.session.execute(db.text("UPDATE ministry_ads SET reminders_sent=:rc, status=:st WHERE id=:id"), {'rc': due_count, 'st': new_status, 'id': ad_id})
-                db.session.commit()
-    except Exception:
-        db.session.rollback()
+# def _process_ad_5day_reminders():
+#     import datetime
+#     try:
+#         _ensure_ads_tables()
+#         now = datetime.datetime.utcnow()
+#         rows = db.session.execute(db.text("""
+#             SELECT a.id, a.title, a.days_total, a.reminders_sent, a.created_at, a.expires_at, m.email, m.ministry_name
+#             FROM ministry_ads a JOIN ministry_profiles m ON a.ministry_id = m.id
+#             WHERE a.status = 'active'
+#         """)).fetchall()
+#         domain = os.environ.get('PUBLIC_APP_DOMAIN', 'safeed.bncryptospace.workers.dev').strip()
+#         for r in rows:
+#             ad_id, title, days_tot, sent_cnt, c_at, exp_at, em, m_name = r
+#             elapsed_days = max(0, (now - c_at).days)
+#             due_count = elapsed_days // 5
+#             if due_count > sent_cnt and due_count >= 1:
+#                 rem_days = max(0, (exp_at - now).days)
+#                 if rem_days == 0 or now >= exp_at:
+#                     status_line = f'Your ad "{title}" finishes today! Would you like to extend it?'
+#                 else:
+#                     status_line = f'{rem_days} days remaining on your ad "{title}". Would you like to extend?'
+#                 body = (
+#                     f"Hello {m_name},\n\n{status_line}\n"
+#                     f"Extend for 10, 15, 20, 30, 60, 90, 120, or 365 days (or custom days at $30/day) here:\n"
+#                     f"https://{domain}/ads?extend={ad_id}\n\nGod bless your ministry,\nSA Feed Team"
+#                 )
+#                 _send_brevo_notice(em, f"SA Feed Ad Update: {title}", body)
+#                 new_status = 'expired' if now >= exp_at else 'active'
+#                 db.session.execute(db.text("UPDATE ministry_ads SET reminders_sent=:rc, status=:st WHERE id=:id"), {'rc': due_count, 'st': new_status, 'id': ad_id})
+#                 db.session.commit()
+#     except Exception:
+#         db.session.rollback()
 
 
 # @app.route('/ads')
@@ -3722,35 +3722,24 @@ def _process_ad_5day_reminders():
 def _ensure_ads_tables():
     stmts = [
         """CREATE TABLE IF NOT EXISTS ministry_profiles (
-            id SERIAL PRIMARY KEY,
-            user_id INTEGER UNIQUE NOT NULL,
-            name VARCHAR(160) NOT NULL,
-            tags TEXT DEFAULT '',
-            location VARCHAR(140) DEFAULT '',
-            branches INTEGER DEFAULT 1,
-            description TEXT DEFAULT '',
-            apply_badge BOOLEAN DEFAULT FALSE,
-            email VARCHAR(160) DEFAULT '',
-            phone VARCHAR(60) DEFAULT '',
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            id SERIAL PRIMARY KEY, user_id INTEGER UNIQUE NOT NULL, name VARCHAR(160) NOT NULL,
+            tags TEXT DEFAULT '', location VARCHAR(140) DEFAULT '', branches INTEGER DEFAULT 1,
+            description TEXT DEFAULT '', apply_badge BOOLEAN DEFAULT FALSE,
+            email VARCHAR(160) DEFAULT '', phone VARCHAR(60) DEFAULT '', created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )""",
         """CREATE TABLE IF NOT EXISTS gospel_ads (
-            id SERIAL PRIMARY KEY,
-            user_id INTEGER NOT NULL,
-            ministry_name VARCHAR(160) DEFAULT '',
-            title VARCHAR(200) NOT NULL,
-            ad_type VARCHAR(80) DEFAULT 'Crusade Banner',
-            tier VARCHAR(40) DEFAULT 'premium',
-            banner_url TEXT DEFAULT '',
-            external_link TEXT DEFAULT '',
-            total_days INTEGER DEFAULT 30,
-            amount_usd INTEGER DEFAULT 900,
-            payment_method VARCHAR(40) DEFAULT 'airtel',
-            payment_ref VARCHAR(120) DEFAULT '',
-            status VARCHAR(30) DEFAULT 'active',
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            expires_at TIMESTAMP NOT NULL,
+            id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL, ministry_name VARCHAR(160) DEFAULT '',
+            title VARCHAR(200) NOT NULL, ad_type VARCHAR(80) DEFAULT 'Crusade Banner', tier VARCHAR(40) DEFAULT 'premium',
+            banner_url TEXT DEFAULT '', external_link TEXT DEFAULT '', total_days INTEGER DEFAULT 30,
+            amount_usd INTEGER DEFAULT 900, payment_method VARCHAR(40) DEFAULT 'airtel',
+            payment_ref VARCHAR(120) DEFAULT '', status VARCHAR(30) DEFAULT 'pending',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, expires_at TIMESTAMP NOT NULL,
             last_reminder_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )""",
+        """CREATE TABLE IF NOT EXISTS used_tx_refs (
+            tx_ref VARCHAR(140) PRIMARY KEY,
+            user_id INTEGER NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )"""
     ]
     for s in stmts:
@@ -3760,12 +3749,26 @@ def _ensure_ads_tables():
         except Exception:
             db.session.rollback()
 
+def _claim_unique_tx_ref(tx_ref, user_id):
+    clean = (tx_ref or '').strip().upper()
+    if len(clean) < 4:
+        return False, 'Enter a valid Transaction ID (at least 4 characters).'
+    exists = db.session.execute(db.text("SELECT tx_ref FROM used_tx_refs WHERE tx_ref = :tx"), {'tx': clean}).first()
+    if exists:
+        return False, 'Duplicate Transaction ID: this payment receipt has already been used.'
+    db.session.execute(db.text("INSERT INTO used_tx_refs (tx_ref, user_id) VALUES (:tx, :uid)"), {'tx': clean, 'uid': user_id})
+    return True, clean
+
 def _send_ad_brevo_email(to_email, subject, body_text):
-    import json as _json, urllib.request
+    import json as _json, urllib.error, urllib.request
     brevo_key = (os.environ.get('BREVO_API_KEY') or os.environ.get('BREVO_KEY') or '').strip()
     sender = (os.environ.get('BREVO_SENDER') or os.environ.get('MAIL_USERNAME') or os.environ.get('OFFICIAL_ADMIN_EMAIL') or '').strip()
-    if not (brevo_key and sender and to_email):
-        return False
+    if not brevo_key:
+        return False, 'BREVO_API_KEY is missing in Render Environment.'
+    if not sender:
+        return False, 'BREVO_SENDER is missing in Render Environment.'
+    if not to_email:
+        return False, 'No ministry email address on file.'
     try:
         payload = _json.dumps({
             'sender': {'name': 'SA Feed Ministry Ads', 'email': sender},
@@ -3773,41 +3776,26 @@ def _send_ad_brevo_email(to_email, subject, body_text):
             'subject': subject,
             'textContent': body_text
         }).encode('utf-8')
-        brevo_endpoint = 'https://brevo.com'
         req = urllib.request.Request(
-            brevo_endpoint,
+            'https://brevo.com',
             data=payload,
             headers={'api-key': brevo_key, 'Content-Type': 'application/json', 'Accept': 'application/json'}
         )
-
         with urllib.request.urlopen(req, timeout=12) as resp:
-            resp.read()
-        return True
-    except Exception:
-        return False
+            raw = resp.read().decode('utf-8', errors='ignore')
+        if '<html' in raw.lower():
+            return False, 'Brevo returned HTML instead of API JSON.'
+        return True, f'Receipt sent to {to_email}'
+    except urllib.error.HTTPError as he:
+        raw = he.read().decode('utf-8', errors='ignore')
+        try:
+            msg = _json.loads(raw).get('message') or raw
+        except Exception:
+            msg = raw
+        return False, f'Brevo ({he.code}): {msg[:140]}'
+    except Exception as e:
+        return False, f'Email error: {e}'
 
-@app.route('/ads')
-@login_required
-def ads_hub():
-    import datetime
-    _ensure_ads_tables()
-    min_row = db.session.execute(
-        db.text("SELECT id, name, tags, location, branches, description, email, phone FROM ministry_profiles WHERE user_id = :uid"),
-        {'uid': current_user.id}
-    ).mappings().first()
-
-    now = datetime.datetime.utcnow()
-    ad_rows = db.session.execute(
-        db.text("SELECT id, title, tier, total_days, expires_at FROM gospel_ads WHERE user_id = :uid ORDER BY created_at DESC"),
-        {'uid': current_user.id}
-    ).mappings().all()
-
-    my_ads = []
-    for r in ad_rows:
-        left = max(0, (r['expires_at'] - now).days) if r['expires_at'] else 0
-        my_ads.append({'id': r['id'], 'title': r['title'], 'tier': r['tier'], 'days_left': left})
-
-    return render_template('ads.html', ministry=min_row, my_ads=my_ads)
 
 @app.route('/api/ads/register-ministry', methods=['POST'])
 @login_required
@@ -3847,6 +3835,36 @@ def api_ads_register_ministry():
     db.session.commit()
     return jsonify({'status': 'ok'})
 
+@app.route('/ads')
+@login_required
+def ads_hub():
+    import datetime
+    _ensure_ads_tables()
+    min_row = db.session.execute(
+        db.text("SELECT id, name, tags, location, branches, description, email, phone FROM ministry_profiles WHERE user_id = :uid"),
+        {'uid': current_user.id}
+    ).mappings().first()
+
+    now = datetime.datetime.utcnow()
+    ad_rows = db.session.execute(
+        db.text("SELECT id, title, tier, status, payment_method, payment_ref, amount_usd, total_days, expires_at FROM gospel_ads WHERE user_id = :uid ORDER BY created_at DESC"),
+        {'uid': current_user.id}
+    ).mappings().all()
+
+    my_ads = []
+    for r in ad_rows:
+        left = max(0, (r['expires_at'] - now).days) if r['expires_at'] else 0
+        my_ads.append({**dict(r), 'days_left': left})
+
+    pending_ads = []
+    if getattr(current_user, 'is_admin', False):
+        p_rows = db.session.execute(
+            db.text("SELECT id, ministry_name, title, tier, total_days, amount_usd, payment_method, payment_ref FROM gospel_ads WHERE status = 'pending' ORDER BY created_at ASC")
+        ).mappings().all()
+        pending_ads = [dict(p) for p in p_rows]
+
+    return render_template('ads.html', ministry=min_row, my_ads=my_ads, pending_ads=pending_ads)
+
 @app.route('/api/ads/create', methods=['POST'])
 @login_required
 def api_ads_create():
@@ -3863,9 +3881,13 @@ def api_ads_create():
     ext_link = (request.form.get('external_link') or '').strip()
 
     if not title or not pay_ref:
-        return jsonify({'error': 'Please enter an ad headline and payment reference.'}), 400
+        return jsonify({'error': 'Enter an ad headline and payment Transaction ID.'}), 400
     if ext_link and (not ext_link.startswith(('http://', 'https://')) or re.search(r'(porn|xxx|sex|nude|casino|bet|gambl|spam|malware)', ext_link, re.I)):
         return jsonify({'error': 'External link must be a valid HTTPS link free of spam or adult content.'}), 400
+
+    ok_tx, tx_or_err = _claim_unique_tx_ref(pay_ref, current_user.id)
+    if not ok_tx:
+        return jsonify({'error': tx_or_err}), 400
 
     banner_url = ''
     f = request.files.get('banner')
@@ -3891,21 +3913,22 @@ def api_ads_create():
 
     db.session.execute(
         db.text("""INSERT INTO gospel_ads (user_id, ministry_name, title, ad_type, tier, banner_url, external_link,
-                   total_days, amount_usd, payment_method, payment_ref, created_at, expires_at, last_reminder_at)
-                   VALUES (:uid, :mn, :t, :at, :tr, :bu, :el, :td, :amt, :pm, :pr, :ca, :ea, :lr)"""),
+                   total_days, amount_usd, payment_method, payment_ref, status, created_at, expires_at, last_reminder_at)
+                   VALUES (:uid, :mn, :t, :at, :tr, :bu, :el, :td, :amt, :pm, :pr, 'pending', :ca, :ea, :lr)"""),
         {'uid': current_user.id, 'mn': min_name, 't': title, 'at': ad_type, 'tr': tier, 'bu': banner_url,
-         'el': ext_link, 'td': days, 'amt': amount_usd, 'pm': pay_method, 'pr': pay_ref, 'ca': now, 'ea': expires, 'lr': now}
+         'el': ext_link, 'td': days, 'amt': amount_usd, 'pm': pay_method, 'pr': tx_or_err, 'ca': now, 'ea': expires, 'lr': now}
     )
     db.session.commit()
 
     ads_url = f"https://{os.environ.get('PUBLIC_APP_DOMAIN', 'safeed.bncryptospace.workers.dev')}/ads"
-    _send_ad_brevo_email(
+    mail_ok, mail_msg = _send_ad_brevo_email(
         to_email,
-        f"SA Feed Ad Live: {title} ({days} Days)",
-        f"Blessings {min_name},\n\nYour {tier.title()} ad \"{title}\" is now live for {days} days (${amount_usd} USD).\n"
-        f"We will send you progress updates every 5 days. Manage or extend your campaign anytime at:\n{ads_url}"
+        f"SA Feed Ad Receipt (Pending Approval): {title}",
+        f"Blessings {min_name},\n\nWe received your {tier.title()} ad \"{title}\" ({days} days, ${amount_usd} USD).\n"
+        f"Payment Method: {pay_method.upper()} | TxID: {tx_or_err}\n"
+        f"Status: Pending Admin Payment Verification. Once verified, your ad goes live on the homepage.\nManage here: {ads_url}"
     )
-    return jsonify({'status': 'ok'})
+    return jsonify({'status': 'ok', 'email_ok': mail_ok, 'email_msg': mail_msg})
 
 @app.route('/api/ads/extend', methods=['POST'])
 @login_required
@@ -3916,8 +3939,10 @@ def api_ads_extend():
     ad_id = int(d.get('ad_id') or 0)
     add_days = max(1, int(d.get('days') or 10))
     pay_ref = (d.get('payment_ref') or '').strip()
-    if not pay_ref:
-        return jsonify({'error': 'Please enter your extension payment reference.'}), 400
+
+    ok_tx, tx_or_err = _claim_unique_tx_ref(pay_ref, current_user.id)
+    if not ok_tx:
+        return jsonify({'error': tx_or_err}), 400
 
     ad = db.session.execute(db.text("SELECT id, title, total_days, amount_usd, expires_at FROM gospel_ads WHERE id=:id AND user_id=:uid"), {'id': ad_id, 'uid': current_user.id}).mappings().first()
     if not ad:
@@ -3928,24 +3953,68 @@ def api_ads_extend():
     new_exp = base_exp + datetime.timedelta(days=add_days)
     new_total_days = int(ad['total_days'] or 0) + add_days
     new_total_usd = int(ad['amount_usd'] or 0) + (add_days * 30)
-    days_left = max(0, (new_exp - now).days)
 
     db.session.execute(
-        db.text("UPDATE gospel_ads SET total_days=:td, amount_usd=:amt, expires_at=:ea, status='active' WHERE id=:id"),
-        {'td': new_total_days, 'amt': new_total_usd, 'ea': new_exp, 'id': ad_id}
+        db.text("UPDATE gospel_ads SET total_days=:td, amount_usd=:amt, payment_ref=:pr, expires_at=:ea, status='pending' WHERE id=:id"),
+        {'td': new_total_days, 'amt': new_total_usd, 'pr': tx_or_err, 'ea': new_exp, 'id': ad_id}
     )
     db.session.commit()
 
     min_row = db.session.execute(db.text("SELECT name, email FROM ministry_profiles WHERE user_id = :uid"), {'uid': current_user.id}).mappings().first()
     to_email = (min_row['email'] if min_row and min_row['email'] else current_user.email) or ''
-    ads_url = f"https://{os.environ.get('PUBLIC_APP_DOMAIN', 'safeed.bncryptospace.workers.dev')}/ads"
-    _send_ad_brevo_email(
+    mail_ok, mail_msg = _send_ad_brevo_email(
         to_email,
-        f"SA Feed Ad Extended: +{add_days} Days ({ad['title']})",
-        f"Your ad \"{ad['title']}\" has been extended by {add_days} days (${add_days * 30} USD).\n"
-        f"You now have {days_left} days remaining. Manage your ad at:\n{ads_url}"
+        f"SA Feed Extension Receipt (+{add_days} Days): {ad['title']}",
+        f"Extension of +{add_days} days (${add_days * 30} USD, TxID: {tx_or_err}) received for \"{ad['title']}\".\nStatus: Pending Admin Payment Verification."
     )
-    return jsonify({'status': 'ok', 'days_left': days_left})
+    return jsonify({'status': 'ok', 'email_ok': mail_ok, 'email_msg': mail_msg})
+
+@app.route('/api/ads/approve', methods=['POST'])
+@login_required
+def api_ads_approve():
+    import datetime
+    if not getattr(current_user, 'is_admin', False):
+        return jsonify({'error': 'Admin access required.'}), 403
+    d = request.get_json(silent=True) or {}
+    ad_id = int(d.get('ad_id') or 0)
+    action = (d.get('action') or 'approve').strip()
+    ad = db.session.execute(db.text("SELECT id, user_id, ministry_name, title, total_days FROM gospel_ads WHERE id=:id"), {'id': ad_id}).mappings().first()
+    if not ad:
+        return jsonify({'error': 'Ad not found.'}), 404
+
+    now = datetime.datetime.utcnow()
+    if action == 'approve':
+        new_exp = now + datetime.timedelta(days=int(ad['total_days'] or 30))
+        db.session.execute(db.text("UPDATE gospel_ads SET status='active', expires_at=:ea, last_reminder_at=:n WHERE id=:id"), {'ea': new_exp, 'n': now, 'id': ad_id})
+        db.session.commit()
+        m_row = db.session.execute(db.text("SELECT email FROM ministry_profiles WHERE user_id=:uid"), {'uid': ad['user_id']}).first()
+        u_obj = db.session.get(User, ad['user_id'])
+        to_em = (m_row[0] if m_row and m_row[0] else (u_obj.email if u_obj else '')) or ''
+        _send_ad_brevo_email(to_em, f"Approved & Live: {ad['title']}", f"Blessings {ad['ministry_name']},\n\nYour payment has been verified and your ad \"{ad['title']}\" is now LIVE on the SA Feed homepage!")
+        return jsonify({'status': 'ok', 'msg': 'Ad approved and published!'})
+    else:
+        db.session.execute(db.text("UPDATE gospel_ads SET status='rejected' WHERE id=:id"), {'id': ad_id})
+        db.session.commit()
+        return jsonify({'status': 'ok', 'msg': 'Ad rejected.'})
+
+@app.route('/api/ads/resend-receipt', methods=['POST'])
+@login_required
+def api_ads_resend_receipt():
+    _ensure_ads_tables()
+    d = request.get_json(silent=True) or {}
+    ad_id = int(d.get('ad_id') or 0)
+    ad = db.session.execute(db.text("SELECT title, tier, total_days, amount_usd, payment_method, payment_ref, status FROM gospel_ads WHERE id=:id AND user_id=:uid"), {'id': ad_id, 'uid': current_user.id}).mappings().first()
+    if not ad:
+        return jsonify({'error': 'Ad not found.'}), 404
+    min_row = db.session.execute(db.text("SELECT name, email FROM ministry_profiles WHERE user_id = :uid"), {'uid': current_user.id}).mappings().first()
+    to_email = (min_row['email'] if min_row and min_row['email'] else current_user.email) or ''
+    ok, msg = _send_ad_brevo_email(
+        to_email,
+        f"SA Feed Ad Receipt: {ad['title']}",
+        f"Campaign: {ad['title']} ({ad['tier'].title()})\nDuration: {ad['total_days']} days | Amount: ${ad['amount_usd']} USD\n"
+        f"Payment: {ad['payment_method'].upper()} | TxID: {ad['payment_ref']} | Status: {ad['status'].upper()}"
+    )
+    return jsonify({'ok': ok, 'msg': msg})
 
 
 _last_ad_sweep = 0
