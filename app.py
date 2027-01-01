@@ -3870,13 +3870,21 @@ def ads_hub():
         my_ads.append({**dict(r), 'days_left': left})
 
     pending_ads = []
+    all_ads = []
     if getattr(current_user, 'is_admin', False):
         p_rows = db.session.execute(
             db.text("SELECT id, ministry_name, title, tier, total_days, amount_usd, payment_method, payment_ref FROM gospel_ads WHERE status = 'pending' ORDER BY created_at ASC")
         ).mappings().all()
         pending_ads = [dict(p) for p in p_rows]
 
-    return render_template('ads.html', ministry=min_row, my_ads=my_ads, pending_ads=pending_ads)
+        every_row = db.session.execute(
+            db.text("SELECT id, ministry_name, title, tier, status, total_days, expires_at FROM gospel_ads ORDER BY created_at DESC")
+        ).mappings().all()
+        for r in every_row:
+            left = max(0, (r['expires_at'] - now).days) if r['expires_at'] else 0
+            all_ads.append({**dict(r), 'days_left': left})
+
+    return render_template('ads.html', ministry=min_row, my_ads=my_ads, pending_ads=pending_ads, all_ads=all_ads)
 
 @app.route('/api/ads/create', methods=['POST'])
 @login_required
@@ -4010,6 +4018,17 @@ def api_ads_approve():
         db.session.commit()
         return jsonify({'status': 'ok', 'msg': 'Ad rejected.'})
 
+@app.route('/api/ads/delete', methods=['POST'])
+@login_required
+def api_ads_delete():
+    if not getattr(current_user, 'is_admin', False):
+        return jsonify({'error': 'Admin access required.'}), 403
+    _ensure_ads_tables()
+    d = request.get_json(silent=True) or {}
+    ad_id = int(d.get('ad_id') or 0)
+    db.session.execute(db.text("DELETE FROM gospel_ads WHERE id = :id"), {'id': ad_id})
+    db.session.commit()
+    return jsonify({'status': 'ok', 'msg': 'Ad deleted permanently.'})
 @app.route('/api/ads/resend-receipt', methods=['POST'])
 @login_required
 def api_ads_resend_receipt():

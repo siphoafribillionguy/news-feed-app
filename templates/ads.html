@@ -132,10 +132,12 @@
           <div style="font-size:10.5px;color:#64748b;font-weight:600;">Windows Start Studio • Global Gospel Reach</div>
         </div>
       </div>
+      {% if ministry %}
       <button type="button" onclick="openAdModal()" style="padding:7px 12px;border-radius:10px;border:none;background:#0078d4;color:#fff;font-size:11.5px;font-weight:800;display:inline-flex;align-items:center;gap:5px;cursor:pointer;box-shadow:0 3px 10px rgba(0,120,212,0.28);">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
         <span>New Ad</span>
       </button>
+      {% endif %}
     </div>
 
     <!-- Windows Start Tab Switcher -->
@@ -152,9 +154,36 @@
   </div>
 
   <div class="container">
-    <!-- TAB 1: Ministry Holder Registration -->
+
+        <!-- TAB 1: Ministry Account Details (if registered) OR Registration Form -->
     <div id="win-pane-reg" class="win-panel">
-      <div style="font-size:14.5px;font-weight:900;margin-bottom:2px;">⛪ Register Ministry Holder</div>
+      {% if ministry %}
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+          <div style="display:flex;align-items:center;gap:9px;">
+            <span class="win-ico" style="background:linear-gradient(135deg,#0078d4,#38bdf8);">⛪</span>
+            <div>
+              <div style="font-size:15px;font-weight:900;color:#0f172a;">{{ ministry.name }}</div>
+              <div style="font-size:11px;font-weight:800;color:#16a34a;">🛡️ Registered Ministry Holder</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:11px;display:flex;flex-direction:column;gap:7px;font-size:12.5px;margin-bottom:12px;">
+          <div><b>🧩 Focus:</b> {{ ministry.tags }}</div>
+          <div><b>📍 Location:</b> {{ ministry.location or 'Not set' }} ({{ ministry.branches }} {{ 'branch' if ministry.branches == 1 else 'branches' }})</div>
+          <div><b>✉️ Verified Email:</b> {{ ministry.email }}</div>
+          <div><b>📱 Verified Phone:</b> {{ ministry.phone }}</div>
+          {% if ministry.description %}
+          <div style="padding-top:6px;border-top:1px dashed #cbd5e1;color:#334155;">{{ ministry.description }}</div>
+          {% endif %}
+        </div>
+
+        <button type="button" onclick="openAdModal()" class="win-btn">
+          <span>+ Create New Gospel Ad</span>
+        </button>
+      {% else %}
+        <!-- KEEP YOUR EXISTING REGISTRATION FORM FIELDS HERE -->
+         <div style="font-size:14.5px;font-weight:900;margin-bottom:2px;">⛪ Register Ministry Holder</div>
       <div style="font-size:11px;color:#64748b;font-weight:600;margin-bottom:10px;">Select pinned tiles &amp; complete step-by-step verification</div>
 
       <input type="text" id="min-name" value="{{ ministry.name if ministry else '' }}" placeholder="⛪ Name of Ministry or Church" class="win-inp">
@@ -222,11 +251,35 @@
         <span>Continue to Ad Creation</span>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="9 18 15 12 9 6"/></svg>
       </button>
+      {% endif %}
     </div>
+
+    <!-- TAB 1: Ministry Holder Registration -->
+    <!-- <div id="win-pane-reg" class="win-panel">
+
+      
+    </div> -->
 
     <!-- TAB 2: Active Campaigns & Extend Days -->
     <!-- TAB 2: Active Campaigns, Admin Approval Queue & Resend Receipt -->
 <div id="win-pane-ads" class="win-panel" style="display:none;">
+
+{% if current_user.is_admin and all_ads %}
+  <div style="background:#fef2f2;border:1.5px solid #fecaca;border-radius:16px;padding:10px;margin-bottom:12px;">
+    <div style="font-size:13px;font-weight:900;color:#991b1b;margin-bottom:6px;">🗑️ Admin: Manage All Ads ({{ all_ads|length }})</div>
+    {% for a in all_ads %}
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid #fee2e2;border-radius:11px;padding:8px;margin-bottom:6px;">
+      <div style="min-width:0;">
+        <div style="font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ a.title }}</div>
+        <div style="font-size:10.5px;font-weight:700;color:#64748b;">{{ a.ministry_name }} • {{ a.tier|upper }} • {{ a.status|upper }} ({{ a.days_left }}d)</div>
+      </div>
+      <button type="button" onclick="deleteGospelAd({{ a.id }}, this)" style="padding:6px 10px;border-radius:9px;border:none;background:#dc2626;color:#fff;font-size:11px;font-weight:800;cursor:pointer;flex-shrink:0;">🗑️ Delete</button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+
   {% if pending_ads %}
   <div style="background:#fffbeb;border:1.5px solid #fcd34d;border-radius:16px;padding:10px;margin-bottom:12px;">
     <div style="font-size:13px;font-weight:900;color:#92400e;margin-bottom:6px;">🛡️ Admin Payment Queue ({{ pending_ads|length }})</div>
@@ -557,7 +610,8 @@
 
       if (r.ok) {
         if (msg) msg.innerText = '';
-        openAdModal();
+        window.location.reload();
+        // openAdModal();
       } else {
         if (msg) { msg.style.color = '#dc2626'; msg.innerText = out.error || 'Could not save ministry.'; }
       }
@@ -648,6 +702,18 @@
     btn.disabled = false;
     btn.innerText = '📧 Resend Receipt';
     alert(d.msg || d.error || 'Done');
+  }
+    async function deleteGospelAd(adId, btn) {
+    if (!confirm('Delete this ad permanently?')) return;
+    btn.disabled = true;
+    const r = await fetch('/api/ads/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+      body: JSON.stringify({ ad_id: adId })
+    });
+    const d = await r.json();
+    if (r.ok) window.location.reload();
+    else { alert(d.error || 'Could not delete ad.'); btn.disabled = false; }
   }
 
 </script>
