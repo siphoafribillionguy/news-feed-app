@@ -3309,17 +3309,21 @@ def api_register_check():
 def api_register_verify_code():
     from flask import session
     d = request.get_json(silent=True) or {}
-    
-    raw_kind = (data.get('kind') or '').strip().lower()
+    raw_kind = (d.get('kind') or '').strip().lower()
     kind = 'phone' if raw_kind in ('phone', 'sms', 'whatsapp') else raw_kind
-
     target = (d.get('target') or '').strip().lower()
-    code = (d.get('code') or '').strip()
+    code = ''.join(ch for ch in str(d.get('code') or '') if ch.isdigit())
 
-    if code and code == session.get(f'reg_{kind}_code') and target == session.get(f'reg_{kind}_target'):
+    saved_code = str(session.get(f'reg_{kind}_code') or '').strip()
+    saved_target = str(session.get(f'reg_{kind}_target') or '').strip().lower()
+
+    if not saved_code:
+        return jsonify({'valid': False, 'error': 'Code expired. Tap Resend for a fresh 6-digit code.'})
+    if code == saved_code and target == saved_target:
         session[f'reg_{kind}_verified'] = True
+        session.modified = True
         return jsonify({'valid': True})
-    return jsonify({'valid': False, 'error': f'Incorrect {kind} code. Please check and try again.'})
+    return jsonify({'valid': False, 'error': 'Incorrect 6-digit code. Please check and try again.'})
 
 
 @app.route('/api/settings/check-contact', methods=['POST'])
