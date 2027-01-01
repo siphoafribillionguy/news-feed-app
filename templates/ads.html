@@ -315,149 +315,255 @@
       <button type="button" onclick="submitExtendAd(this)" class="win-btn">✅ Confirm Extension</button>
     </div>
   </div>
-    <script>
-    const CSRF = '{{ csrf_token() }}';
-    const hasExistingMinistry = {{ 'true' if ministry else 'false' }};
-    const minOk = { email: hasExistingMinistry, phone: hasExistingMinistry };
-    let activeExtId = null, chkT = null;
+<script>
+  const CSRF = '{{ csrf_token() }}';
+  const minOk = { email: false, phone: false };
+  let activeExtId = null, chkT = null;
 
-    function switchWinTab(tab) {
-      document.getElementById('win-pane-reg').style.display = tab === 'reg' ? 'block' : 'none';
-      document.getElementById('win-pane-ads').style.display = tab === 'ads' ? 'block' : 'none';
-      document.getElementById('tab-btn-reg').classList.toggle('active', tab === 'reg');
-      document.getElementById('tab-btn-ads').classList.toggle('active', tab === 'ads');
-    }
-
-    function openAdModal() {
-      document.getElementById('ad-create-modal').style.setProperty('display', 'flex', 'important');
-    }
-    function openExtendModal(id, title) {
-      activeExtId = id;
-      document.getElementById('ext-modal-title').innerText = '⏳ Extend: ' + title;
-      document.getElementById('ad-extend-modal').style.setProperty('display', 'flex', 'important');
+  function checkMinContact(kind) {
+    minOk[kind] = false;
+    document.getElementById('btn-submit-ministry').style.display = 'none';
+    if (kind === 'email') {
+      document.getElementById('min-phone-step').style.display = 'none';
+      document.getElementById('min-em-code').style.display = 'none';
+    } else {
+      document.getElementById('min-ph-code').style.display = 'none';
     }
 
-    function pickAdType(el, guide) {
-      document.querySelectorAll('#ad-type-grid .win-tile').forEach(t => t.classList.remove('active'));
-      el.classList.add('active');
-      document.getElementById('ad-type-guide').innerText = '💡 Guide: ' + guide;
-    }
-    function pickTier(el) {
-      document.querySelectorAll('#ad-tier-grid .win-tile').forEach(t => t.classList.remove('active'));
-      el.classList.add('active');
-    }
-    function pickPay(el) {
-      document.querySelectorAll('#ad-pay-grid .day-pill').forEach(p => p.classList.remove('active'));
-      el.classList.add('active');
-    }
-    function setAdDays(d, el) {
-      document.querySelectorAll('#create-days-grid .day-pill').forEach(p => p.classList.remove('active'));
-      el.classList.add('active');
-      document.getElementById('ad-custom-days').value = d;
-      calcAdFee(d);
-    }
-    function calcAdFee(d) {
-      document.getElementById('ad-total-usd').innerText = (Math.max(1, parseInt(d || 1, 10)) * 30).toLocaleString();
-    }
-    function setExtDays(d, el) {
-      document.querySelectorAll('#ext-days-grid .day-pill').forEach(p => p.classList.remove('active'));
-      el.classList.add('active');
-      document.getElementById('ext-custom-days').value = d;
-      document.getElementById('ext-total-usd').innerText = (d * 30).toLocaleString();
+    const val = document.getElementById(kind === 'email' ? 'min-email' : 'min-phone').value.trim();
+    const btn = document.getElementById(kind === 'email' ? 'btn-min-em-send' : 'btn-min-ph-send');
+    const st = document.getElementById(kind === 'email' ? 'min-em-status' : 'min-ph-status');
+    btn.style.display = 'none';
+    btn.innerText = kind === 'email' ? 'Send Code' : 'Text Code';
+    clearTimeout(chkT);
+
+    if ((kind === 'email' && !val.includes('@')) || (kind === 'phone' && val.replace(/\D/g, '').length < 9)) {
+      st.innerText = '';
+      return;
     }
 
-    function checkMinContact(kind) {
-      minOk[kind] = false;
-      document.getElementById('btn-submit-ministry').style.display = 'none';
-      if (kind === 'email') document.getElementById('min-phone-step').style.display = 'none';
-
-      const val = document.getElementById(kind === 'email' ? 'min-email' : 'min-phone').value.trim();
-      const btn = document.getElementById(kind === 'email' ? 'btn-min-em-send' : 'btn-min-ph-send');
-      const st = document.getElementById(kind === 'email' ? 'min-em-status' : 'min-ph-status');
-      btn.style.display = 'none';
-      btn.innerText = kind === 'email' ? 'Send Code' : 'Text Code';
-      clearTimeout(chkT);
-
-      if ((kind === 'email' && !val.includes('@')) || (kind === 'phone' && val.replace(/\D/g, '').length < 9)) { st.innerText = ''; return; }
-      st.style.color = '#64748b'; st.innerText = `Checking ${kind}...`;
-      chkT = setTimeout(async () => {
-        const r = await fetch('/api/settings/check-contact', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF }, body: JSON.stringify({ field: kind, value: val }) });
-        const d = await r.json();
-        st.style.color = d.available ? '#16a34a' : '#dc2626';
-        st.innerText = d.available ? `✅ ${kind} available` : (d.error || 'Already taken');
-        if (d.available) btn.style.display = 'inline-block';
-      }, 300);
-    }
-
-    async function sendMinOtp(kind, btn) {
-      const val = document.getElementById(kind === 'email' ? 'min-email' : 'min-phone').value.trim();
-      const st = document.getElementById(kind === 'email' ? 'min-em-status' : 'min-ph-status');
-      btn.disabled = true; btn.innerText = 'Sending...';
+    st.style.color = '#64748b';
+    st.innerText = `Checking if ${kind} is available...`;
+    chkT = setTimeout(async () => {
       try {
-        const r = await fetch('/api/register/send-code', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF }, body: JSON.stringify({ kind, target: val }) });
-        const d = await r.json();
-        st.style.color = r.ok ? '#0078d4' : '#dc2626';
-        st.innerText = d.msg || d.error || 'Code sent!';
-        if (r.ok) document.getElementById(kind === 'email' ? 'min-em-code' : 'min-ph-code').style.display = 'block';
-      } finally {
-        btn.disabled = false; btn.innerText = 'Resend';
-      }
-    }
-
-    async function verifyMinOtp(kind) {
-      const val = document.getElementById(kind === 'email' ? 'min-email' : 'min-phone').value.trim();
-      const code = (document.getElementById(kind === 'email' ? 'min-em-code' : 'min-ph-code').value || '').replace(/\D/g, '').trim();
-      const st = document.getElementById(kind === 'email' ? 'min-em-status' : 'min-ph-status');
-      if (code.length  t.dataset.tag);
-      const name = document.getElementById('min-name').value.trim();
-      if (!name || !tags.length) { msg.innerText = 'Enter ministry name and select at least one category tile.'; return; }
-      if (!minOk.email || !minOk.phone) { msg.innerText = 'Please verify both ministry email and phone first.'; return; }
-
-      try {
-        const r = await fetch('/api/ads/register-ministry', {
-          method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
-          body: JSON.stringify({ name, tags, location: document.getElementById('min-loc').value.trim(), branches: document.getElementById('min-branches').value, description: document.getElementById('min-desc').value.trim(), apply_badge: document.getElementById('min-badge-opt').checked, email: document.getElementById('min-email').value.trim(), phone: document.getElementById('min-phone').value.trim() })
+        const r = await fetch('/api/settings/check-contact', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+          body: JSON.stringify({ field: kind, value: val })
         });
-        const out = await r.json();
-        if (r.ok) { msg.innerText = ''; openAdModal(); }
-        else { msg.innerText = out.error || 'Error saving ministry.'; }
+        const d = await r.json();
+        if (d.available) {
+          st.style.color = '#16a34a';
+          st.innerText = `✅ ${kind === 'email' ? 'Email' : 'Phone'} available — tap ${kind === 'email' ? 'Send Code' : 'Text Code'}.`;
+          btn.style.display = 'inline-block';
+        } else {
+          st.style.color = '#dc2626';
+          st.innerText = d.error || 'Already taken by another user';
+        }
       } catch (e) {
-        openAdModal();
+        st.style.color = '#dc2626';
+        st.innerText = 'Could not check availability. Try again.';
       }
+    }, 300);
+  }
+
+  async function sendMinOtp(kind, btn) {
+    const val = document.getElementById(kind === 'email' ? 'min-email' : 'min-phone').value.trim();
+    const st = document.getElementById(kind === 'email' ? 'min-em-status' : 'min-ph-status');
+    btn.disabled = true;
+    btn.innerText = 'Sending...';
+    try {
+      const r = await fetch('/api/register/send-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+        body: JSON.stringify({ kind, target: val })
+      });
+      const d = await r.json();
+      st.style.color = r.ok ? '#0078d4' : '#dc2626';
+      st.innerText = d.msg || d.error || 'Code sent! Enter all 6 digits below.';
+      if (r.ok) {
+        const codeInp = document.getElementById(kind === 'email' ? 'min-em-code' : 'min-ph-code');
+        codeInp.value = '';
+        codeInp.style.display = 'block';
+        codeInp.focus();
+      }
+    } finally {
+      btn.disabled = false;
+      btn.innerText = 'Resend';
+    }
+  }
+
+  async function verifyMinOtp(kind) {
+    const val = document.getElementById(kind === 'email' ? 'min-email' : 'min-phone').value.trim();
+    const code = (document.getElementById(kind === 'email' ? 'min-em-code' : 'min-ph-code').value || '').replace(/\D/g, '').trim();
+    const st = document.getElementById(kind === 'email' ? 'min-em-status' : 'min-ph-status');
+    if (code.length < 6) return;
+
+    st.style.color = '#0078d4';
+    st.innerText = 'Verifying code...';
+    const r = await fetch('/api/register/verify-code', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+      body: JSON.stringify({ kind, target: val, code })
+    });
+    const d = await r.json();
+    if (d.valid) {
+      minOk[kind] = true;
+      st.style.color = '#16a34a';
+      st.innerText = `✅ ${kind === 'email' ? 'Email' : 'Phone'} verified!`;
+      if (kind === 'email') {
+        document.getElementById('min-phone-step').style.display = 'block';
+      } else if (minOk.email && minOk.phone) {
+        document.getElementById('btn-submit-ministry').style.setProperty('display', 'inline-flex', 'important');
+      }
+    } else {
+      minOk[kind] = false;
+      st.style.color = '#dc2626';
+      st.innerText = d.error || 'Incorrect 6-digit code. Try again.';
+    }
+  }
+</script>
+<script>
+  function switchWinTab(tab) {
+    document.getElementById('win-pane-reg').style.display = tab === 'reg' ? 'block' : 'none';
+    document.getElementById('win-pane-ads').style.display = tab === 'ads' ? 'block' : 'none';
+    document.getElementById('tab-btn-reg').classList.toggle('active', tab === 'reg');
+    document.getElementById('tab-btn-ads').classList.toggle('active', tab === 'ads');
+  }
+
+  function openAdModal() {
+    document.getElementById('ad-create-modal').style.setProperty('display', 'flex', 'important');
+  }
+
+  function openExtendModal(id, title) {
+    activeExtId = id;
+    document.getElementById('ext-modal-title').innerText = '⏳ Extend: ' + title;
+    document.getElementById('ad-extend-modal').style.setProperty('display', 'flex', 'important');
+  }
+
+  function pickAdType(el, guide) {
+    document.querySelectorAll('#ad-type-grid .win-tile').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('ad-type-guide').innerText = '💡 Guide: ' + guide;
+  }
+
+  function pickTier(el) {
+    document.querySelectorAll('#ad-tier-grid .win-tile').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  function pickPay(el) {
+    document.querySelectorAll('#ad-pay-grid .day-pill').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  function setAdDays(d, el) {
+    document.querySelectorAll('#create-days-grid .day-pill').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('ad-custom-days').value = d;
+    calcAdFee(d);
+  }
+
+  function calcAdFee(d) {
+    document.getElementById('ad-total-usd').innerText = (Math.max(1, parseInt(d || 1, 10)) * 30).toLocaleString();
+  }
+
+  function setExtDays(d, el) {
+    document.querySelectorAll('#ext-days-grid .day-pill').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('ext-custom-days').value = d;
+    document.getElementById('ext-total-usd').innerText = (d * 30).toLocaleString();
+  }
+
+  async function submitMinistryProfile() {
+    const msg = document.getElementById('min-form-msg');
+    const tags = Array.from(document.querySelectorAll('#min-identity-tiles .win-tile.active')).map(t => t.dataset.tag);
+    const name = document.getElementById('min-name').value.trim();
+    if (!name || !tags.length) {
+      msg.innerText = 'Enter ministry name and select at least one category tile.';
+      return;
+    }
+    if (!minOk.email || !minOk.phone) {
+      msg.innerText = 'Complete 2-step verification for both email and phone first.';
+      return;
     }
 
-    async function submitCampaignAd(btn) {
-      const msg = document.getElementById('ad-modal-msg');
-      const link = document.getElementById('ad-ext-link').value.trim();
-      if (/(porn|xxx|sex|casino|bet|spam)/i.test(link)) { msg.innerText = 'Blocked: Unsafe external link.'; return; }
-      const fd = new FormData();
-      fd.append('csrf_token', CSRF);
-      fd.append('title', document.getElementById('ad-title').value.trim());
-      fd.append('ad_type', document.querySelector('#ad-type-grid .win-tile.active')?.dataset.adtype || 'Crusade Banner');
-      fd.append('tier', document.querySelector('#ad-tier-grid .win-tile.active')?.dataset.tier || 'premium');
-      fd.append('days', document.getElementById('ad-custom-days').value);
-      fd.append('payment_method', document.querySelector('#ad-pay-grid .day-pill.active')?.dataset.pay || 'airtel');
-      fd.append('payment_ref', document.getElementById('ad-pay-ref').value.trim());
-      fd.append('external_link', link);
-      const f = document.getElementById('ad-banner-file').files[0];
-      if (f) fd.append('banner', f);
-      btn.disabled = true;
-      const r = await fetch('/api/ads/create', { method: 'POST', body: fd });
-      const out = await r.json();
-      btn.disabled = false;
-      if (r.ok) { alert('✅ Ad submitted! Confirmation email sent.'); window.location.reload(); } else { msg.innerText = out.error || 'Submission failed.'; }
+    const r = await fetch('/api/ads/register-ministry', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+      body: JSON.stringify({
+        name, tags,
+        location: document.getElementById('min-loc').value.trim(),
+        branches: document.getElementById('min-branches').value,
+        description: document.getElementById('min-desc').value.trim(),
+        apply_badge: document.getElementById('min-badge-opt').checked,
+        email: document.getElementById('min-email').value.trim(),
+        phone: document.getElementById('min-phone').value.trim()
+      })
+    });
+    const out = await r.json();
+    if (r.ok) {
+      msg.innerText = '';
+      openAdModal();
+    } else {
+      msg.innerText = out.error || 'Could not save ministry.';
     }
+  }
 
-    async function submitExtendAd(btn) {
-      if (!activeExtId) return;
-      btn.disabled = true;
-      const r = await fetch('/api/ads/extend', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF }, body: JSON.stringify({ ad_id: activeExtId, days: document.getElementById('ext-custom-days').value, payment_ref: document.getElementById('ext-pay-ref').value.trim() }) });
-      btn.disabled = false;
-      if (r.ok) { alert('✅ Ad extended! Updated schedule emailed.'); window.location.reload(); }
+  async function submitCampaignAd(btn) {
+    const msg = document.getElementById('ad-modal-msg');
+    const link = document.getElementById('ad-ext-link').value.trim();
+    if (/(porn|xxx|sex|casino|bet|spam)/i.test(link)) {
+      msg.innerText = 'Blocked: Unsafe external link.';
+      return;
     }
-  </script>
+    const fd = new FormData();
+    fd.append('csrf_token', CSRF);
+    fd.append('title', document.getElementById('ad-title').value.trim());
+    fd.append('ad_type', document.querySelector('#ad-type-grid .win-tile.active')?.dataset.adtype || 'Crusade Banner');
+    fd.append('tier', document.querySelector('#ad-tier-grid .win-tile.active')?.dataset.tier || 'premium');
+    fd.append('days', document.getElementById('ad-custom-days').value);
+    fd.append('payment_method', document.querySelector('#ad-pay-grid .day-pill.active')?.dataset.pay || 'airtel');
+    fd.append('payment_ref', document.getElementById('ad-pay-ref').value.trim());
+    fd.append('external_link', link);
+    const f = document.getElementById('ad-banner-file').files[0];
+    if (f) fd.append('banner', f);
+
+    btn.disabled = true;
+    const r = await fetch('/api/ads/create', { method: 'POST', body: fd });
+    const out = await r.json();
+    btn.disabled = false;
+    if (r.ok) {
+      alert('✅ Ad submitted! Confirmation email sent.');
+      window.location.reload();
+    } else {
+      msg.innerText = out.error || 'Ad submission failed.';
+    }
+  }
+
+  async function submitExtendAd(btn) {
+    if (!activeExtId) return;
+    btn.disabled = true;
+    const r = await fetch('/api/ads/extend', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+      body: JSON.stringify({
+        ad_id: activeExtId,
+        days: document.getElementById('ext-custom-days').value,
+        payment_ref: document.getElementById('ext-pay-ref').value.trim()
+      })
+    });
+    btn.disabled = false;
+    if (r.ok) {
+      alert('✅ Ad extended! Updated schedule emailed.');
+      window.location.reload();
+    }
+  }
+</script>
 </body>
 </html>
+
+
 
 
 
