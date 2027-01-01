@@ -3776,11 +3776,18 @@ def _send_ad_brevo_email(to_email, subject, body_text):
             'subject': subject,
             'textContent': body_text
         }).encode('utf-8')
+        brevo_api_url = 'https://brevo.com'
         req = urllib.request.Request(
-            'https://brevo.com',
+            brevo_api_url,
             data=payload,
-            headers={'api-key': brevo_key, 'Content-Type': 'application/json', 'Accept': 'application/json'}
+            headers={
+                'api-key': brevo_key,
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'User-Agent': 'SAFeed/1.0'
+            }
         )
+
         with urllib.request.urlopen(req, timeout=12) as resp:
             raw = resp.read().decode('utf-8', errors='ignore')
         if '<html' in raw.lower():
