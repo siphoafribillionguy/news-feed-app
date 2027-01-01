@@ -3436,6 +3436,593 @@ def api_settings_save_contact():
     return jsonify({'status': 'ok', 'msg': 'Verified Contact Details saved!'})
 
 
+def _ensure_ads_tables():
+    stmts = [
+        """CREATE TABLE IF NOT EXISTS ministry_profiles (
+            id SERIAL PRIMARY KEY,
+            user_id INTEGER NOT NULL,
+            ministry_name VARCHAR(150) NOT NULL,
+            categories TEXT DEFAULT '',
+            location VARCHAR(150) DEFAULT '',
+            branches INTEGER DEFAULT 1,
+            email VARCHAR(150) DEFAULT '',
+            phone VARCHAR(50) DEFAULT '',
+            description TEXT DEFAULT '',
+            badge_applied BOOLEAN DEFAULT FALSE,
+            verified_badge BOOLEAN DEFAULT FALSE,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )""",
+        """CREATE TABLE IF NOT EXISTS ministry_ads (
+            id SERIAL PRIMARY KEY,
+            ministry_id INTEGER NOT NULL,
+            user_id INTEGER NOT NULL,
+            ad_kind VARCHAR(80) DEFAULT 'Crusade Banner',
+            title VARCHAR(160) NOT NULL,
+            caption TEXT DEFAULT '',
+            banner_url TEXT DEFAULT '',
+            external_url TEXT DEFAULT '',
+            tier VARCHAR(30) DEFAULT 'community',
+            days_total INTEGER DEFAULT 5,
+            amount_usd INTEGER DEFAULT 150,
+            payment_method VARCHAR(40) DEFAULT 'Airtel Money',
+            payment_ref VARCHAR(120) DEFAULT '',
+            status VARCHAR(30) DEFAULT 'active',
+            reminders_sent INTEGER DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            expires_at TIMESTAMP NOT NULL
+        )"""
+    ]
+    for s in stmts:
+        try:
+            db.session.execute(db.text(s))
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+
+def _is_safe_gospel_url(url):
+    u = (url or '').strip().lower()
+    if not u:
+        return True
+    if not (u.startswith('https://') or u.startswith('http://')):
+        return False
+    blocked = ('porn', 'xxx', 'sex', 'nude', 'escort', 'casino', 'betting', '1xbet', 'onlyfans', 'xnxx', 'xvideos', 'gamble', 'adult')
+    return not any(w in u for w in blocked)
+
+def _send_brevo_notice(to_email, subject, body_text):
+    import json as _json, urllib.request
+    brevo_key = (os.environ.get('BREVO_API_KEY') or os.environ.get('BREVO_KEY') or '').strip()
+    sender = (os.environ.get('BREVO_SENDER') or os.environ.get('MAIL_USERNAME') or '').strip()
+    if not (brevo_key and sender and to_email):
+        return False
+    try:
+        payload = _json.dumps({
+            'sender': {'name': 'SA Feed Kingdom Ads', 'email': sender},
+            'to': [{'email': to_email}],
+            'subject': subject,
+            'textContent': body_text
+        }).encode('utf-8')
+        req = urllib.request.Request(
+            'https://brevo.com', data=payload,
+            headers={'api-key': brevo_key, 'Content-Type': 'application/json', 'Accept': 'application/json', 'User-Agent': 'SAFeed/1.0'}
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            resp.read()
+        return True
+    except Exception:
+        return False
+
+def _process_ad_5day_reminders():
+    import datetime
+    try:
+        _ensure_ads_tables()
+        now = datetime.datetime.utcnow()
+        rows = db.session.execute(db.text("""
+            SELECT a.id, a.title, a.days_total, a.reminders_sent, a.created_at, a.expires_at, m.email, m.ministry_name
+            FROM ministry_ads a JOIN ministry_profiles m ON a.ministry_id = m.id
+            WHERE a.status = 'active'
+        """)).fetchall()
+        domain = os.environ.get('PUBLIC_APP_DOMAIN', 'safeed.bncryptospace.workers.dev').strip()
+        for r in rows:
+            ad_id, title, days_tot, sent_cnt, c_at, exp_at, em, m_name = r
+            elapsed_days = max(0, (now - c_at).days)
+            due_count = elapsed_days // 5
+            if due_count > sent_cnt and due_count >= 1:
+                rem_days = max(0, (exp_at - now).days)
+                if rem_days == 0 or now >= exp_at:
+                    status_line = f'Your ad "{title}" finishes today! Would you like to extend it?'
+                else:
+                    status_line = f'{rem_days} days remaining on your ad "{title}". Would you like to extend?'
+                body = (
+                    f"Hello {m_name},\n\n{status_line}\n"
+                    f"Extend for 10, 15, 20, 30, 60, 90, 120, or 365 days (or custom days at $30/day) here:\n"
+                    f"https://{domain}/ads?extend={ad_id}\n\nGod bless your ministry,\nSA Feed Team"
+                )
+                _send_brevo_notice(em, f"SA Feed Ad Update: {title}", body)
+                new_status = 'expired' if now >= exp_at else 'active'
+                db.session.execute(db.text("UPDATE ministry_ads SET reminders_sent=:rc, status=:st WHERE id=:id"), {'rc': due_count, 'st': new_status, 'id': ad_id})
+                db.session.commit()
+    except Exception:
+        db.session.rollback()
+
+
+# @app.route('/ads')
+# @login_required
+# def ministry_ads_page():
+#     _ensure_ads_tables()
+#     _process_ad_5day_reminders()
+#     prof = db.session.execute(db.text("SELECT * FROM ministry_profiles WHERE user_id=:u ORDER BY id DESC LIMIT 1"), {'u': current_user.id}).mappings().first()
+#     ads = db.session.execute(db.text("SELECT * FROM ministry_ads WHERE user_id=:u ORDER BY created_at DESC"), {'u': current_user.id}).mappings().all()
+#     return render_template('ads.html', profile=prof, my_ads=ads)
+
+# @app.route('/api/ads/check-ministry-contact', methods=['POST'])
+# @login_required
+# def api_ads_check_contact():
+#     _ensure_ads_tables()
+#     d = request.get_json(silent=True) or {}
+#     field = (d.get('field') or '').strip()
+#     val = (d.get('value') or '').strip()
+#     if field == 'email':
+#         u_hit = User.query.filter(User.id != current_user.id, db.func.lower(User.email) == val.lower()).first()
+#         m_hit = db.session.execute(db.text("SELECT id FROM ministry_profiles WHERE user_id != :u AND LOWER(email)=:e"), {'u': current_user.id, 'e': val.lower()}).first()
+#         taken = bool(u_hit or m_hit)
+#         return jsonify({'available': not taken, 'error': 'Email is already registered to another user/ministry.' if taken else ''})
+#     if field == 'phone':
+#         tail = ''.join(c for c in val if c.isdigit())[-9:]
+#         if len(tail) < 9:
+#             return jsonify({'available': False, 'error': 'Enter a valid phone number.'})
+#         u_hit = User.query.filter(User.id != current_user.id, User.phone.like(f'%{tail}')).first() if hasattr(User, 'phone') else None
+#         m_hit = db.session.execute(db.text("SELECT id FROM ministry_profiles WHERE user_id != :u AND phone LIKE :p"), {'u': current_user.id, 'p': f'%{tail}'}).first()
+#         taken = bool(u_hit or m_hit)
+#         return jsonify({'available': not taken, 'error': 'Phone number is already registered to another user/ministry.' if taken else ''})
+#     return jsonify({'available': False})
+
+# @app.route('/api/ads/register-ministry', methods=['POST'])
+# @login_required
+# def api_ads_register_ministry():
+#     from flask import session
+#     _ensure_ads_tables()
+#     d = request.get_json(silent=True) or {}
+#     m_name = (d.get('ministry_name') or '').strip()
+#     cats = ', '.join(d.get('categories') or [])
+#     loc = (d.get('location') or '').strip()
+#     branches = max(1, int(d.get('branches') or 1))
+#     email = (d.get('email') or '').strip().lower()
+#     phone = (d.get('phone') or '').strip()
+#     desc = (d.get('description') or '').strip()
+#     badge_app = bool(d.get('badge_applied'))
+
+#     if not all([m_name, loc, email, phone]):
+#         return jsonify({'error': 'Please fill in Ministry Name, Location, Email, and Phone.'}), 400
+#     if not session.get('reg_email_verified') or session.get('reg_email_target') != email:
+#         return jsonify({'error': 'Please verify your Ministry Email code first.'}), 400
+#     if not session.get('reg_phone_verified') or session.get('reg_phone_target') != phone.lower():
+#         return jsonify({'error': 'Please verify your Ministry Phone code first.'}), 400
+
+#     existing = db.session.execute(db.text("SELECT id FROM ministry_profiles WHERE user_id=:u"), {'u': current_user.id}).first()
+#     if existing:
+#         db.session.execute(db.text("""
+#             UPDATE ministry_profiles SET ministry_name=:mn, categories=:ct, location=:lc, branches=:br,
+#             email=:em, phone=:ph, description=:ds, badge_applied=:ba WHERE id=:id
+#         """), {'mn': m_name, 'ct': cats, 'lc': loc, 'br': branches, 'em': email, 'ph': phone, 'ds': desc, 'ba': badge_app, 'id': existing[0]})
+#         mid = existing[0]
+#     else:
+#         mid = db.session.execute(db.text("""
+#             INSERT INTO ministry_profiles (user_id, ministry_name, categories, location, branches, email, phone, description, badge_applied)
+#             VALUES (:u, :mn, :ct, :lc, :br, :em, :ph, :ds, :ba) RETURNING id
+#         """), {'u': current_user.id, 'mn': m_name, 'ct': cats, 'lc': loc, 'br': branches, 'em': email, 'ph': phone, 'ds': desc, 'ba': badge_app}).scalar()
+#     db.session.commit()
+#     return jsonify({'status': 'ok', 'ministry_id': mid})
+
+# @app.route('/api/ads/create', methods=['POST'])
+# @login_required
+# def api_ads_create():
+#     import datetime, uuid
+#     from werkzeug.utils import secure_filename
+#     _ensure_ads_tables()
+#     prof = db.session.execute(db.text("SELECT id, ministry_name, email FROM ministry_profiles WHERE user_id=:u ORDER BY id DESC LIMIT 1"), {'u': current_user.id}).first()
+#     if not prof:
+#         return jsonify({'error': 'Register your ministry profile first.'}), 400
+
+#     ad_kind = (request.form.get('ad_kind') or 'Crusade Banner').strip()
+#     title = (request.form.get('title') or '').strip()
+#     caption = (request.form.get('caption') or '').strip()
+#     ext_url = (request.form.get('external_url') or '').strip()
+#     tier = (request.form.get('tier') or 'community').strip().lower()
+#     days = max(1, int(request.form.get('days') or 5))
+#     pay_method = (request.form.get('payment_method') or 'Airtel Money').strip()
+#     pay_ref = (request.form.get('payment_ref') or '').strip()
+
+#     if not title:
+#         return jsonify({'error': 'Enter an Ad or Crusade title.'}), 400
+#     if not _is_safe_gospel_url(ext_url):
+#         return jsonify({'error': 'External link must be a clean http/https URL (no spam or adult links).'}), 400
+
+#     banner_url = ''
+#     f = request.files.get('banner')
+#     if f and f.filename:
+#         ext = os.path.splitext(secure_filename(f.filename))[1].lower()
+#         if os.environ.get('CLOUDINARY_URL') or os.environ.get('CLOUDINARY_API_KEY'):
+#             import cloudinary.uploader
+#             up = cloudinary.uploader.upload(f, resource_type='image', folder='sa_feed_ads')
+#             banner_url = up.get('secure_url') or up.get('url') or ''
+#         else:
+#             up_dir = os.path.join(app.root_path, 'static', 'uploads')
+#             os.makedirs(up_dir, exist_ok=True)
+#             fn = f"ad_{uuid.uuid4().hex[:10]}{ext}"
+#             f.save(os.path.join(up_dir, fn))
+#             banner_url = f"/static/uploads/{fn}"
+
+#     amount_usd = days * 30
+#     now = datetime.datetime.utcnow()
+#     exp = now + datetime.timedelta(days=days)
+#     ad_id = db.session.execute(db.text("""
+#         INSERT INTO ministry_ads (ministry_id, user_id, ad_kind, title, caption, banner_url, external_url, tier, days_total, amount_usd, payment_method, payment_ref, created_at, expires_at)
+#         VALUES (:mid, :uid, :ak, :tt, :cp, :bu, :eu, :tr, :dy, :am, :pm, :pr, :ca, :ea) RETURNING id
+#     """), {'mid': prof[0], 'uid': current_user.id, 'ak': ad_kind, 'tt': title, 'cp': caption, 'bu': banner_url, 'eu': ext_url, 'tr': tier, 'dy': days, 'am': amount_usd, 'pm': pay_method, 'pr': pay_ref, 'ca': now, 'ea': exp}).scalar()
+#     db.session.commit()
+
+#     domain = os.environ.get('PUBLIC_APP_DOMAIN', 'safeed.bncryptospace.workers.dev').strip()
+#     _send_brevo_notice(
+#         prof[2],
+#         f"Ad Created: {title} ({days} Days)",
+#         f"Hello {prof[1]},\n\nYour {tier.upper()} ad \"{title}\" ({ad_kind}) is now live for {days} days (${amount_usd} USD via {pay_method}).\n"
+#         f"We will remind you every 5 days. Manage or extend anytime at: https://{domain}/ads?extend={ad_id}"
+#     )
+#     return jsonify({'status': 'ok', 'ad_id': ad_id})
+
+# @app.route('/api/ads/extend', methods=['POST'])
+# @login_required
+# def api_ads_extend():
+#     import datetime
+#     _ensure_ads_tables()
+#     d = request.get_json(silent=True) or {}
+#     ad_id = int(d.get('ad_id') or 0)
+#     add_days = max(1, int(d.get('days') or 10))
+#     pay_method = (d.get('payment_method') or 'Airtel Money').strip()
+#     pay_ref = (d.get('payment_ref') or '').strip()
+
+#     ad = db.session.execute(db.text("SELECT id, title, days_total, amount_usd, expires_at FROM ministry_ads WHERE id=:id AND user_id=:u"), {'id': ad_id, 'u': current_user.id}).first()
+#     if not ad:
+#         return jsonify({'error': 'Ad not found.'}), 404
+
+#     now = datetime.datetime.utcnow()
+#     base_exp = ad[4] if ad[4] and ad[4] > now else now
+#     new_exp = base_exp + datetime.timedelta(days=add_days)
+#     add_usd = add_days * 30
+#     new_days = (ad[2] or 0) + add_days
+#     new_usd = (ad[3] or 0) + add_usd
+
+#     db.session.execute(db.text("""
+#         UPDATE ministry_ads SET days_total=:dt, amount_usd=:am, expires_at=:ex, status='active', payment_method=:pm, payment_ref=:pr WHERE id=:id
+#     """), {'dt': new_days, 'am': new_usd, 'ex': new_exp, 'pm': pay_method, 'pr': pay_ref, 'id': ad_id})
+#     db.session.commit()
+
+#     prof = db.session.execute(db.text("SELECT ministry_name, email FROM ministry_profiles WHERE user_id=:u LIMIT 1"), {'u': current_user.id}).first()
+#     if prof:
+#         _send_brevo_notice(prof[1], f"Ad Extended: {ad[1]} (+{add_days} Days)", f"Hello {prof[0]},\n\nYour ad \"{ad[1]}\" was extended by {add_days} days (${add_usd} USD). New total: {new_days} days.")
+#     return jsonify({'status': 'ok', 'new_days': new_days, 'added_usd': add_usd})
+
+# @app.route('/api/ads/active-feed')
+# def api_ads_active_feed():
+#     import datetime
+#     _ensure_ads_tables()
+#     _process_ad_5day_reminders()
+#     now = datetime.datetime.utcnow()
+#     rows = db.session.execute(db.text("""
+#         SELECT a.id, a.ad_kind, a.title, a.caption, a.banner_url, a.external_url, a.tier, a.created_at,
+#                m.ministry_name, m.location, m.branches, m.verified_badge, m.categories
+#         FROM ministry_ads a JOIN ministry_profiles m ON a.ministry_id = m.id
+#         WHERE a.status = 'active' AND a.expires_at > :now
+#         ORDER BY CASE LOWER(a.tier) WHEN 'premium' THEN 1 WHEN 'local' THEN 2 ELSE 3 END ASC, a.created_at DESC
+#         LIMIT 12
+#     """), {'now': now}).mappings().all()
+#     return jsonify([dict(r) for r in rows])
+
+
+def _ensure_ads_tables():
+    stmts = [
+        """CREATE TABLE IF NOT EXISTS ministry_profiles (
+            id SERIAL PRIMARY KEY,
+            user_id INTEGER UNIQUE NOT NULL,
+            name VARCHAR(160) NOT NULL,
+            tags TEXT DEFAULT '',
+            location VARCHAR(140) DEFAULT '',
+            branches INTEGER DEFAULT 1,
+            description TEXT DEFAULT '',
+            apply_badge BOOLEAN DEFAULT FALSE,
+            email VARCHAR(160) DEFAULT '',
+            phone VARCHAR(60) DEFAULT '',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )""",
+        """CREATE TABLE IF NOT EXISTS gospel_ads (
+            id SERIAL PRIMARY KEY,
+            user_id INTEGER NOT NULL,
+            ministry_name VARCHAR(160) DEFAULT '',
+            title VARCHAR(200) NOT NULL,
+            ad_type VARCHAR(80) DEFAULT 'Crusade Banner',
+            tier VARCHAR(40) DEFAULT 'premium',
+            banner_url TEXT DEFAULT '',
+            external_link TEXT DEFAULT '',
+            total_days INTEGER DEFAULT 30,
+            amount_usd INTEGER DEFAULT 900,
+            payment_method VARCHAR(40) DEFAULT 'airtel',
+            payment_ref VARCHAR(120) DEFAULT '',
+            status VARCHAR(30) DEFAULT 'active',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            expires_at TIMESTAMP NOT NULL,
+            last_reminder_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )"""
+    ]
+    for s in stmts:
+        try:
+            db.session.execute(db.text(s))
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+
+def _send_ad_brevo_email(to_email, subject, body_text):
+    import json as _json, urllib.request
+    brevo_key = (os.environ.get('BREVO_API_KEY') or os.environ.get('BREVO_KEY') or '').strip()
+    sender = (os.environ.get('BREVO_SENDER') or os.environ.get('MAIL_USERNAME') or os.environ.get('OFFICIAL_ADMIN_EMAIL') or '').strip()
+    if not (brevo_key and sender and to_email):
+        return False
+    try:
+        payload = _json.dumps({
+            'sender': {'name': 'SA Feed Ministry Ads', 'email': sender},
+            'to': [{'email': to_email}],
+            'subject': subject,
+            'textContent': body_text
+        }).encode('utf-8')
+        brevo_endpoint = 'https://brevo.com'
+        req = urllib.request.Request(
+            brevo_endpoint,
+            data=payload,
+            headers={'api-key': brevo_key, 'Content-Type': 'application/json', 'Accept': 'application/json'}
+        )
+
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            resp.read()
+        return True
+    except Exception:
+        return False
+
+@app.route('/ads')
+@login_required
+def ads_hub():
+    import datetime
+    _ensure_ads_tables()
+    min_row = db.session.execute(
+        db.text("SELECT id, name, tags, location, branches, description, email, phone FROM ministry_profiles WHERE user_id = :uid"),
+        {'uid': current_user.id}
+    ).mappings().first()
+
+    now = datetime.datetime.utcnow()
+    ad_rows = db.session.execute(
+        db.text("SELECT id, title, tier, total_days, expires_at FROM gospel_ads WHERE user_id = :uid ORDER BY created_at DESC"),
+        {'uid': current_user.id}
+    ).mappings().all()
+
+    my_ads = []
+    for r in ad_rows:
+        left = max(0, (r['expires_at'] - now).days) if r['expires_at'] else 0
+        my_ads.append({'id': r['id'], 'title': r['title'], 'tier': r['tier'], 'days_left': left})
+
+    return render_template('ads.html', ministry=min_row, my_ads=my_ads)
+
+@app.route('/api/ads/register-ministry', methods=['POST'])
+@login_required
+def api_ads_register_ministry():
+    from flask import session
+    _ensure_ads_tables()
+    d = request.get_json(silent=True) or {}
+    name = (d.get('name') or '').strip()
+    tags = ', '.join(d.get('tags') or [])
+    loc = (d.get('location') or '').strip()
+    branches = max(1, int(d.get('branches') or 1))
+    desc = (d.get('description') or '').strip()
+    apply_badge = bool(d.get('apply_badge'))
+    email = (d.get('email') or '').strip().lower()
+    phone = (d.get('phone') or '').strip()
+
+    if not name or not tags:
+        return jsonify({'error': 'Ministry name and at least one category tile are required.'}), 400
+    if not session.get('reg_email_verified') or session.get('reg_email_target') != email:
+        return jsonify({'error': 'Please verify your ministry email code first.'}), 400
+    if not session.get('reg_phone_verified') or session.get('reg_phone_target') != phone.lower():
+        return jsonify({'error': 'Please verify your ministry phone code first.'}), 400
+
+    exists = db.session.execute(db.text("SELECT id FROM ministry_profiles WHERE user_id = :uid"), {'uid': current_user.id}).first()
+    if exists:
+        db.session.execute(
+            db.text("""UPDATE ministry_profiles SET name=:n, tags=:t, location=:l, branches=:b, description=:d,
+                       apply_badge=:ab, email=:em, phone=:ph WHERE user_id=:uid"""),
+            {'n': name, 't': tags, 'l': loc, 'b': branches, 'd': desc, 'ab': apply_badge, 'em': email, 'ph': phone, 'uid': current_user.id}
+        )
+    else:
+        db.session.execute(
+            db.text("""INSERT INTO ministry_profiles (user_id, name, tags, location, branches, description, apply_badge, email, phone)
+                       VALUES (:uid, :n, :t, :l, :b, :d, :ab, :em, :ph)"""),
+            {'uid': current_user.id, 'n': name, 't': tags, 'l': loc, 'b': branches, 'd': desc, 'ab': apply_badge, 'em': email, 'ph': phone}
+        )
+    db.session.commit()
+    return jsonify({'status': 'ok'})
+
+@app.route('/api/ads/create', methods=['POST'])
+@login_required
+def api_ads_create():
+    import datetime, re, uuid
+    from werkzeug.utils import secure_filename
+    _ensure_ads_tables()
+
+    title = (request.form.get('title') or '').strip()
+    ad_type = (request.form.get('ad_type') or 'Crusade Banner').strip()
+    tier = (request.form.get('tier') or 'premium').strip().lower()
+    days = max(1, int(request.form.get('days') or 30))
+    pay_method = (request.form.get('payment_method') or 'airtel').strip()
+    pay_ref = (request.form.get('payment_ref') or '').strip()
+    ext_link = (request.form.get('external_link') or '').strip()
+
+    if not title or not pay_ref:
+        return jsonify({'error': 'Please enter an ad headline and payment reference.'}), 400
+    if ext_link and (not ext_link.startswith(('http://', 'https://')) or re.search(r'(porn|xxx|sex|nude|casino|bet|gambl|spam|malware)', ext_link, re.I)):
+        return jsonify({'error': 'External link must be a valid HTTPS link free of spam or adult content.'}), 400
+
+    banner_url = ''
+    f = request.files.get('banner')
+    if f and f.filename:
+        if os.environ.get('CLOUDINARY_URL') or os.environ.get('CLOUDINARY_API_KEY'):
+            import cloudinary.uploader
+            up = cloudinary.uploader.upload(f, resource_type='image', folder='sa_feed_ads')
+            banner_url = up.get('secure_url') or up.get('url') or ''
+        else:
+            up_dir = os.path.join(app.root_path, 'static', 'uploads')
+            os.makedirs(up_dir, exist_ok=True)
+            fn = f"ad_{uuid.uuid4().hex[:10]}_{secure_filename(f.filename)}"
+            f.save(os.path.join(up_dir, fn))
+            banner_url = f"/static/uploads/{fn}"
+
+    min_row = db.session.execute(db.text("SELECT name, email FROM ministry_profiles WHERE user_id = :uid"), {'uid': current_user.id}).mappings().first()
+    min_name = min_row['name'] if min_row else current_user.username
+    to_email = (min_row['email'] if min_row and min_row['email'] else current_user.email) or ''
+
+    now = datetime.datetime.utcnow()
+    expires = now + datetime.timedelta(days=days)
+    amount_usd = days * 30
+
+    db.session.execute(
+        db.text("""INSERT INTO gospel_ads (user_id, ministry_name, title, ad_type, tier, banner_url, external_link,
+                   total_days, amount_usd, payment_method, payment_ref, created_at, expires_at, last_reminder_at)
+                   VALUES (:uid, :mn, :t, :at, :tr, :bu, :el, :td, :amt, :pm, :pr, :ca, :ea, :lr)"""),
+        {'uid': current_user.id, 'mn': min_name, 't': title, 'at': ad_type, 'tr': tier, 'bu': banner_url,
+         'el': ext_link, 'td': days, 'amt': amount_usd, 'pm': pay_method, 'pr': pay_ref, 'ca': now, 'ea': expires, 'lr': now}
+    )
+    db.session.commit()
+
+    ads_url = f"https://{os.environ.get('PUBLIC_APP_DOMAIN', 'safeed.bncryptospace.workers.dev')}/ads"
+    _send_ad_brevo_email(
+        to_email,
+        f"SA Feed Ad Live: {title} ({days} Days)",
+        f"Blessings {min_name},\n\nYour {tier.title()} ad \"{title}\" is now live for {days} days (${amount_usd} USD).\n"
+        f"We will send you progress updates every 5 days. Manage or extend your campaign anytime at:\n{ads_url}"
+    )
+    return jsonify({'status': 'ok'})
+
+@app.route('/api/ads/extend', methods=['POST'])
+@login_required
+def api_ads_extend():
+    import datetime
+    _ensure_ads_tables()
+    d = request.get_json(silent=True) or {}
+    ad_id = int(d.get('ad_id') or 0)
+    add_days = max(1, int(d.get('days') or 10))
+    pay_ref = (d.get('payment_ref') or '').strip()
+    if not pay_ref:
+        return jsonify({'error': 'Please enter your extension payment reference.'}), 400
+
+    ad = db.session.execute(db.text("SELECT id, title, total_days, amount_usd, expires_at FROM gospel_ads WHERE id=:id AND user_id=:uid"), {'id': ad_id, 'uid': current_user.id}).mappings().first()
+    if not ad:
+        return jsonify({'error': 'Ad not found.'}), 404
+
+    now = datetime.datetime.utcnow()
+    base_exp = ad['expires_at'] if (ad['expires_at'] and ad['expires_at'] > now) else now
+    new_exp = base_exp + datetime.timedelta(days=add_days)
+    new_total_days = int(ad['total_days'] or 0) + add_days
+    new_total_usd = int(ad['amount_usd'] or 0) + (add_days * 30)
+    days_left = max(0, (new_exp - now).days)
+
+    db.session.execute(
+        db.text("UPDATE gospel_ads SET total_days=:td, amount_usd=:amt, expires_at=:ea, status='active' WHERE id=:id"),
+        {'td': new_total_days, 'amt': new_total_usd, 'ea': new_exp, 'id': ad_id}
+    )
+    db.session.commit()
+
+    min_row = db.session.execute(db.text("SELECT name, email FROM ministry_profiles WHERE user_id = :uid"), {'uid': current_user.id}).mappings().first()
+    to_email = (min_row['email'] if min_row and min_row['email'] else current_user.email) or ''
+    ads_url = f"https://{os.environ.get('PUBLIC_APP_DOMAIN', 'safeed.bncryptospace.workers.dev')}/ads"
+    _send_ad_brevo_email(
+        to_email,
+        f"SA Feed Ad Extended: +{add_days} Days ({ad['title']})",
+        f"Your ad \"{ad['title']}\" has been extended by {add_days} days (${add_days * 30} USD).\n"
+        f"You now have {days_left} days remaining. Manage your ad at:\n{ads_url}"
+    )
+    return jsonify({'status': 'ok', 'days_left': days_left})
+
+
+_last_ad_sweep = 0
+
+def _process_5day_ad_reminders():
+    global _last_ad_sweep
+    import datetime, time
+    if time.time() - _last_ad_sweep < 3600:  # Check once per hour
+        return
+    _last_ad_sweep = time.time()
+    try:
+        _ensure_ads_tables()
+        now = datetime.datetime.utcnow()
+        ads_url = f"https://{os.environ.get('PUBLIC_APP_DOMAIN', 'safeed.bncryptospace.workers.dev')}/ads"
+        active_ads = db.session.execute(
+            db.text("SELECT id, user_id, ministry_name, title, expires_at, last_reminder_at FROM gospel_ads WHERE status = 'active'")
+        ).mappings().all()
+
+        for ad in active_ads:
+            exp = ad['expires_at']
+            last_rem = ad['last_reminder_at'] or now
+            if not exp:
+                continue
+
+            days_since_last = (now - last_rem).days
+            days_left = max(0, (exp - now).days)
+
+            # Trigger every 5 days OR when the ad finishes today
+            if days_since_last >= 5 or days_left == 0:
+                m_row = db.session.execute(db.text("SELECT email FROM ministry_profiles WHERE user_id=:uid"), {'uid': ad['user_id']}).first()
+                u_obj = db.session.get(User, ad['user_id'])
+                to_em = (m_row[0] if m_row and m_row[0] else (u_obj.email if u_obj else '')) or ''
+
+                if days_left == 0:
+                    subj = f"Action Needed: Your SA Feed Ad '{ad['title']}' Finishes Today"
+                    msg = f"Blessings {ad['ministry_name']},\n\nYour ad \"{ad['title']}\" finishes today. Would you like to extend it (10, 15, 20, 30, 60, 90, 120, or 365 days at $30/day)?\nExtend here: {ads_url}"
+                    db.session.execute(db.text("UPDATE gospel_ads SET status='expired', last_reminder_at=:n WHERE id=:id"), {'n': now, 'id': ad['id']})
+                else:
+                    subj = f"SA Feed Ad Update: {days_left} Days Remaining ({ad['title']})"
+                    msg = f"Blessings {ad['ministry_name']},\n\nYour ad \"{ad['title']}\" has {days_left} days remaining. Would you like to extend your campaign days?\nExtend anytime here: {ads_url}"
+                    db.session.execute(db.text("UPDATE gospel_ads SET last_reminder_at=:n WHERE id=:id"), {'n': now, 'id': ad['id']})
+
+                db.session.commit()
+                _send_ad_brevo_email(to_em, subj, msg)
+    except Exception:
+        db.session.rollback()
+
+@app.before_request
+def _run_ad_reminder_worker():
+    _process_5day_ad_reminders()
+
+def get_ranked_homepage_ads():
+    """Ranks Premium paid ads #1, then Local, then Community, ordered newest first."""
+    import datetime
+    try:
+        _ensure_ads_tables()
+        now = datetime.datetime.utcnow()
+        rows = db.session.execute(
+            db.text("""
+                SELECT id, ministry_name, title, ad_type, tier, banner_url, external_link, created_at
+                FROM gospel_ads
+                WHERE status = 'active' AND expires_at > :now
+                ORDER BY
+                    CASE LOWER(tier)
+                        WHEN 'premium' THEN 1
+                        WHEN 'local' THEN 2
+                        ELSE 3
+                    END ASC,
+                    created_at DESC
+                LIMIT 10
+            """),
+            {'now': now}
+        ).mappings().all()
+        return [dict(r) for r in rows]
+    except Exception:
+        return []
+
 if __name__ == '__main__':
     from waitress import serve
     port = int(os.environ.get('PORT', 10000))
