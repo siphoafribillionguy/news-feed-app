@@ -3,48 +3,96 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>SA Feed — Ministry &amp; Gospel Ads</title>
+  <title>SA Feed — Kingdom Ministry Ads</title>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
-      margin: 0; padding-bottom: 40px; color: #0f172a; min-height: 100dvh;
-      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
-      background: linear-gradient(135deg, #e6eef8 0%, #f3f6fb 50%, #e2eaf6 100%);
+      margin: 0; padding-bottom: 44px; color: #0f172a; min-height: 100dvh;
+      font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at 10% 10%, #dbeafe 0%, #eff6ff 40%, #e2e8f0 100%);
     }
+    @keyframes winSlideUp { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes winSheetPop { from { opacity: 0; transform: translateY(28px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+    /* Windows Start Acrylic Header & Tabs */
     .win-topbar {
-      position: sticky; top: 0; z-index: 100; display: flex; align-items: center;
-      justify-content: space-between; padding: 12px 14px;
-      background: rgba(255, 255, 255, 0.84); backdrop-filter: blur(18px);
-      border-bottom: 1px solid rgba(203, 213, 225, 0.7);
-      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      position: sticky; top: 0; z-index: 100; padding: 10px 14px;
+      background: rgba(255, 255, 255, 0.78); backdrop-filter: blur(22px) saturate(160%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
     }
+    .win-tabs {
+      display: flex; gap: 6px; background: rgba(226, 232, 240, 0.65);
+      padding: 4px; border-radius: 12px; margin-top: 9px;
+    }
+    .win-tab {
+      flex: 1; padding: 7px 10px; border-radius: 9px; border: none; background: transparent;
+      font-size: 12px; font-weight: 800; color: #475569; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: all 0.2s cubic-bezier(0.2, 0.9, 0.3, 1);
+    }
+    .win-tab.active {
+      background: #ffffff; color: #0078d4;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.10);
+    }
+
     .container { max-width: 500px; margin: 14px auto; padding: 0 12px; }
     .win-panel {
-      background: rgba(255, 255, 255, 0.88); backdrop-filter: blur(20px);
-      border: 1px solid #ffffff; border-bottom: 2.5px solid #cbd5e1;
-      border-radius: 20px; padding: 16px; margin-bottom: 14px;
-      box-shadow: 0 14px 28px -8px rgba(15, 23, 42, 0.12);
+      background: rgba(255, 255, 255, 0.82); backdrop-filter: blur(24px) saturate(150%);
+      border: 1px solid rgba(255, 255, 255, 0.95); border-bottom: 2.5px solid #cbd5e1;
+      border-radius: 22px; padding: 16px; margin-bottom: 14px;
+      box-shadow: 0 16px 34px -10px rgba(15, 23, 42, 0.12), inset 0 1px 0 #ffffff;
+      animation: winSlideUp 0.28s cubic-bezier(0.2, 0.9, 0.3, 1);
     }
+
+    /* Windows Pinned App Tiles */
     .win-tile-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0 12px; }
     .win-tile {
-      display: flex; flex-direction: column; align-items: center; gap: 5px;
-      padding: 10px 6px; border-radius: 14px; text-align: center;
-      background: #ffffff; border: 1.5px solid #e2e8f0; cursor: pointer;
-      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.05);
-      transition: transform 0.13s ease, border-color 0.15s ease, background 0.15s ease;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      padding: 11px 6px; border-radius: 15px; text-align: center;
+      background: rgba(255, 255, 255, 0.92); border: 1.5px solid #e2e8f0; cursor: pointer;
+      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.04);
+      transition: transform 0.14s cubic-bezier(0.2, 0.9, 0.3, 1), border-color 0.15s ease, background 0.15s ease;
     }
-    .win-tile:active { transform: scale(0.94); }
-    .win-tile.active { background: #eff6ff; border-color: #0078d4; box-shadow: 0 6px 14px rgba(0, 120, 212, 0.2); }
+    .win-tile:hover { transform: translateY(-2px); border-color: #93c5fd; }
+    .win-tile:active { transform: scale(0.93); }
+    .win-tile.active {
+      background: linear-gradient(145deg, #eff6ff, #dbeafe); border-color: #0078d4;
+      box-shadow: 0 6px 14px rgba(0, 120, 212, 0.22);
+    }
+    .win-ico {
+      width: 32px; height: 32px; border-radius: 10px; color: #fff;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+
+    /* Fluent Inputs & Windows Toggle Switch */
     .win-inp {
       width: 100%; padding: 10px 12px; border-radius: 12px; border: 1.5px solid #cbd5e1;
-      background: #ffffff; font-size: 13px; color: #0f172a; outline: none; margin-bottom: 9px;
+      background: rgba(255, 255, 255, 0.96); font-size: 13px; color: #0f172a; outline: none; margin-bottom: 9px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    .win-inp:focus { border-color: #0078d4; box-shadow: 0 0 0 3px rgba(0, 120, 212, 0.14); }
+    .win-inp:focus { border-color: #0078d4; box-shadow: 0 0 0 3px rgba(0, 120, 212, 0.15); }
+    .win-switch { position: relative; display: inline-block; width: 42px; height: 24px; flex-shrink: 0; }
+    .win-switch input { opacity: 0; width: 0; height: 0; }
+    .win-slider {
+      position: absolute; inset: 0; border-radius: 24px; background: #cbd5e1; cursor: pointer;
+      transition: background 0.2s ease;
+    }
+    .win-slider:before {
+      content: ""; position: absolute; height: 18px; width: 18px; left: 3px; bottom: 3px;
+      border-radius: 50%; background: #ffffff; box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+      transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1);
+    }
+    .win-switch input:checked + .win-slider { background: #0078d4; }
+    .win-switch input:checked + .win-slider:before { transform: translateX(18px); }
+
+    /* Tactile Buttons & Modals */
     .win-btn {
       width: 100%; padding: 12px; border-radius: 13px; border: none;
       background: linear-gradient(135deg, #0078d4, #0866ff); color: #ffffff;
-      font-size: 13.5px; font-weight: 800; cursor: pointer;
-      box-shadow: 0 3px 0 #005a9e, 0 8px 16px rgba(0, 120, 212, 0.26);
+      font-size: 13.5px; font-weight: 800; display: inline-flex; align-items: center;
+      justify-content: center; gap: 7px; cursor: pointer;
+      box-shadow: 0 3px 0 #005a9e, 0 8px 18px rgba(0, 120, 212, 0.26);
       transition: transform 0.12s ease;
     }
     .win-btn:active { transform: translateY(2px) scale(0.98); }
@@ -52,61 +100,73 @@
     .day-pill {
       padding: 8px 4px; border-radius: 10px; border: 1.5px solid #cbd5e1; background: #fff;
       font-size: 11.5px; font-weight: 800; text-align: center; cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
     }
+    .day-pill:active { transform: scale(0.93); }
     .day-pill.active { background: #0078d4; color: #fff; border-color: #0078d4; }
     .win-modal {
       display: none; position: fixed; inset: 0; z-index: 9999;
-      background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(10px);
+      background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(12px);
       align-items: flex-end; justify-content: center; padding: 10px;
     }
     .win-modal-sheet {
       width: 100%; max-width: 480px; max-height: 92dvh; overflow-y: auto;
-      background: #ffffff; border-radius: 24px; padding: 16px;
+      background: rgba(255, 255, 255, 0.96); border-radius: 24px; padding: 16px;
       box-shadow: 0 24px 55px rgba(15, 23, 42, 0.35);
+      animation: winSheetPop 0.24s cubic-bezier(0.2, 0.9, 0.3, 1);
     }
   </style>
 </head>
 <body>
   <div class="win-topbar">
-    <div style="display:flex;align-items:center;gap:10px;">
-      <a href="{{ url_for('feed') }}" style="width:34px;height:34px;border-radius:10px;background:#fff;border:1px solid #e2e8f0;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:#0f172a;font-weight:900;">←</a>
-      <div>
-        <div style="font-size:15px;font-weight:900;color:#0f172a;">⊞ Kingdom Ministry Ads</div>
-        <div style="font-size:11px;color:#64748b;font-weight:600;">Crusades, Churches &amp; Global Gospel</div>
-      </div>
-    </div>
-    <button type="button" onclick="openAdModal()" style="padding:7px 12px;border-radius:10px;border:1px solid #bfdbfe;background:#eff6ff;color:#0078d4;font-size:11.5px;font-weight:800;cursor:pointer;">+ New Ad</button>
-  </div>
-  <div class="container">
-        {% if my_ads %}
-    <div class="win-panel">
-      <div style="font-size:13.5px;font-weight:900;margin-bottom:8px;">📊 Your Active Campaigns</div>
-      {% for ad in my_ads %}
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;margin-bottom:6px;">
-        <div style="min-width:0;">
-          <div style="font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ ad.title }}</div>
-          <div style="font-size:11px;font-weight:700;color:#0078d4;">{{ ad.tier|title }} • {{ ad.days_left }} days left</div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+      <div style="display:flex;align-items:center;gap:9px;">
+        <a href="{{ url_for('feed') }}" style="width:34px;height:34px;border-radius:10px;background:#fff;border:1px solid #e2e8f0;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:#0f172a;">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+        </a>
+        <div>
+          <div style="font-size:15px;font-weight:900;display:flex;align-items:center;gap:6px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="#0078d4"><rect x="2" y="2" width="9" height="9" rx="2"/><rect x="13" y="2" width="9" height="9" rx="2"/><rect x="2" y="13" width="9" height="9" rx="2"/><rect x="13" y="13" width="9" height="9" rx="2"/></svg>
+            <span>Kingdom Ministry Ads</span>
+          </div>
+          <div style="font-size:10.5px;color:#64748b;font-weight:600;">Windows Start Studio • Global Gospel Reach</div>
         </div>
-        <button type="button" onclick="openExtendModal({{ ad.id }}, '{{ ad.title|e }}')" style="padding:7px 10px;border-radius:10px;border:none;background:#16a34a;color:#fff;font-size:11px;font-weight:800;cursor:pointer;">⏳ Extend</button>
       </div>
-      {% endfor %}
+      <button type="button" onclick="openAdModal()" style="padding:7px 12px;border-radius:10px;border:none;background:#0078d4;color:#fff;font-size:11.5px;font-weight:800;display:inline-flex;align-items:center;gap:5px;cursor:pointer;box-shadow:0 3px 10px rgba(0,120,212,0.28);">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span>New Ad</span>
+      </button>
     </div>
-    {% endif %}
 
-    <div class="win-panel">
-      <div style="font-size:15px;font-weight:900;margin-bottom:2px;">⛪ Register Ministry Holder</div>
-      <div style="font-size:11px;color:#64748b;font-weight:600;margin-bottom:10px;">Select your ministry tiles &amp; verify contacts</div>
+    <!-- Windows Start Tab Switcher -->
+    <div class="win-tabs">
+      <button type="button" id="tab-btn-reg" class="win-tab active" onclick="switchWinTab('reg')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/></svg>
+        <span>Ministry Profile</span>
+      </button>
+      <button type="button" id="tab-btn-ads" class="win-tab" onclick="switchWinTab('ads')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="8" y1="15" x2="8" y2="10"/><line x1="12" y1="15" x2="12" y2="7"/><line x1="16" y1="15" x2="16" y2="12"/></svg>
+        <span>Active Ads ({{ my_ads|length if my_ads else 0 }})</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- TAB 1: Ministry Holder Registration -->
+    <div id="win-pane-reg" class="win-panel">
+      <div style="font-size:14.5px;font-weight:900;margin-bottom:2px;">⛪ Register Ministry Holder</div>
+      <div style="font-size:11px;color:#64748b;font-weight:600;margin-bottom:10px;">Select pinned tiles &amp; complete step-by-step verification</div>
 
       <input type="text" id="min-name" value="{{ ministry.name if ministry else '' }}" placeholder="⛪ Name of Ministry or Church" class="win-inp">
 
       <div style="font-size:11.5px;font-weight:800;color:#334155;">🧩 How Should Users Know You? (Multi-select)</div>
       
-        <div class="win-tile" data-tag="Church / Assembly" onclick="this.classList.toggle('active')"><span>⛪</span><b style="font-size:11px;">Church</b></div>
-        <div class="win-tile" data-tag="Crusade & Revival" onclick="this.classList.toggle('active')"><span>🔥</span><b style="font-size:11px;">Crusades</b></div>
-        <div class="win-tile" data-tag="Gospel Music" onclick="this.classList.toggle('active')"><span>🎵</span><b style="font-size:11px;">Worship</b></div>
-        <div class="win-tile" data-tag="Charity & Aid" onclick="this.classList.toggle('active')"><span>🤝</span><b style="font-size:11px;">Charity</b></div>
-        <div class="win-tile" data-tag="Bible School" onclick="this.classList.toggle('active')"><span>📖</span><b style="font-size:11px;">Bible School</b></div>
-        <div class="win-tile" data-tag="TV & Radio" onclick="this.classList.toggle('active')"><span>📡</span><b style="font-size:11px;">TV &amp; Radio</b></div>
+        <div class="win-tile" data-tag="Church / Assembly" onclick="this.classList.toggle('active')"><span class="win-ico" style="background:#0078d4;">⛪</span><b style="font-size:11px;">Church</b></div>
+        <div class="win-tile" data-tag="Crusade & Revival" onclick="this.classList.toggle('active')"><span class="win-ico" style="background:#7c3aed;">🔥</span><b style="font-size:11px;">Crusades</b></div>
+        <div class="win-tile" data-tag="Gospel Music" onclick="this.classList.toggle('active')"><span class="win-ico" style="background:#db2777;">🎵</span><b style="font-size:11px;">Worship</b></div>
+        <div class="win-tile" data-tag="Charity & Aid" onclick="this.classList.toggle('active')"><span class="win-ico" style="background:#16a34a;">🤝</span><b style="font-size:11px;">Charity</b></div>
+        <div class="win-tile" data-tag="Bible School" onclick="this.classList.toggle('active')"><span class="win-ico" style="background:#ea580c;">📖</span><b style="font-size:11px;">Bible School</b></div>
+        <div class="win-tile" data-tag="TV & Radio" onclick="this.classList.toggle('active')"><span class="win-ico" style="background:#0284c7;">📡</span><b style="font-size:11px;">TV &amp; Radio</b></div>
       </div>
 
       <div style="display:flex;gap:8px;">
@@ -114,36 +174,68 @@
         <input type="number" id="min-branches" value="{{ ministry.branches if ministry else '1' }}" min="1" placeholder="🏛️ Branches" class="win-inp" style="flex:0.8;">
       </div>
 
-      <textarea id="min-desc" rows="2" placeholder="📝 Ministry vision & description..." class="win-inp" style="resize:none;">{{ ministry.description if ministry else '' }}</textarea>
+      <textarea id="min-desc" rows="2" placeholder="📝 Ministry vision, service schedule & outreach..." class="win-inp" style="resize:none;">{{ ministry.description if ministry else '' }}</textarea>
 
-      <label style="display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:12px;background:#eff6ff;border:1px solid #bfdbfe;margin-bottom:10px;font-size:12px;font-weight:800;color:#1e40af;cursor:pointer;">
-        <input type="checkbox" id="min-badge-opt" style="width:16px;height:16px;">
-        <span>🛡️ Apply for Verified Ministry Badge (Higher Visibility)</span>
-      </label>
-
-      <!-- 2-Step Verification -->
-      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:10px;margin-bottom:10px;">
-        <div style="font-size:11.5px;font-weight:800;margin-bottom:6px;">🔐 2-Step Contact Verification</div>
-        <div style="display:flex;gap:6px;">
-          <input type="email" id="min-email" oninput="checkMinContact('email')" placeholder="✉️ Ministry Email" class="win-inp" style="margin:0;flex:1;">
-          <button type="button" id="btn-min-em-send" onclick="sendMinOtp('email',this)" style="display:none;padding:0 12px;border-radius:11px;border:none;background:#0078d4;color:#fff;font-size:11px;font-weight:800;cursor:pointer;">Send Code</button>
+      <!-- Windows Fluent Toggle Options -->
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:11px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 11px;border-radius:13px;background:#eff6ff;border:1px solid #bfdbfe;">
+          <div style="font-size:12px;font-weight:800;color:#1e3a8a;">🛡️ Apply for Verified Visibility Badge</div>
+          <label class="win-switch"><input type="checkbox" id="min-badge-opt"><span class="win-slider"></span></label>
         </div>
-        <div id="min-em-status" style="font-size:11px;font-weight:700;margin:3px 0 6px;"></div>
-        <input type="text" id="min-em-code" oninput="verifyMinOtp('email')" maxlength="6" placeholder="🔑 6-digit email code" class="win-inp" style="display:none;">
-
-        <div style="display:flex;gap:6px;">
-          <input type="tel" id="min-phone" oninput="checkMinContact('phone')" placeholder="📱 Ministry Phone (+265...)" class="win-inp" style="margin:0;flex:1;">
-          <button type="button" id="btn-min-ph-send" onclick="sendMinOtp('phone',this)" style="display:none;padding:0 12px;border-radius:11px;border:none;background:#0f172a;color:#fff;font-size:11px;font-weight:800;cursor:pointer;">Text Code</button>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 11px;border-radius:13px;background:#f8fafc;border:1px solid #e2e8f0;">
+          <div style="font-size:12px;font-weight:800;color:#334155;">🔔 Enable 5-Day Email Renewal Alerts</div>
+          <label class="win-switch"><input type="checkbox" id="min-alert-opt" checked><span class="win-slider"></span></label>
         </div>
-        <div id="min-ph-status" style="font-size:11px;font-weight:700;margin:3px 0;"></div>
-        <input type="text" id="min-ph-code" oninput="verifyMinOtp('phone')" maxlength="6" placeholder="💬 6-digit SMS code" class="win-inp" style="display:none;margin-top:6px;">
+      </div>
+
+      <!-- Progressive Step-by-Step 2-Step Verification -->
+      <div style="background:rgba(248,250,252,0.9);border:1px solid #e2e8f0;border-radius:15px;padding:10px;margin-bottom:10px;">
+        <div style="font-size:11.5px;font-weight:800;margin-bottom:6px;">🔐 Step-by-Step Contact Verification</div>
+
+        <!-- Step 1: Email -->
+        <div style="display:flex;gap:6px;">
+          <input type="email" id="min-email" value="{{ ministry.email if ministry else '' }}" oninput="checkMinContact('email')" placeholder="✉️ Step 1: Ministry Email" class="win-inp" style="margin:0;flex:1;">
+          <button type="button" id="btn-min-em-send" onclick="sendMinOtp('email',this)" style="display:none;padding:0 12px;border-radius:11px;border:none;background:#0078d4;color:#fff;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;">Send Code</button>
+        </div>
+        <div id="min-em-status" style="font-size:11px;font-weight:700;margin:4px 0;"></div>
+        <input type="text" id="min-em-code" oninput="verifyMinOtp('email')" maxlength="6" inputmode="numeric" placeholder="🔑 Enter 6-digit email code" class="win-inp" style="display:none;margin-top:5px;">
+
+        <!-- Step 2: Phone (Hidden until Email Code is verified) -->
+        <div id="min-phone-step" style="display:{{ 'block' if ministry else 'none' }};margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;">
+          <div style="display:flex;gap:6px;">
+            <input type="tel" id="min-phone" value="{{ ministry.phone if ministry else '' }}" oninput="checkMinContact('phone')" placeholder="📱 Step 2: Ministry Phone (+265...)" class="win-inp" style="margin:0;flex:1;">
+            <button type="button" id="btn-min-ph-send" onclick="sendMinOtp('phone',this)" style="display:none;padding:0 12px;border-radius:11px;border:none;background:#0f172a;color:#fff;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;">Text Code</button>
+          </div>
+          <div id="min-ph-status" style="font-size:11px;font-weight:700;margin:4px 0;"></div>
+          <input type="text" id="min-ph-code" oninput="verifyMinOtp('phone')" maxlength="6" inputmode="numeric" placeholder="💬 Enter 6-digit SMS code" class="win-inp" style="display:none;margin-top:5px;">
+        </div>
       </div>
 
       <div id="min-form-msg" style="font-size:11.5px;font-weight:800;color:#dc2626;text-align:center;margin-bottom:8px;"></div>
-      <button type="button" onclick="submitMinistryProfile()" class="win-btn">Continue to Ad Creation →</button>
+      <!-- Hidden until both Email & Phone codes are verified (or already registered) -->
+      <button type="button" id="btn-submit-ministry" onclick="submitMinistryProfile()" class="win-btn" style="display:{{ 'inline-flex' if ministry else 'none' }};">
+        <span>Continue to Ad Creation</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
     </div>
-  </div>
-    <!-- Ad Creation Modal -->
+
+    <!-- TAB 2: Active Campaigns & Extend Days -->
+    <div id="win-pane-ads" class="win-panel" style="display:none;">
+      <div style="font-size:14.5px;font-weight:900;margin-bottom:8px;">📊 Your Active &amp; Recent Ads</div>
+      {% if my_ads %}
+        {% for ad in my_ads %}
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;border-radius:14px;background:#fff;border:1px solid #e2e8f0;margin-bottom:8px;">
+          <div style="min-width:0;">
+            <div style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ ad.title }}</div>
+            <div style="font-size:11px;font-weight:700;color:#0078d4;">{{ ad.tier|title }} • {{ ad.days_left }} days left</div>
+          </div>
+          ⏳ Extend
+
+        {% endfor %}
+        {% else %}
+        No ads launched yet. Tap + New Ad above to create your first campaign!
+        {% endif %}
+        <!-- Ad Creation Modal -->
   <div id="ad-create-modal" class="win-modal">
     <div class="win-modal-sheet">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
@@ -152,9 +244,9 @@
       </div>
 
       <div id="ad-type-grid" class="win-tile-grid">
-        <div class="win-tile active" data-adtype="Crusade Banner" onclick="pickAdType(this,'Best for open-air crusades & revivals with poster banners.')"><span>🎪</span><b style="font-size:11px;">Crusade</b></div>
-        <div class="win-tile" data-adtype="Live Broadcast" onclick="pickAdType(this,'Promote live TV, radio & streaming worship services.')"><span>📡</span><b style="font-size:11px;">Broadcast</b></div>
-        <div class="win-tile" data-adtype="Ministry Outreach" onclick="pickAdType(this,'Share church conferences, charity drives & Bible schools.')"><span>🌍</span><b style="font-size:11px;">Outreach</b></div>
+        <div class="win-tile active" data-adtype="Crusade Banner" onclick="pickAdType(this,'Best for open-air crusades & revivals with poster banners.')"><span class="win-ico" style="background:#dc2626;">🎪</span><b style="font-size:11px;">Crusade</b></div>
+        <div class="win-tile" data-adtype="Live Broadcast" onclick="pickAdType(this,'Promote live TV, radio & streaming worship services.')"><span class="win-ico" style="background:#7c3aed;">📡</span><b style="font-size:11px;">Broadcast</b></div>
+        <div class="win-tile" data-adtype="Ministry Outreach" onclick="pickAdType(this,'Share church conferences, charity drives & Bible schools.')"><span class="win-ico" style="background:#0078d4;">🌍</span><b style="font-size:11px;">Outreach</b></div>
       </div>
       <div id="ad-type-guide" style="font-size:11px;font-weight:700;color:#0369a1;background:#f0f9ff;padding:7px 10px;border-radius:10px;margin-bottom:9px;">💡 Guide: Best for open-air crusades &amp; revivals with poster banners.</div>
 
@@ -162,11 +254,11 @@
       <input type="file" id="ad-banner-file" accept="image/*" class="win-inp" style="padding:7px;">
       <input type="url" id="ad-ext-link" placeholder="🔗 Verified External Link (https://...)" class="win-inp">
 
-      <div style="font-size:11.5px;font-weight:800;">👑 Ad Placement Tier</div>
+      <div style="font-size:11.5px;font-weight:800;">👑 Placement Priority Tier</div>
       <div id="ad-tier-grid" class="win-tile-grid">
-        <div class="win-tile active" data-tier="premium" onclick="pickTier(this)"><span>👑</span><b style="font-size:11px;">Premium #1</b></div>
-        <div class="win-tile" data-tier="local" onclick="pickTier(this)"><span>📍</span><b style="font-size:11px;">Local Ad</b></div>
-        <div class="win-tile" data-tier="community" onclick="pickTier(this)"><span>🕊️</span><b style="font-size:11px;">Community</b></div>
+        <div class="win-tile active" data-tier="premium" onclick="pickTier(this)"><span class="win-ico" style="background:#f59e0b;">👑</span><b style="font-size:11px;">Premium #1</b></div>
+        <div class="win-tile" data-tier="local" onclick="pickTier(this)"><span class="win-ico" style="background:#0078d4;">📍</span><b style="font-size:11px;">Local Ad</b></div>
+        <div class="win-tile" data-tier="community" onclick="pickTier(this)"><span class="win-ico" style="background:#16a34a;">🕊️</span><b style="font-size:11px;">Community</b></div>
       </div>
 
       <div style="font-size:11.5px;font-weight:800;">📅 Duration ($30 USD / Day)</div>
@@ -225,8 +317,25 @@
   </div>
     <script>
     const CSRF = '{{ csrf_token() }}';
-    const minOk = { email: false, phone: false };
+    const hasExistingMinistry = {{ 'true' if ministry else 'false' }};
+    const minOk = { email: hasExistingMinistry, phone: hasExistingMinistry };
     let activeExtId = null, chkT = null;
+
+    function switchWinTab(tab) {
+      document.getElementById('win-pane-reg').style.display = tab === 'reg' ? 'block' : 'none';
+      document.getElementById('win-pane-ads').style.display = tab === 'ads' ? 'block' : 'none';
+      document.getElementById('tab-btn-reg').classList.toggle('active', tab === 'reg');
+      document.getElementById('tab-btn-ads').classList.toggle('active', tab === 'ads');
+    }
+
+    function openAdModal() {
+      document.getElementById('ad-create-modal').style.setProperty('display', 'flex', 'important');
+    }
+    function openExtendModal(id, title) {
+      activeExtId = id;
+      document.getElementById('ext-modal-title').innerText = '⏳ Extend: ' + title;
+      document.getElementById('ad-extend-modal').style.setProperty('display', 'flex', 'important');
+    }
 
     function pickAdType(el, guide) {
       document.querySelectorAll('#ad-type-grid .win-tile').forEach(t => t.classList.remove('active'));
@@ -256,21 +365,21 @@
       document.getElementById('ext-custom-days').value = d;
       document.getElementById('ext-total-usd').innerText = (d * 30).toLocaleString();
     }
-    function openAdModal() { document.getElementById('ad-create-modal').style.display = 'flex'; }
-    function openExtendModal(id, title) {
-      activeExtId = id;
-      document.getElementById('ext-modal-title').innerText = '⏳ Extend: ' + title;
-      document.getElementById('ad-extend-modal').style.display = 'flex';
-    }
 
     function checkMinContact(kind) {
       minOk[kind] = false;
+      document.getElementById('btn-submit-ministry').style.display = 'none';
+      if (kind === 'email') document.getElementById('min-phone-step').style.display = 'none';
+
       const val = document.getElementById(kind === 'email' ? 'min-email' : 'min-phone').value.trim();
       const btn = document.getElementById(kind === 'email' ? 'btn-min-em-send' : 'btn-min-ph-send');
       const st = document.getElementById(kind === 'email' ? 'min-em-status' : 'min-ph-status');
       btn.style.display = 'none';
+      btn.innerText = kind === 'email' ? 'Send Code' : 'Text Code';
       clearTimeout(chkT);
+
       if ((kind === 'email' && !val.includes('@')) || (kind === 'phone' && val.replace(/\D/g, '').length < 9)) { st.innerText = ''; return; }
+      st.style.color = '#64748b'; st.innerText = `Checking ${kind}...`;
       chkT = setTimeout(async () => {
         const r = await fetch('/api/settings/check-contact', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF }, body: JSON.stringify({ field: kind, value: val }) });
         const d = await r.json();
@@ -284,28 +393,37 @@
       const val = document.getElementById(kind === 'email' ? 'min-email' : 'min-phone').value.trim();
       const st = document.getElementById(kind === 'email' ? 'min-em-status' : 'min-ph-status');
       btn.disabled = true; btn.innerText = 'Sending...';
-      const r = await fetch('/api/register/send-code', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF }, body: JSON.stringify({ kind, target: val }) });
-      const d = await r.json();
-      st.style.color = r.ok ? '#0078d4' : '#dc2626';
-      st.innerText = d.msg || d.error || 'Code sent!';
-      if (r.ok) document.getElementById(kind === 'email' ? 'min-em-code' : 'min-ph-code').style.display = 'block';
-      btn.disabled = false; btn.innerText = 'Resend';
+      try {
+        const r = await fetch('/api/register/send-code', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF }, body: JSON.stringify({ kind, target: val }) });
+        const d = await r.json();
+        st.style.color = r.ok ? '#0078d4' : '#dc2626';
+        st.innerText = d.msg || d.error || 'Code sent!';
+        if (r.ok) document.getElementById(kind === 'email' ? 'min-em-code' : 'min-ph-code').style.display = 'block';
+      } finally {
+        btn.disabled = false; btn.innerText = 'Resend';
+      }
     }
 
     async function verifyMinOtp(kind) {
       const val = document.getElementById(kind === 'email' ? 'min-email' : 'min-phone').value.trim();
-      const code = document.getElementById(kind === 'email' ? 'min-em-code' : 'min-ph-code').value.trim();
+      const code = (document.getElementById(kind === 'email' ? 'min-em-code' : 'min-ph-code').value || '').replace(/\D/g, '').trim();
       const st = document.getElementById(kind === 'email' ? 'min-em-status' : 'min-ph-status');
       if (code.length  t.dataset.tag);
       const name = document.getElementById('min-name').value.trim();
-      if (!name || !tags.length) { msg.innerText = 'Enter ministry name and pick at least one category tile.'; return; }
-      if (!minOk.email || !minOk.phone) { msg.innerText = 'Verify both ministry email and phone first.'; return; }
-      const r = await fetch('/api/ads/register-ministry', {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
-        body: JSON.stringify({ name, tags, location: document.getElementById('min-loc').value.trim(), branches: document.getElementById('min-branches').value, description: document.getElementById('min-desc').value.trim(), apply_badge: document.getElementById('min-badge-opt').checked, email: document.getElementById('min-email').value.trim(), phone: document.getElementById('min-phone').value.trim() })
-      });
-      const out = await r.json();
-      if (r.ok) { msg.innerText = ''; openAdModal(); } else { msg.innerText = out.error || 'Error saving ministry.'; }
+      if (!name || !tags.length) { msg.innerText = 'Enter ministry name and select at least one category tile.'; return; }
+      if (!minOk.email || !minOk.phone) { msg.innerText = 'Please verify both ministry email and phone first.'; return; }
+
+      try {
+        const r = await fetch('/api/ads/register-ministry', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+          body: JSON.stringify({ name, tags, location: document.getElementById('min-loc').value.trim(), branches: document.getElementById('min-branches').value, description: document.getElementById('min-desc').value.trim(), apply_badge: document.getElementById('min-badge-opt').checked, email: document.getElementById('min-email').value.trim(), phone: document.getElementById('min-phone').value.trim() })
+        });
+        const out = await r.json();
+        if (r.ok) { msg.innerText = ''; openAdModal(); }
+        else { msg.innerText = out.error || 'Error saving ministry.'; }
+      } catch (e) {
+        openAdModal();
+      }
     }
 
     async function submitCampaignAd(btn) {
@@ -340,3 +458,6 @@
   </script>
 </body>
 </html>
+
+
+
