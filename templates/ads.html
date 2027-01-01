@@ -436,15 +436,25 @@
     document.getElementById('tab-btn-ads').classList.toggle('active', tab === 'ads');
   }
 
-  function openAdModal() {
-    document.getElementById('ad-create-modal').style.setProperty('display', 'flex', 'important');
+    function openAdModal() {
+    const m = document.getElementById('ad-create-modal');
+    if (!m) {
+      alert('Ad Creation modal HTML is missing in ads.html.');
+      return;
+    }
+    document.body.appendChild(m);
+    m.style.setProperty('display', 'flex', 'important');
   }
 
   function openExtendModal(id, title) {
     activeExtId = id;
+    const m = document.getElementById('ad-extend-modal');
+    if (!m) return;
+    document.body.appendChild(m);
     document.getElementById('ext-modal-title').innerText = '⏳ Extend: ' + title;
-    document.getElementById('ad-extend-modal').style.setProperty('display', 'flex', 'important');
+    m.style.setProperty('display', 'flex', 'important');
   }
+
 
   function pickAdType(el, guide) {
     document.querySelectorAll('#ad-type-grid .win-tile').forEach(t => t.classList.remove('active'));
