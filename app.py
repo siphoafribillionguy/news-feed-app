@@ -728,7 +728,7 @@ def feed():
 
     return render_template('index.html', posts=pagination.items, pagination=pagination, notifications=user_notifs, settings=settings, stories=active_stories, 
     reviews=app_reviews, og_post=og_post, events=calendar_events, user_activity=user_activity, broadcast=broadcast, search_q=search_q, latest_id=latest_id,
-    selected_cat=selected_cat, vapid_public_key=os.environ.get('VAPID_PUBLIC_KEY', ''))
+    selected_cat=selected_cat, gospel_ads=get_ranked_homepage_ads(), vapid_public_key=os.environ.get('VAPID_PUBLIC_KEY', ''))
     
 
 @app.route('/edit/<int:post_id>', methods=['POST'])
