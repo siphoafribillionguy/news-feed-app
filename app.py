@@ -3088,8 +3088,24 @@ def facebook_callback():
         flash(f"Could not complete Facebook login: {e}")
         return redirect(url_for('login'))
 
-with app.app_context():
-    _ensure_facebook_col()
+_startup_db_checked = False
+
+@app.before_request
+def _run_once_db_checks():
+    global _startup_db_checked
+    if _startup_db_checked:
+        return
+    _startup_db_checked = True
+    try:
+        _ensure_facebook_col()
+        _ensure_reg_extra_cols()
+        if not User.query.filter_by(is_admin=True).first():
+            first_u = User.query.order_by(User.id.asc()).first()
+            if first_u:
+                first_u.is_admin = True
+                db.session.commit()
+    except Exception:
+        db.session.rollback()
 
 def _ensure_reg_extra_cols():
     for sql in [
@@ -3420,20 +3436,11 @@ def api_settings_save_contact():
     return jsonify({'status': 'ok', 'msg': 'Verified Contact Details saved!'})
 
 
-# if __name__ == '__main__':
-#     from waitress import serve
-#     port = int(os.environ.get("PORT", 8080))
-#     print(f"Production server running on port {port}")
-#     serve(app, host='0.0.0.0', port=port, threads=8)
-
-# if __name__ == '__main__':
-#     from waitress import serve
-#     port = int(os.environ.get('PORT', 10000))
-#     serve(app, host='0.0.0.0', port=port, threads=8)
-
 if __name__ == '__main__':
     from waitress import serve
-    serve(app, host='0.0.0.0', port=int(os.environ.get('PORT', 10000)), threads=8)
+    port = int(os.environ.get('PORT', 10000))
+    print(f"Starting SA Feed on 0.0.0.0:{port}", flush=True)
+    serve(app, host='0.0.0.0', port=port, threads=8)
 
 
 #perfect. on full screen disable edit and delete button of the specific post for admin, also disable like and comment button for both admin and user. but enabled all of them upon closing full screen.
