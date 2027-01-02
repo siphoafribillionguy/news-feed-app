@@ -1582,6 +1582,48 @@
       } catch (err) {}
     }, true);
 
+        // Highlight the currently active account inside the Switch Account tab
+    function markActiveSwitchAccount() {
+      if (!CUR_USER.username) return;
+      const containers = document.querySelectorAll('[id*="switch"], [class*="switch"], #account-switcher-modal, #switch-accounts-list');
+      containers.forEach(box => {
+        const items = box.querySelectorAll('[onclick], [data-username], [data-user], .account-item, .switch-item, li, div[style*="cursor: pointer"], div[style*="cursor:pointer"]');
+        items.forEach(item => {
+          if (item === box) return;
+          const txt = (item.innerText || '').toLowerCase();
+          const dataU = (item.dataset?.username || item.dataset?.user || '').toLowerCase();
+          const isMatch = (dataU && dataU === CUR_USER.username.toLowerCase()) ||
+                          txt.includes(CUR_USER.username.toLowerCase()) ||
+                          (CUR_USER.email && txt.includes(CUR_USER.email.toLowerCase()));
+
+          const existingBadge = item.querySelector('.sa-active-acc-pill');
+          if (isMatch) {
+            item.style.background = '#eff6ff';
+            item.style.border = '1.5px solid #0866ff';
+            item.style.borderRadius = '12px';
+            if (!existingBadge) {
+              const pill = document.createElement('span');
+              pill.className = 'sa-active-acc-pill';
+              pill.innerText = '● Active';
+              pill.style.cssText = 'margin-left:auto;flex-shrink:0;padding:3px 8px;border-radius:999px;background:#dcfce7;color:#166534;font-size:10.5px;font-weight:900;white-space:nowrap;';
+              item.style.display = 'flex';
+              item.style.alignItems = 'center';
+              item.style.gap = '8px';
+              item.appendChild(pill);
+            }
+          } else if (existingBadge) {
+            existingBadge.remove();
+            item.style.background = '';
+            item.style.border = '';
+          }
+        });
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', markActiveSwitchAccount);
+    document.addEventListener('click', () => setTimeout(markActiveSwitchAccount, 60));
+    new MutationObserver(markActiveSwitchAccount).observe(document.body, { childList: true, subtree: true });
+
 
           })();
         </script>
