@@ -4142,6 +4142,140 @@ def get_ranked_homepage_ads():
     except Exception:
         return []
 
+def _ensure_badge_tables():
+    for sql in [
+        "ALTER TABLE users ADD COLUMN is_verified BOOLEAN DEFAULT FALSE",
+        """CREATE TABLE IF NOT EXISTS badge_applications (
+            id SERIAL PRIMARY KEY,
+            user_id INTEGER NOT NULL,
+            username VARCHAR(120) DEFAULT '',
+            email VARCHAR(160) DEFAULT '',
+            payment_method VARCHAR(40) DEFAULT 'airtel',
+            tx_ref VARCHAR(140) NOT NULL,
+            status VARCHAR(30) DEFAULT 'pending',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )"""
+    ]:
+        try:
+            db.session.execute(db.text(sql))
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+
+@app.route('/api/badge/apply', methods=['POST'])
+@login_required
+def api_badge_apply():
+    _ensure_ads_tables()
+    _ensure_badge_tables()
+    d = request.get_json(silent=True) or {}
+    method = (d.get('payment_method') or 'airtel').strip()
+    tx_ref = (d.get('tx_ref') or '').strip()
+
+    pending = db.session.execute(
+        db.text("SELECT id FROM badge_applications WHERE user_id = :uid AND status = 'pending'"),
+        {'uid': current_user.id}
+    ).first()
+    if pending:
+        return jsonify({'error': 'You already have a pending badge application awaiting Admin review.'}), 400
+
+    ok_tx, tx_or_err = _claim_unique_tx_ref(tx_ref, current_user.id)
+    if not ok_tx:
+        return jsonify({'error': tx_or_err}), 400
+
+    to_em = (getattr(current_user, 'contact_email', '') or getattr(current_user, 'email', '') or '').strip()
+    db.session.execute(
+        db.text("""INSERT INTO badge_applications (user_id, username, email, payment_method, tx_ref, status)
+                   VALUES (:uid, :un, :em, :pm, :tx, 'pending')"""),
+        {'uid': current_user.id, 'un': current_user.username, 'em': to_em, 'pm': method, 'tx': tx_or_err}
+    )
+    db.session.commit()
+
+    _, mail_msg = _send_ad_brevo_email(
+        to_em,
+        "SA Feed Verified Badge Receipt (Pending Review)",
+        f"Blessings {current_user.username},\n\nWe received your Verified Badge payment receipt ({method.upper()} • TxID: {tx_or_err}).\n"
+        f"Our Admin team is verifying your Transaction ID and will email you once your badge is approved."
+    )
+    return jsonify({'status': 'ok', 'msg': f'Receipt submitted for Admin verification! ({mail_msg})'})
+
+@app.route('/api/badge/overview', methods=['GET'])
+@login_required
+def api_badge_overview():
+    _ensure_badge_tables()
+    my_app = db.session.execute(
+        db.text("SELECT id, payment_method, tx_ref, status FROM badge_applications WHERE user_id = :uid ORDER BY id DESC LIMIT 1"),
+        {'uid': current_user.id}
+    ).mappings().first()
+
+    u_row = db.session.execute(db.text("SELECT COALESCE(is_verified, FALSE) FROM users WHERE id = :uid"), {'uid': current_user.id}).first()
+    is_ver = bool((u_row and u_row[0]) or getattr(current_user, 'is_verified', False) or getattr(current_user, 'verified', False))
+
+    apps, users_list = [], []
+    if getattr(current_user, 'is_admin', False):
+        app_rows = db.session.execute(
+            db.text("SELECT id, user_id, username, email, payment_method, tx_ref, status FROM badge_applications ORDER BY CASE status WHEN 'pending' THEN 1 ELSE 2 END, id DESC LIMIT 30")
+        ).mappings().all()
+        apps = [dict(r) for r in app_rows]
+
+        u_rows = db.session.execute(
+            db.text("SELECT id, username, email, COALESCE(is_verified, FALSE) AS is_verified FROM users ORDER BY id DESC LIMIT 40")
+        ).mappings().all()
+        users_list = [dict(u) for u in u_rows]
+
+    return jsonify({
+        'is_verified': is_ver,
+        'my_app': dict(my_app) if my_app else None,
+        'is_admin': bool(getattr(current_user, 'is_admin', False)),
+        'applications': apps,
+        'users': users_list
+    })
+
+@app.route('/api/badge/review', methods=['POST'])
+@login_required
+def api_badge_review():
+    if not getattr(current_user, 'is_admin', False):
+        return jsonify({'error': 'Admin access required.'}), 403
+    _ensure_badge_tables()
+    d = request.get_json(silent=True) or {}
+    app_id = int(d.get('app_id') or 0)
+    action = (d.get('action') or 'approve').strip()
+
+    row = db.session.execute(
+        db.text("SELECT id, user_id, username, email, tx_ref FROM badge_applications WHERE id = :id"),
+        {'id': app_id}
+    ).mappings().first()
+    if not row:
+        return jsonify({'error': 'Application not found.'}), 404
+
+    if action == 'approve':
+        db.session.execute(db.text("UPDATE badge_applications SET status = 'approved' WHERE id = :id"), {'id': app_id})
+        db.session.execute(db.text("UPDATE users SET is_verified = TRUE WHERE id = :uid"), {'uid': row['user_id']})
+        u_obj = db.session.get(User, row['user_id'])
+        if u_obj:
+            if hasattr(u_obj, 'is_verified'): u_obj.is_verified = True
+            if hasattr(u_obj, 'verified'): u_obj.verified = True
+        db.session.commit()
+
+        _, mail_msg = _send_ad_brevo_email(
+            row['email'],
+            "Approved: Your SA Feed Verified Badge is Active!",
+            f"Blessings {row['username']},\n\nYour payment receipt (TxID: {row['tx_ref']}) has been verified by Admin. Your SA Feed Verified Badge is now active on your profile!"
+        )
+        return jsonify({'status': 'ok', 'msg': f'Badge approved! ({mail_msg})'})
+    else:
+        db.session.execute(db.text("UPDATE badge_applications SET status = 'rejected' WHERE id = :id"), {'id': app_id})
+        db.session.commit()
+
+        _, mail_msg = _send_ad_brevo_email(
+            row['email'],
+            "SA Feed Verified Badge Application Update",
+            f"Blessings {row['username']},\n\nWe could not verify the payment Transaction ID ({row['tx_ref']}) submitted for your Verified Badge.\n"
+            f"Please double-check your payment receipt and submit a valid Transaction ID on your SA Feed homepage."
+        )
+        return jsonify({'status': 'ok', 'msg': f'Application rejected! ({mail_msg})'})
+
+
+
 if __name__ == '__main__':
     from waitress import serve
     port = int(os.environ.get('PORT', 10000))

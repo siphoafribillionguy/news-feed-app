@@ -1344,7 +1344,21 @@
             </div>
 
             <div id="paypal-verify-status" style="font-size: 11.5px; font-weight: 700; color: #dc2626; text-align: center; margin-top: 5px; display: none;"></div>
+
+                      <!-- Admin Badge Applications & Users List (Shown only to Admin) -->
+          {% if current_user.is_admin %}
+          <div id="sa-badge-admin-area" style="margin-top: 10px; padding-top: 10px; border-top: 1.5px dashed #cbd5e1;">
+            <div style="font-size: 12.5px; font-weight: 900; color: #0f172a; margin-bottom: 6px;">🛡️ Admin: Badge Applications</div>
+            <div id="sa-badge-apps-list" style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px;"></div>
+
+            <div style="font-size: 12.5px; font-weight: 900; color: #0f172a; margin-bottom: 6px;">👥 Users &amp; Badge Status</div>
+            <div id="sa-badge-users-list" style="max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px;"></div>
+          </div>
           {% endif %}
+       
+
+          {% endif %}
+
         </div>
         {% endif %}
 
@@ -12564,6 +12578,104 @@
 <script>
   (function() {
     const CSRF = '{{ csrf_token() }}';
+
+    window.submitManualVerifyTx = async function(method, inputId) {
+      const inp = document.getElementById(inputId);
+      const st = document.getElementById('paypal-verify-status');
+      const tx = (inp?.value || '').trim();
+      if (!tx) {
+        if (st) { st.style.display = 'block'; st.style.color = '#dc2626'; st.innerText = 'Paste your Transaction ID first.'; }
+        return;
+      }
+
+      if (st) { st.style.display = 'block'; st.style.color = '#0866ff'; st.innerText = 'Submitting receipt for Admin verification...'; }
+      try {
+        const r = await fetch('/api/badge/apply', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+          body: JSON.stringify({ payment_method: method, tx_ref: tx })
+        });
+        const d = await r.json();
+        if (r.ok) {
+          if (st) { st.style.color = '#166534'; st.innerText = '⏳ ' + (d.msg || 'Submitted! Awaiting Admin verification.'); }
+          if (inp) inp.value = '';
+          window.loadSaBadgeAdminPanel();
+        } else if (st) {
+          st.style.color = '#dc2626';
+          st.innerText = d.error || 'Could not submit receipt.';
+        }
+      } catch (e) {
+        if (st) { st.style.color = '#dc2626'; st.innerText = 'Network error. Try again.'; }
+      }
+    };
+
+    window.loadSaBadgeAdminPanel = async function() {
+      const st = document.getElementById('paypal-verify-status');
+      const adminBox = document.getElementById('sa-badge-admin-area');
+      try {
+        const r = await fetch('/api/badge/overview');
+        if (!r.ok) return;
+        const d = await r.json();
+
+        // Show pending/rejected notice on user's card if they already submitted a TxID
+        if (st && !d.is_verified && d.my_app) {
+          st.style.display = 'block';
+          if (d.my_app.status === 'pending') {
+            st.style.color = '#92400e';
+            st.innerText = `⏳ Receipt Under Admin Review (${d.my_app.payment_method.toUpperCase()} • TxID: ${d.my_app.tx_ref})`;
+          } else if (d.my_app.status === 'rejected') {
+            st.style.color = '#dc2626';
+            st.innerText = `❌ Previous TxID (${d.my_app.tx_ref}) was rejected. Please submit a valid receipt.`;
+          }
+        }
+
+        if (d.is_admin && adminBox) {
+          const appsEl = document.getElementById('sa-badge-apps-list');
+          appsEl.innerHTML = d.applications.length ? d.applications.map(a => `
+            <div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:8px;font-size:11.5px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <b>@${a.username}</b>
+                <span style="font-size:10px;font-weight:900;padding:2px 6px;border-radius:6px;background:${a.status==='approved'?'#dcfce7':(a.status==='rejected'?'#fee2e2':'#fef3c7')};color:${a.status==='approved'?'#166534':(a.status==='rejected'?'#991b1b':'#92400e')};">${a.status.toUpperCase()}</span>
+              </div>
+              <div style="color:#475569;margin:3px 0 6px;">${a.payment_method.toUpperCase()} • TxID: <b>${a.tx_ref}</b></div>
+              ${a.status === 'pending' ? `
+                <div style="display:flex;gap:6px;">
+                  <button type="button" onclick="reviewSaBadge(${a.id},'approve',this)" style="flex:1;padding:6px;border-radius:8px;border:none;background:#16a34a;color:#fff;font-size:11px;font-weight:800;cursor:pointer;">✅ Approve</button>
+                  <button type="button" onclick="reviewSaBadge(${a.id},'reject',this)" style="padding:6px 10px;border-radius:8px;border:none;background:#fee2e2;color:#dc2626;font-size:11px;font-weight:800;cursor:pointer;">✕ Reject</button>
+                </div>` : ''}
+            </div>
+          `).join('') : '<div style="font-size:11px;color:#64748b;">No badge applications yet.</div>';
+
+          const usersEl = document.getElementById('sa-badge-users-list');
+          usersEl.innerHTML = d.users.map(u => `
+            <div style="display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:6px 9px;font-size:11.5px;">
+              <span style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">@${u.username} <small style="color:#64748b;">(${u.email})</small></span>
+              <span style="flex-shrink:0;font-size:10px;font-weight:900;color:${u.is_verified ? '#16a34a' : '#64748b'};">${u.is_verified ? '🛡️ VERIFIED' : 'Standard'}</span>
+            </div>
+          `).join('');
+        }
+      } catch (e) {}
+    };
+
+    window.reviewSaBadge = async function(appId, action, btn) {
+      btn.disabled = true;
+      const r = await fetch('/api/badge/review', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+        body: JSON.stringify({ app_id: appId, action })
+      });
+      const d = await r.json();
+      alert(d.msg || d.error || 'Updated');
+      window.loadSaBadgeAdminPanel();
+    };
+
+    document.addEventListener('DOMContentLoaded', window.loadSaBadgeAdminPanel);
+  })();
+</script>
+
+<script>
+  (function() {
+    const CSRF = '{{ csrf_token() }}';
     const VERIFY_AMOUNT = '{{ verify_price_usd }}';
     const CURRENT_USER_VERIFIED = {{ 'true' if current_user_verified else 'false' }};
     const CURRENT_USER_NAME = {{ (current_user.username if current_user.is_authenticated else '') | tojson }}.trim().toLowerCase();
@@ -12579,21 +12691,21 @@
       bCr.style.background = !isPp ? '#0f172a' : '#f8fafc'; bCr.style.color = !isPp ? '#fff' : '#334155'; bCr.style.border = !isPp ? 'none' : '1px solid #cbd5e1';
     };
 
-    window.submitManualVerifyTx = async function(method, inputId) {
-      const tx = (document.getElementById(inputId)?.value || '').trim();
-      const st = document.getElementById('paypal-verify-status');
-      if (tx.length < 6) {
-        if (st) { st.style.display = 'block'; st.innerText = `Please paste a valid ${method} transaction ID.`; }
-        return;
-      }
-      const res = await fetch('/api/verify/complete', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
-        body: JSON.stringify({ method, tx_id: tx })
-      });
-      if (res.ok) window.location.reload();
-      else if (st) { st.style.display = 'block'; st.innerText = 'Could not verify transaction ID. Try again.'; }
-    };
+    // window.submitManualVerifyTx = async function(method, inputId) {
+    //   const tx = (document.getElementById(inputId)?.value || '').trim();
+    //   const st = document.getElementById('paypal-verify-status');
+    //   if (tx.length < 6) {
+    //     if (st) { st.style.display = 'block'; st.innerText = `Please paste a valid ${method} transaction ID.`; }
+    //     return;
+    //   }
+    //   const res = await fetch('/api/verify/complete', {
+    //     method: 'POST',
+    //     headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+    //     body: JSON.stringify({ method, tx_id: tx })
+    //   });
+    //   if (res.ok) window.location.reload();
+    //   else if (st) { st.style.display = 'block'; st.innerText = 'Could not verify transaction ID. Try again.'; }
+    // };
 
     if (window.paypal && document.getElementById('paypal-verify-btn-wrap')) {
       paypal.Buttons({
