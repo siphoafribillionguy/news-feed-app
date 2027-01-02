@@ -4011,12 +4011,17 @@ def api_ads_approve():
         m_row = db.session.execute(db.text("SELECT email FROM ministry_profiles WHERE user_id=:uid"), {'uid': ad['user_id']}).first()
         u_obj = db.session.get(User, ad['user_id'])
         to_em = (m_row[0] if m_row and m_row[0] else (u_obj.email if u_obj else '')) or ''
-        _send_ad_brevo_email(to_em, f"Approved & Live: {ad['title']}", f"Blessings {ad['ministry_name']},\n\nYour payment has been verified and your ad \"{ad['title']}\" is now LIVE on the SA Feed homepage!")
+        _send_ad_brevo_email(to_em, f"Approved & Live: {ad['title']}", f"Blessings {ad['ministry_name']},\n\nYour payment was verified and \"{ad['title']}\" is now LIVE on SA Feed!")
         return jsonify({'status': 'ok', 'msg': 'Ad approved and published!'})
     else:
         db.session.execute(db.text("UPDATE gospel_ads SET status='rejected' WHERE id=:id"), {'id': ad_id})
         db.session.commit()
-        return jsonify({'status': 'ok', 'msg': 'Ad rejected.'})
+        m_row = db.session.execute(db.text("SELECT email FROM ministry_profiles WHERE user_id=:uid"), {'uid': ad['user_id']}).first()
+        u_obj = db.session.get(User, ad['user_id'])
+        to_em = (m_row[0] if m_row and m_row[0] else (u_obj.email if u_obj else '')) or ''
+        ads_url = f"https://{os.environ.get('PUBLIC_APP_DOMAIN', 'safeed.bncryptospace.workers.dev')}/ads"
+        _send_ad_brevo_email(to_em, f"Ad Rejected: {ad['title']}", f"Blessings {ad['ministry_name']},\n\nThe payment Transaction ID for \"{ad['title']}\" could not be verified and was rejected.\nSubmit a valid Transaction ID at: {ads_url}")
+        return jsonify({'status': 'ok', 'msg': 'Ad rejected and user notified via email.'})
 
 @app.route('/api/ads/delete', methods=['POST'])
 @login_required

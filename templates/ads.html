@@ -305,12 +305,29 @@
   {% if my_ads %}
     {% for ad in my_ads %}
     <div style="padding:10px;border-radius:14px;background:#fff;border:1px solid #e2e8f0;margin-bottom:8px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+      <!-- <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
         <div style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ ad.title }}</div>
         <span style="font-size:10px;font-weight:900;padding:2px 7px;border-radius:7px;background:{{ '#dcfce7' if ad.status == 'active' else '#fef3c7' }};color:{{ '#166534' if ad.status == 'active' else '#92400e' }};">
           {{ 'LIVE' if ad.status == 'active' else 'PENDING TXID' }}
         </span>
-      </div>
+      </div> -->
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <div style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ ad.title }}</div>
+            {% if ad.status == 'active' %}
+              <span style="font-size:10px;font-weight:900;padding:2px 7px;border-radius:7px;background:#dcfce7;color:#166534;">LIVE</span>
+            {% elif ad.status == 'rejected' %}
+              <span style="font-size:10px;font-weight:900;padding:2px 7px;border-radius:7px;background:#fee2e2;color:#991b1b;">REJECTED</span>
+            {% else %}
+              <span style="font-size:10px;font-weight:900;padding:2px 7px;border-radius:7px;background:#fef3c7;color:#92400e;">PENDING TXID</span>
+            {% endif %}
+        </div>
+
+          {% if ad.status == 'rejected' %}
+          <div style="font-size:11px;font-weight:700;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;padding:6px 8px;border-radius:8px;margin-top:5px;">
+            ❌ Payment Transaction ID was rejected. Please submit a new ad with a valid Transaction ID.
+          </div>
+          {% endif %}
+
       <div style="font-size:11px;font-weight:700;color:#64748b;margin:4px 0 7px;">
         {{ ad.tier|title }} • {{ ad.days_left }}d left • TxID: <b>{{ ad.payment_ref }}</b>
       </div>
@@ -682,17 +699,32 @@
   }
 
 
-    async function reviewAdTx(adId, action, btn) {
+     async function reviewAdTx(adId, action, btn) {
     btn.disabled = true;
     const r = await fetch('/api/ads/approve', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
-      body: JSON.stringify({ ad_id: adId, action })
+      body: JSON.stringify({ ad_id: adId, action: action })
     });
     const d = await r.json();
     alert(d.msg || d.error || 'Updated');
-    if (r.ok) window.location.reload();
+    if (r.ok) {
+      try { sessionStorage.setItem('sa_ads_tab', 'ads'); } catch (e) {}
+      window.location.reload();
+    } else {
+      btn.disabled = false;
+    }
   }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    try {
+      if (sessionStorage.getItem('sa_ads_tab') === 'ads') {
+        sessionStorage.removeItem('sa_ads_tab');
+        switchWinTab('ads');
+      }
+    } catch (e) {}
+  });
+
 
   async function resendAdReceipt(adId, btn) {
     btn.disabled = true;
