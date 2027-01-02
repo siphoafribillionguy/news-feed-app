@@ -299,5 +299,22 @@
   })();
 </script>
 
+<script>
+  document.addEventListener('click', function(e) {
+    const card = e.target.closest('[data-saved-user], .saved-account-card, .quick-login-item');
+    if (!card || e.target.closest('button[onclick*="remove"], .remove-saved-btn')) return;
+
+    try {
+      const list = JSON.parse(localStorage.getItem('sa_device_accounts') || '[]');
+      const txt = (card.innerText || '').toLowerCase();
+      const match = list.find(a => txt.includes((a.username || '').toLowerCase()) || (a.email && txt.includes(a.email.toLowerCase())));
+      if (match && match.provider === 'google' && !match.password) {
+        e.preventDefault();
+        window.location.href = '/auth/google';
+      }
+    } catch (err) {}
+  }, true);
+</script>
+
 </body>
 </html>
