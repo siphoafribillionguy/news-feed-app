@@ -1225,6 +1225,8 @@
           }
         </style>
 
+        {% if current_user.is_authenticated %}
+
         <!-- Windows-Start Sponsored Ministry & Crusade Ads -->
         <!-- Windows-Start Sponsored Ministry & Crusade Ads -->
         <div class="card win-ad-card">
@@ -1283,6 +1285,7 @@
           </a>
           {% endif %}
         </div>
+        {% endif %}
 
 
         {% if current_user.is_authenticated %}
