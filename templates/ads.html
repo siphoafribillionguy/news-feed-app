@@ -129,7 +129,7 @@
             <svg width="15" height="15" viewBox="0 0 24 24" fill="#0078d4"><rect x="2" y="2" width="9" height="9" rx="2"/><rect x="13" y="2" width="9" height="9" rx="2"/><rect x="2" y="13" width="9" height="9" rx="2"/><rect x="13" y="13" width="9" height="9" rx="2"/></svg>
             <span>Kingdom Ministry Ads</span>
           </div>
-          <div style="font-size:10.5px;color:#64748b;font-weight:600;">Windows Start Studio • Global Gospel Reach</div>
+          <div style="font-size:10.5px;color:#64748b;font-weight:600;">SA Feed Ad Studio • Global Gospel Reach</div>
         </div>
       </div>
       {% if ministry %}
@@ -336,32 +336,28 @@
     {% endfor %}
   </div>
   {% endif %}
-    <div style="font-size:14.5px;font-weight:900;margin-bottom:8px;">📊 Your Campaigns &amp; Receipts</div>
+
+      {% if my_ads or not (current_user.is_admin and not ministry) %}
+  <div style="font-size:14.5px;font-weight:900;margin-bottom:8px;">📊 Your Campaigns &amp; Receipts</div>
   {% if my_ads %}
     {% for ad in my_ads %}
     <div style="padding:10px;border-radius:14px;background:#fff;border:1px solid #e2e8f0;margin-bottom:8px;">
-      <!-- <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
         <div style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ ad.title }}</div>
-        <span style="font-size:10px;font-weight:900;padding:2px 7px;border-radius:7px;background:{{ '#dcfce7' if ad.status == 'active' else '#fef3c7' }};color:{{ '#166534' if ad.status == 'active' else '#92400e' }};">
-          {{ 'LIVE' if ad.status == 'active' else 'PENDING TXID' }}
-        </span>
-      </div> -->
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <div style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ ad.title }}</div>
-            {% if ad.status == 'active' %}
-              <span style="font-size:10px;font-weight:900;padding:2px 7px;border-radius:7px;background:#dcfce7;color:#166534;">LIVE</span>
-            {% elif ad.status == 'rejected' %}
-              <span style="font-size:10px;font-weight:900;padding:2px 7px;border-radius:7px;background:#fee2e2;color:#991b1b;">REJECTED</span>
-            {% else %}
-              <span style="font-size:10px;font-weight:900;padding:2px 7px;border-radius:7px;background:#fef3c7;color:#92400e;">PENDING TXID</span>
-            {% endif %}
-        </div>
+        {% if ad.status == 'active' %}
+          <span style="font-size:10px;font-weight:900;padding:2px 7px;border-radius:7px;background:#dcfce7;color:#166534;">LIVE</span>
+        {% elif ad.status == 'rejected' %}
+          <span style="font-size:10px;font-weight:900;padding:2px 7px;border-radius:7px;background:#fee2e2;color:#991b1b;">REJECTED</span>
+        {% else %}
+          <span style="font-size:10px;font-weight:900;padding:2px 7px;border-radius:7px;background:#fef3c7;color:#92400e;">PENDING TXID</span>
+        {% endif %}
+      </div>
 
-          {% if ad.status == 'rejected' %}
-          <div style="font-size:11px;font-weight:700;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;padding:6px 8px;border-radius:8px;margin-top:5px;">
-            ❌ Payment Transaction ID was rejected. Please submit a new ad with a valid Transaction ID.
-          </div>
-          {% endif %}
+      {% if ad.status == 'rejected' %}
+      <div style="font-size:11px;font-weight:700;color:#b91c1c;background:#fef2f2;border:1px solid #fecaca;padding:6px 8px;border-radius:8px;margin-top:5px;">
+        ❌ Payment Transaction ID was rejected. Please submit a new ad with a valid Transaction ID.
+      </div>
+      {% endif %}
 
       <div style="font-size:11px;font-weight:700;color:#64748b;margin:4px 0 7px;">
         {{ ad.tier|title }} • {{ ad.days_left }}d left • TxID: <b>{{ ad.payment_ref }}</b>
@@ -375,7 +371,8 @@
   {% else %}
     <div style="text-align:center;padding:18px 10px;color:#64748b;font-size:12.5px;font-weight:700;">No ads launched yet. Tap <b>+ New Ad</b> above to create one!</div>
   {% endif %}
-</div>
+  {% endif %}
+
 
         <!-- Ad Creation Modal -->
   <div id="ad-create-modal" class="win-modal">
