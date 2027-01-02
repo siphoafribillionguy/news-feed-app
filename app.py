@@ -4207,11 +4207,15 @@ def api_badge_overview():
         {'uid': current_user.id}
     ).mappings().first()
 
-    u_row = db.session.execute(db.text("SELECT COALESCE(is_verified, FALSE) FROM users WHERE id = :uid"), {'uid': current_user.id}).first()
+    u_row = db.session.execute(
+        db.text("SELECT COALESCE(is_verified, FALSE), COALESCE(is_admin, FALSE) FROM users WHERE id = :uid"),
+        {'uid': current_user.id}
+    ).first()
     is_ver = bool((u_row and u_row[0]) or getattr(current_user, 'is_verified', False) or getattr(current_user, 'verified', False))
+    is_adm = bool((u_row and u_row[1]) or getattr(current_user, 'is_admin', False))
 
     apps, users_list = [], []
-    if getattr(current_user, 'is_admin', False):
+    if is_adm:
         app_rows = db.session.execute(
             db.text("SELECT id, user_id, username, email, payment_method, tx_ref, status FROM badge_applications ORDER BY CASE status WHEN 'pending' THEN 1 ELSE 2 END, id DESC LIMIT 30")
         ).mappings().all()
@@ -4225,10 +4229,11 @@ def api_badge_overview():
     return jsonify({
         'is_verified': is_ver,
         'my_app': dict(my_app) if my_app else None,
-        'is_admin': bool(getattr(current_user, 'is_admin', False)),
+        'is_admin': is_adm,
         'applications': apps,
         'users': users_list
     })
+
 
 @app.route('/api/badge/review', methods=['POST'])
 @login_required

@@ -1311,41 +1311,42 @@
             </div>
           {% else %}
             <!-- Payment Method Switcher -->
-            <div style="display: flex; gap: 6px; margin-bottom: 8px;">
-              <button type="button" id="ver-tab-paypal" onclick="switchVerifyPayTab('paypal')" style="flex: 1; padding: 7px; border-radius: 10px; border: none; background: #0070ba; color: #fff; font-size: 12px; font-weight: 800; cursor: pointer;">💳 PayPal</button>
-              <button type="button" id="ver-tab-crypto" onclick="switchVerifyPayTab('crypto')" style="flex: 1; padding: 7px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; font-size: 12px; font-weight: 800; cursor: pointer;">🪙 Crypto (USDT)</button>
-            </div>
-
-            <!-- PayPal Panel -->
-            <div id="ver-panel-paypal" style="display: flex; flex-direction: column; gap: 7px;">
-              <div id="paypal-verify-btn-wrap"></div>
-              {% if not paypal_client_id %}
-              <a href="{{ paypal_me_link or 'https://paypal.com' }}" target="_blank" rel="noopener" style="display: block; text-align: center; padding: 9px; border-radius: 12px; background: #0070ba; color: #fff; text-decoration: none; font-size: 12.5px; font-weight: 800;">Pay ${{ verify_price_usd }} via PayPal ↗</a>
-              <div style="display: flex; gap: 6px;">
-                <input type="text" id="pp-tx-input" placeholder="Paste PayPal Transaction ID..." style="flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12px;">
-                <button type="button" onclick="submitManualVerifyTx('PayPal', 'pp-tx-input')" style="padding: 7px 12px; border-radius: 10px; border: none; background: #0866ff; color: #fff; font-size: 11.5px; font-weight: 800; cursor: pointer;">Verify</button>
+            <div id="badge-apply-inputs-wrap">
+              <div style="display: flex; gap: 6px; margin-bottom: 8px;">
+                <button type="button" id="ver-tab-paypal" onclick="switchVerifyPayTab('paypal')" style="flex: 1; padding: 7px; border-radius: 10px; border: none; background: #0070ba; color: #fff; font-size: 12px; font-weight: 800; cursor: pointer;">💳 PayPal</button>
+                <button type="button" id="ver-tab-crypto" onclick="switchVerifyPayTab('crypto')" style="flex: 1; padding: 7px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; font-size: 12px; font-weight: 800; cursor: pointer;">🪙 Crypto (USDT)</button>
               </div>
-              {% endif %}
-            </div>
 
-            <!-- Crypto Panel -->
-            <div id="ver-panel-crypto" style="display: none; flex-direction: column; gap: 7px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 9px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px;">
-                <div style="min-width: 0; flex: 1;">
-                  <div style="font-size: 10.5px; font-weight: 800; color: #0866ff;">Send ${{ verify_price_usd }} via {{ crypto_network }}:</div>
-                  <div id="crypto-wallet-addr" style="font-size: 11.5px; font-weight: 800; color: #0f172a; word-break: break-all; margin-top: 2px;">{{ crypto_usdt_address }}</div>
+              <!-- PayPal Panel -->
+              <div id="ver-panel-paypal" style="display: flex; flex-direction: column; gap: 7px;">
+                <div id="paypal-verify-btn-wrap"></div>
+                {% if not paypal_client_id %}
+                <a href="{{ paypal_me_link or 'https://paypal.com' }}" target="_blank" rel="noopener" style="display: block; text-align: center; padding: 9px; border-radius: 12px; background: #0070ba; color: #fff; text-decoration: none; font-size: 12.5px; font-weight: 800;">Pay ${{ verify_price_usd }} via PayPal ↗</a>
+                <div style="display: flex; gap: 6px;">
+                  <input type="text" id="pp-tx-input" placeholder="Paste PayPal Transaction ID..." style="flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12px;">
+                  <button type="button" onclick="submitManualVerifyTx('PayPal', 'pp-tx-input')" style="padding: 7px 12px; border-radius: 10px; border: none; background: #0866ff; color: #fff; font-size: 11.5px; font-weight: 800; cursor: pointer;">Verify</button>
                 </div>
-                <button type="button" onclick="copyDonateNumber('crypto-wallet-addr', this)" style="padding: 6px 10px; border-radius: 10px; border: none; background: #0f172a; color: #fff; font-size: 11px; font-weight: 800; cursor: pointer; flex-shrink: 0;">📋 Copy</button>
+                {% endif %}
               </div>
-              <div style="display: flex; gap: 6px;">
-                <input type="text" id="crypto-tx-input" placeholder="Paste Crypto Transaction Hash (TXID)..." style="flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12px; background: #fff;">
-                <button type="button" onclick="submitManualVerifyTx('Crypto', 'crypto-tx-input')" style="padding: 7px 12px; border-radius: 10px; border: none; background: #16a34a; color: #fff; font-size: 11.5px; font-weight: 800; cursor: pointer;">Confirm</button>
+
+              <!-- Crypto Panel -->
+              <div id="ver-panel-crypto" style="display: none; flex-direction: column; gap: 7px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 9px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px;">
+                  <div style="min-width: 0; flex: 1;">
+                    <div style="font-size: 10.5px; font-weight: 800; color: #0866ff;">Send ${{ verify_price_usd }} via {{ crypto_network }}:</div>
+                    <div id="crypto-wallet-addr" style="font-size: 11.5px; font-weight: 800; color: #0f172a; word-break: break-all; margin-top: 2px;">{{ crypto_usdt_address }}</div>
+                  </div>
+                  <button type="button" onclick="copyDonateNumber('crypto-wallet-addr', this)" style="padding: 6px 10px; border-radius: 10px; border: none; background: #0f172a; color: #fff; font-size: 11px; font-weight: 800; cursor: pointer; flex-shrink: 0;">📋 Copy</button>
+                </div>
+                <div style="display: flex; gap: 6px;">
+                  <input type="text" id="crypto-tx-input" placeholder="Paste Crypto Transaction Hash (TXID)..." style="flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 12px; background: #fff;">
+                  <button type="button" onclick="submitManualVerifyTx('Crypto', 'crypto-tx-input')" style="padding: 7px 12px; border-radius: 10px; border: none; background: #16a34a; color: #fff; font-size: 11.5px; font-weight: 800; cursor: pointer;">Confirm</button>
+                </div>
               </div>
             </div>
-
             <div id="paypal-verify-status" style="font-size: 11.5px; font-weight: 700; color: #dc2626; text-align: center; margin-top: 5px; display: none;"></div>
-
-                      <!-- Admin Badge Applications & Users List (Shown only to Admin) -->
+            {% endif %}
+          <!-- Admin Badge Applications & Users List (Shown only to Admin) -->
           {% if current_user.is_admin %}
           <div id="sa-badge-admin-area" style="margin-top: 10px; padding-top: 10px; border-top: 1.5px dashed #cbd5e1;">
             <div style="font-size: 12.5px; font-weight: 900; color: #0f172a; margin-bottom: 6px;">🛡️ Admin: Badge Applications</div>
@@ -1354,9 +1355,7 @@
             <div style="font-size: 12.5px; font-weight: 900; color: #0f172a; margin-bottom: 6px;">👥 Users &amp; Badge Status</div>
             <div id="sa-badge-users-list" style="max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px;"></div>
           </div>
-          {% endif %}
-       
-
+          
           {% endif %}
 
         </div>
@@ -12609,7 +12608,8 @@
       }
     };
 
-    window.loadSaBadgeAdminPanel = async function() {
+        window.loadSaBadgeAdminPanel = async function() {
+      const inputsWrap = document.getElementById('badge-apply-inputs-wrap');
       const st = document.getElementById('paypal-verify-status');
       const adminBox = document.getElementById('sa-badge-admin-area');
       try {
@@ -12617,21 +12617,34 @@
         if (!r.ok) return;
         const d = await r.json();
 
-        // Show pending/rejected notice on user's card if they already submitted a TxID
-        if (st && !d.is_verified && d.my_app) {
-          st.style.display = 'block';
+        // Hide input area while Pending; show input area if Rejected or not yet applied
+        if (!d.is_verified && d.my_app) {
           if (d.my_app.status === 'pending') {
-            st.style.color = '#92400e';
-            st.innerText = `⏳ Receipt Under Admin Review (${d.my_app.payment_method.toUpperCase()} • TxID: ${d.my_app.tx_ref})`;
+            if (inputsWrap) inputsWrap.style.display = 'none';
+            if (st) {
+              st.style.display = 'block';
+              st.style.background = '#fef3c7';
+              st.style.color = '#92400e';
+              st.innerText = `⏳ Receipt Under Admin Review (${d.my_app.payment_method.toUpperCase()} • TxID: ${d.my_app.tx_ref})`;
+            }
           } else if (d.my_app.status === 'rejected') {
-            st.style.color = '#dc2626';
-            st.innerText = `❌ Previous TxID (${d.my_app.tx_ref}) was rejected. Please submit a valid receipt.`;
+            if (inputsWrap) inputsWrap.style.display = 'block';
+            if (st) {
+              st.style.display = 'block';
+              st.style.background = '#fee2e2';
+              st.style.color = '#991b1b';
+              st.innerText = `❌ TxID (${d.my_app.tx_ref}) was rejected. Submit a valid receipt above.`;
+            }
           }
+        } else if (inputsWrap) {
+          inputsWrap.style.display = 'block';
         }
 
+        // Always show Badge Applications & Users list for Admin
         if (d.is_admin && adminBox) {
+          adminBox.style.display = 'block';
           const appsEl = document.getElementById('sa-badge-apps-list');
-          appsEl.innerHTML = d.applications.length ? d.applications.map(a => `
+          appsEl.innerHTML = (d.applications && d.applications.length) ? d.applications.map(a => `
             <div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:8px;font-size:11.5px;">
               <div style="display:flex;justify-content:space-between;align-items:center;">
                 <b>@${a.username}</b>
@@ -12647,7 +12660,7 @@
           `).join('') : '<div style="font-size:11px;color:#64748b;">No badge applications yet.</div>';
 
           const usersEl = document.getElementById('sa-badge-users-list');
-          usersEl.innerHTML = d.users.map(u => `
+          usersEl.innerHTML = (d.users || []).map(u => `
             <div style="display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid #e2e8f0;border-radius:9px;padding:6px 9px;font-size:11.5px;">
               <span style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">@${u.username} <small style="color:#64748b;">(${u.email})</small></span>
               <span style="flex-shrink:0;font-size:10px;font-weight:900;color:${u.is_verified ? '#16a34a' : '#64748b'};">${u.is_verified ? '🛡️ VERIFIED' : 'Standard'}</span>
@@ -12656,6 +12669,7 @@
         }
       } catch (e) {}
     };
+
 
     window.reviewSaBadge = async function(appId, action, btn) {
       btn.disabled = true;
