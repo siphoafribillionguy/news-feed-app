@@ -4279,6 +4279,32 @@ def api_badge_review():
         )
         return jsonify({'status': 'ok', 'msg': f'Application rejected! ({mail_msg})'})
 
+@app.route('/api/device/token', methods=['POST'])
+@login_required
+def api_device_token():
+    from itsdangerous import URLSafeSerializer
+    s = URLSafeSerializer(app.secret_key, salt='sa-device-quick-login')
+    token = s.dumps({'uid': current_user.id})
+    return jsonify({'status': 'ok', 'device_token': token})
+
+@app.route('/api/device/quick-login', methods=['POST'])
+def api_device_quick_login():
+    from itsdangerous import URLSafeSerializer, BadSignature
+    d = request.get_json(silent=True) or {}
+    token = (d.get('device_token') or '').strip()
+    if not token:
+        return jsonify({'error': 'Missing device token.'}), 400
+
+    s = URLSafeSerializer(app.secret_key, salt='sa-device-quick-login')
+    try:
+        payload = s.loads(token)
+        u = db.session.get(User, int(payload.get('uid') or 0))
+        if not u:
+            return jsonify({'error': 'Account not found.'}), 404
+        login_user(u, remember=True)
+        return jsonify({'status': 'ok', 'redirect': url_for('feed')})
+    except BadSignature:
+        return jsonify({'error': 'Invalid or expired device token.'}), 400
 
 
 if __name__ == '__main__':

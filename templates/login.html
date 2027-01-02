@@ -300,21 +300,43 @@
 </script>
 
 <script>
-  document.addEventListener('click', function(e) {
-    const card = e.target.closest('[data-saved-user], .saved-account-card, .quick-login-item');
-    if (!card || e.target.closest('button[onclick*="remove"], .remove-saved-btn')) return;
+  document.addEventListener('click', async function(e) {
+    const card = e.target.closest('[data-saved-user], .saved-account-card, .quick-login-item, [onclick*="quickLogin"], [onclick*="selectSaved"]');
+    if (!card || e.target.closest('button[onclick*="remove"], .remove-saved-btn, [data-remove]')) return;
 
     try {
       const list = JSON.parse(localStorage.getItem('sa_device_accounts') || '[]');
       const txt = (card.innerText || '').toLowerCase();
-      const match = list.find(a => txt.includes((a.username || '').toLowerCase()) || (a.email && txt.includes(a.email.toLowerCase())));
-      if (match && match.provider === 'google' && !match.password) {
+      const match = list.find(a =>
+        (a.username && txt.includes(a.username.toLowerCase())) ||
+        (a.name && txt.includes(a.name.toLowerCase())) ||
+        (a.email && txt.includes(a.email.toLowerCase()))
+      );
+      if (!match) return;
+
+      if (match.device_token) {
         e.preventDefault();
+        e.stopImmediatePropagation();
+        const r = await fetch('/api/device/quick-login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}' },
+          body: JSON.stringify({ device_token: match.device_token })
+        });
+        const out = await r.json();
+        if (r.ok && out.redirect) {
+          window.location.href = out.redirect;
+          return;
+        }
+      }
+      if (match.provider === 'google' && !match.password) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
         window.location.href = '/auth/google';
       }
     } catch (err) {}
   }, true);
 </script>
+
 
 </body>
 </html>

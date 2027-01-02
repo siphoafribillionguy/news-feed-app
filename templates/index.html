@@ -1460,31 +1460,7 @@
               if (msg && noteText) msg.innerText = noteText;
             }
 
-            window.onToggleSaveDevice = function(isOn) {
-              let list = getSavedList().filter(a =>
-                (a.username || '').toLowerCase() !== CUR_USER.username.toLowerCase() &&
-                (!CUR_USER.email || (a.email || '').toLowerCase() !== CUR_USER.email.toLowerCase())
-              );
-
-              if (isOn) {
-                const customName = (document.getElementById('device-display-label')?.value || CUR_USER.username).trim();
-                const entry = {
-                  id: CUR_USER.username,
-                  username: CUR_USER.username,
-                  name: customName,
-                  email: CUR_USER.email,
-                  avatar: CUR_USER.avatar,
-                  avatar_url: CUR_USER.avatar,
-                  provider: CUR_USER.provider
-                };
-                list.unshift(entry);
-                writeSavedList(list);
-                refreshDeviceCardUI(entry, '✅ Saved! You can edit your display label above anytime.');
-              } else {
-                writeSavedList(list);
-                refreshDeviceCardUI(null, '');
-              }
-            };
+            
 
             window.saveDeviceAccountChanges = function(btn) {
               const customName = (document.getElementById('device-display-label')?.value || CUR_USER.username).trim();
@@ -1503,10 +1479,74 @@
               }
             };
 
-            document.addEventListener('DOMContentLoaded', () => {
-              if (!CUR_USER.username) return;
-              refreshDeviceCardUI(isCurrentSaved(), '');
-            });
+                function syncAllLocalAccountLists(entry, removeOnly) {
+      const keys = new Set(STORAGE_KEYS);
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && /account|user|switch|saved|quick/i.test(k)) keys.add(k);
+      }
+      keys.forEach(k => {
+        try {
+          const raw = localStorage.getItem(k);
+          const arr = raw ? JSON.parse(raw) : (STORAGE_KEYS.includes(k) ? [] : null);
+          if (!Array.isArray(arr)) return;
+          const filtered = arr.filter(a =>
+            (a.username || '').toLowerCase() !== CUR_USER.username.toLowerCase() &&
+            (!CUR_USER.email || (a.email || '').toLowerCase() !== CUR_USER.email.toLowerCase())
+          );
+          if (!removeOnly && entry) filtered.unshift(entry);
+          localStorage.setItem(k, JSON.stringify(filtered));
+        } catch (e) {}
+      });
+    }
+
+    window.onToggleSaveDevice = async function(isOn) {
+      if (!isOn) {
+        syncAllLocalAccountLists(null, true);
+        refreshDeviceCardUI(null, '');
+        return;
+      }
+
+      const sub = document.getElementById('device-save-sub');
+      if (sub) sub.innerText = 'Securing device login token...';
+
+      let devToken = '';
+      try {
+        const r = await fetch('/api/device/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}' }
+        });
+        if (r.ok) {
+          const d = await r.json();
+          devToken = d.device_token || '';
+        }
+      } catch (e) {}
+
+      const customName = (document.getElementById('device-display-label')?.value || CUR_USER.username).trim();
+      const entry = {
+        id: CUR_USER.id || CUR_USER.username,
+        username: CUR_USER.username,
+        name: customName,
+        email: CUR_USER.email,
+        avatar: CUR_USER.avatar,
+        avatar_url: CUR_USER.avatar,
+        provider: CUR_USER.provider,
+        device_token: devToken,
+        token: devToken
+      };
+      syncAllLocalAccountLists(entry, false);
+      refreshDeviceCardUI(entry, '✅ Saved! Ready for 1-tap Switch Account & Login.');
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (!CUR_USER.username) return;
+      const existing = isCurrentSaved();
+      refreshDeviceCardUI(existing, '');
+      if (existing && !existing.device_token) {
+        window.onToggleSaveDevice(true);
+      }
+    });
+
           })();
         </script>
 
