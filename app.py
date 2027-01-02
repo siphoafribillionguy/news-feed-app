@@ -3854,7 +3854,7 @@ def ads_hub():
     import datetime
     _ensure_ads_tables()
     min_row = db.session.execute(
-        db.text("SELECT id, name, tags, location, branches, description, email, phone FROM ministry_profiles WHERE user_id = :uid"),
+        db.text("SELECT id, name, tags, location, branches, description, apply_badge, email, phone FROM ministry_profiles WHERE user_id = :uid"),
         {'uid': current_user.id}
     ).mappings().first()
 
@@ -3873,12 +3873,20 @@ def ads_hub():
     all_ads = []
     if getattr(current_user, 'is_admin', False):
         p_rows = db.session.execute(
-            db.text("SELECT id, ministry_name, title, tier, total_days, amount_usd, payment_method, payment_ref FROM gospel_ads WHERE status = 'pending' ORDER BY created_at ASC")
+            db.text("""SELECT g.id, g.ministry_name, g.title, g.tier, g.total_days, g.amount_usd,
+                       g.payment_method, g.payment_ref, COALESCE(m.apply_badge, FALSE) AS has_badge
+                       FROM gospel_ads g
+                       LEFT JOIN ministry_profiles m ON g.user_id = m.user_id
+                       WHERE g.status = 'pending' ORDER BY g.created_at ASC""")
         ).mappings().all()
         pending_ads = [dict(p) for p in p_rows]
 
         every_row = db.session.execute(
-            db.text("SELECT id, ministry_name, title, tier, status, total_days, expires_at FROM gospel_ads ORDER BY created_at DESC")
+            db.text("""SELECT g.id, g.ministry_name, g.title, g.tier, g.status, g.total_days,
+                       g.expires_at, COALESCE(m.apply_badge, FALSE) AS has_badge
+                       FROM gospel_ads g
+                       LEFT JOIN ministry_profiles m ON g.user_id = m.user_id
+                       ORDER BY g.created_at DESC""")
         ).mappings().all()
         for r in every_row:
             left = max(0, (r['expires_at'] - now).days) if r['expires_at'] else 0
@@ -4114,23 +4122,18 @@ def _run_ad_reminder_worker():
     _process_5day_ad_reminders()
 
 def get_ranked_homepage_ads():
-    """Ranks Premium paid ads #1, then Local, then Community, ordered newest first."""
     import datetime
     try:
         _ensure_ads_tables()
         now = datetime.datetime.utcnow()
         rows = db.session.execute(
             db.text("""
-                SELECT id, ministry_name, title, ad_type, tier, banner_url, external_link, created_at
-                FROM gospel_ads
-                WHERE status = 'active' AND expires_at > :now
-                ORDER BY
-                    CASE LOWER(tier)
-                        WHEN 'premium' THEN 1
-                        WHEN 'local' THEN 2
-                        ELSE 3
-                    END ASC,
-                    created_at DESC
+                SELECT g.id, g.ministry_name, g.title, g.ad_type, g.tier, g.banner_url,
+                       g.external_link, g.created_at, COALESCE(m.apply_badge, FALSE) AS has_badge
+                FROM gospel_ads g
+                LEFT JOIN ministry_profiles m ON g.user_id = m.user_id
+                WHERE g.status = 'active' AND g.expires_at > :now
+                ORDER BY CASE LOWER(g.tier) WHEN 'premium' THEN 1 WHEN 'local' THEN 2 ELSE 3 END ASC, g.created_at DESC
                 LIMIT 10
             """),
             {'now': now}

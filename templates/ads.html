@@ -162,11 +162,18 @@
         <!-- TAB 1: Ministry Account Details (if registered) OR Registration Form -->
     <div id="win-pane-reg" class="win-panel">
       {% if ministry %}
+        
+
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
           <div style="display:flex;align-items:center;gap:9px;">
             <span class="win-ico" style="background:linear-gradient(135deg,#0078d4,#38bdf8);">⛪</span>
             <div>
-              <div style="font-size:15px;font-weight:900;color:#0f172a;">{{ ministry.name }}</div>
+              <div style="font-size:15px;font-weight:900;color:#0f172a;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span>{{ ministry.name }}</span>
+                {% if ministry.apply_badge %}
+                <span style="font-size:10px;font-weight:900;padding:2px 7px;border-radius:7px;background:#dbeafe;color:#1d4ed8;">🛡️ Verified Badge</span>
+                {% endif %}
+            </div>
               <div style="font-size:11px;font-weight:800;color:#16a34a;">🛡️ Registered Ministry Holder</div>
             </div>
           </div>
@@ -215,16 +222,36 @@
       <textarea id="min-desc" rows="2" placeholder="📝 Ministry vision, service schedule & outreach..." class="win-inp" style="resize:none;">{{ ministry.description if ministry else '' }}</textarea>
 
       <!-- Windows Fluent Toggle Options -->
+            <!-- Windows Fluent Toggle Options -->
       <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:11px;">
-        <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 11px;border-radius:13px;background:#eff6ff;border:1px solid #bfdbfe;">
-          <div style="font-size:12px;font-weight:800;color:#1e3a8a;">🛡️ Apply for Verified Visibility Badge</div>
-          <label class="win-switch"><input type="checkbox" id="min-badge-opt"><span class="win-slider"></span></label>
+        <div style="padding:9px 11px;border-radius:13px;background:#eff6ff;border:1px solid #bfdbfe;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <div>
+              <div style="font-size:12px;font-weight:800;color:#1e3a8a;">🛡️ Apply for Verified Ministry Badge <span style="background:#0078d4;color:#fff;padding:1px 6px;border-radius:6px;font-size:10.5px;">$50 USD</span></div>
+              <div style="font-size:10.5px;color:#3b82f6;font-weight:600;">One-time verification fee • Displays verified badge on all ads</div>
+            </div>
+            <label class="win-switch">
+              <input type="checkbox" id="min-badge-opt" onchange="document.getElementById('min-badge-fee-box').style.display = this.checked ? 'block' : 'none'">
+              <span class="win-slider"></span>
+            </label>
+          </div>
+          <div id="min-badge-fee-box" style="display:none;margin-top:8px;padding-top:8px;border-top:1px dashed #93c5fd;">
+            <input type="text" id="min-badge-tx" placeholder="🧾 Badge Fee ($50 USD) Payment TxID (Airtel / TNM / PayPal / Crypto)" class="win-inp" style="margin:0;padding:8px 10px;font-size:12px;">
+          </div>
         </div>
-        <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 11px;border-radius:13px;background:#f8fafc;border:1px solid #e2e8f0;">
-          <div style="font-size:12px;font-weight:800;color:#334155;">🔔 Enable 5-Day Email Renewal Alerts</div>
-          <label class="win-switch"><input type="checkbox" id="min-alert-opt" checked><span class="win-slider"></span></label>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 11px;border-radius:13px;background:#f1f5f9;border:1px solid #cbd5e1;opacity:0.92;">
+          <div>
+            <div style="font-size:12px;font-weight:800;color:#334155;">🔔 5-Day Email Renewal Alerts <span style="font-size:10px;color:#0078d4;">(Required)</span></div>
+            <div style="font-size:10.5px;color:#64748b;font-weight:600;">Automatic countdown reminders locked ON for all ministries</div>
+          </div>
+          <label class="win-switch" style="pointer-events:none;">
+            <input type="checkbox" id="min-alert-opt" checked disabled>
+            <span class="win-slider"></span>
+          </label>
         </div>
       </div>
+
 
       <!-- Progressive Step-by-Step 2-Step Verification -->
       <div style="background:rgba(248,250,252,0.9);border:1px solid #e2e8f0;border-radius:15px;padding:10px;margin-bottom:10px;">
@@ -274,7 +301,10 @@
     {% for a in all_ads %}
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid #fee2e2;border-radius:11px;padding:8px;margin-bottom:6px;">
       <div style="min-width:0;">
-        <div style="font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ a.title }}</div>
+        <div style="font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+        {{ a.title }} {% if a.has_badge %}<span title="Verified Ministry Badge" style="color:#0078d4;">🛡️</span>{% endif %}
+        </div>
+
         <div style="font-size:10.5px;font-weight:700;color:#64748b;">{{ a.ministry_name }} • {{ a.tier|upper }} • {{ a.status|upper }} ({{ a.days_left }}d)</div>
       </div>
       <button type="button" onclick="deleteGospelAd({{ a.id }}, this)" style="padding:6px 10px;border-radius:9px;border:none;background:#dc2626;color:#fff;font-size:11px;font-weight:800;cursor:pointer;flex-shrink:0;">🗑️ Delete</button>
@@ -288,8 +318,13 @@
   <div style="background:#fffbeb;border:1.5px solid #fcd34d;border-radius:16px;padding:10px;margin-bottom:12px;">
     <div style="font-size:13px;font-weight:900;color:#92400e;margin-bottom:6px;">🛡️ Admin Payment Queue ({{ pending_ads|length }})</div>
     {% for p in pending_ads %}
+    
     <div style="background:#fff;border:1px solid #fde68a;border-radius:12px;padding:9px;margin-bottom:6px;">
-      <div style="font-size:12.5px;font-weight:800;color:#0f172a;">{{ p.title }} <small style="color:#0078d4;">({{ p.ministry_name }})</small></div>
+      <div style="font-size:12.5px;font-weight:800;color:#0f172a;">
+        {{ p.title }} <small style="color:#0078d4;">({{ p.ministry_name }})</small>
+        {% if p.has_badge %}<span style="font-size:9.5px;background:#dbeafe;color:#1d4ed8;padding:1px 6px;border-radius:6px;font-weight:900;">🛡️ Badge</span>{% endif %}
+    </div>
+
       <div style="font-size:11px;font-weight:700;color:#475569;margin:3px 0 6px;">
         {{ p.payment_method|upper }} • TxID: <b>{{ p.payment_ref }}</b> • ${{ p.amount_usd }} ({{ p.total_days }}d)
       </div>
