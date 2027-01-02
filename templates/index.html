@@ -1546,6 +1546,42 @@
         window.onToggleSaveDevice(true);
       }
     });
+        // Intercept Switch Account taps to use signed device_token instead of asking for password
+    document.addEventListener('click', async function(e) {
+      const container = e.target.closest('[id*="switch"], [class*="switch"], #account-switcher-modal, #switch-accounts-list');
+      if (!container) return;
+      if (e.target.closest('button[onclick*="remove"], button[onclick*="delete"], .remove-account-btn, [data-remove]')) return;
+
+      const item = e.target.closest('[onclick], [data-username], [data-user], .account-item, .switch-item, li, div[style*="cursor: pointer"], div[style*="cursor:pointer"]');
+      if (!item || item === container) return;
+
+      try {
+        const list = JSON.parse(localStorage.getItem('sa_device_accounts') || '[]');
+        const txt = (item.innerText || '').toLowerCase();
+        const dataUser = (item.dataset?.username || item.dataset?.user || '').toLowerCase();
+        const match = list.find(a =>
+          (dataUser && (a.username || '').toLowerCase() === dataUser) ||
+          (a.username && txt.includes(a.username.toLowerCase())) ||
+          (a.name && txt.includes(a.name.toLowerCase())) ||
+          (a.email && txt.includes(a.email.toLowerCase()))
+        );
+        if (!match || !match.device_token) return;
+
+        e.preventDefault();
+        e.stopImmediatePropagation();
+
+        const r = await fetch('/api/device/quick-login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token() }}' },
+          body: JSON.stringify({ device_token: match.device_token })
+        });
+        const out = await r.json();
+        if (r.ok && out.redirect) {
+          window.location.href = out.redirect;
+        }
+      } catch (err) {}
+    }, true);
+
 
           })();
         </script>
